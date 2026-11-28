@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.talkfoot.app",
+      "sha256_cert_fingerprints": [
+        "32:1E:C6:65:41:A1:60:D5:66:E7:EF:D1:F7:F9:69:A5:28:A7:15:97:A4:09:5E:94:B7:09:F4:6B:FA:65:6B:C1"
+      ]
+    }
+  }
+]

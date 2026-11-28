@@ -93,6 +93,8 @@ export function LoginPage() {
     return <Navigate to={nextPath ?? '/'} replace />
   }
 
+  const isGuestSession = Boolean(user?.isAnonymous)
+
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
@@ -263,6 +265,16 @@ export function LoginPage() {
             >
               La connexion Google n’a pas abouti (navigateur externe). Réessaie ici, dans l’app Talk Foot — pas dans
               Snap ni Chrome à part.
+            </div>
+          )}
+
+          {isGuestSession && (
+            <div
+              role="status"
+              className="mt-6 rounded-xl border border-sky-200/80 bg-sky-50/95 p-3 text-xs font-semibold text-sky-950"
+            >
+              Tu es en mode invité. Connecte-toi (Google ou email) pour retrouver ton vrai compte — ça ne bloque pas
+              cette page.
             </div>
           )}
 

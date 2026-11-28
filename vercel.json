@@ -74,6 +74,19 @@
           "value": "nosniff"
         }
       ]
+    },
+    {
+      "source": "/.well-known/assetlinks.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -97,7 +110,7 @@
       "destination": "/ads.txt"
     },
     {
-      "source": "/((?!api/|ads\\.txt|app-ads\\.txt|robots\\.txt).*)",
+      "source": "/((?!api/|ads\\.txt|app-ads\\.txt|robots\\.txt|\\.well-known/).*)",
       "destination": "/index.html"
     }
   ],

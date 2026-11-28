@@ -8,34 +8,67 @@ import { configureRevenueCat } from '../lib/payments/revenueCat'
 import { initializeAdMob } from '../lib/ads/admobNative'
 import { consumeOAuthCallbackInApp } from '../lib/supabase/oauthCallback'
 import { getSupabaseBrowserClient } from '../lib/supabase/client'
+import { resumeAnonymousSignIn } from '../lib/supabase/ensureSession'
 
-async function applyNativeOAuthUrl(raw: string): Promise<void> {
+function extractOAuthParams(raw: string): { code: string | null; error: string | null; path: string } {
   let path = '/'
-
-  if (raw.startsWith('talkfoot://app')) {
-    const asHttps = raw.replace(/^talkfoot:\/\/app\/?/, 'https://talk-foot.com/')
-    const url = new URL(asHttps)
-    path = `${url.pathname}${url.search}${url.hash}` || '/'
-  } else if (raw.startsWith('com.talkfoot.app://oauth')) {
-    const asHttps = raw.replace(/^com\.talkfoot\.app:\/\/oauth\/?/, 'https://talk-foot.com/')
-    const url = new URL(asHttps)
-    path = `${url.pathname}${url.search}${url.hash}` || '/'
-  } else {
+  try {
+    if (raw.startsWith('talkfoot://app')) {
+      const url = new URL(raw.replace(/^talkfoot:\/\/app\/?/, 'https://talk-foot.com/'))
+      path = `${url.pathname}${url.search}${url.hash}` || '/'
+      return {
+        path,
+        code: url.searchParams.get('code') || new URLSearchParams(url.hash.replace(/^#/, '')).get('code'),
+        error: url.searchParams.get('error'),
+      }
+    }
+    if (raw.startsWith('com.talkfoot.app://oauth')) {
+      const url = new URL(raw.replace(/^com\.talkfoot\.app:\/\/oauth\/?/, 'https://talk-foot.com/'))
+      path = `${url.pathname}${url.search}${url.hash}` || '/'
+      return {
+        path,
+        code: url.searchParams.get('code') || new URLSearchParams(url.hash.replace(/^#/, '')).get('code'),
+        error: url.searchParams.get('error'),
+      }
+    }
+    if (raw.startsWith('com.talkfoot.app://auth')) {
+      const url = new URL(raw)
+      const fromHash = new URLSearchParams(url.hash.replace(/^#/, ''))
+      return {
+        path: `${url.pathname}${url.search}${url.hash}` || '/callback',
+        code: url.searchParams.get('code') || fromHash.get('code'),
+        error: url.searchParams.get('error') || fromHash.get('error'),
+      }
+    }
     const url = new URL(raw)
     path = `${url.pathname}${url.search}${url.hash}` || '/'
+    const fromHash = new URLSearchParams(url.hash.replace(/^#/, ''))
+    return {
+      path,
+      code: url.searchParams.get('code') || fromHash.get('code'),
+      error: url.searchParams.get('error') || fromHash.get('error'),
+    }
+  } catch {
+    return { path, code: null, error: null }
   }
+}
+
+async function applyNativeOAuthUrl(raw: string): Promise<void> {
+  const parsed = extractOAuthParams(raw)
 
   await Browser.close().catch(() => undefined)
 
-  const abs = new URL(path, 'https://talk-foot.com')
-  const code = abs.searchParams.get('code')
-  if (code) {
+  if (parsed.code) {
     const sb = getSupabaseBrowserClient()
     if (sb) {
       try {
-        await sb.auth.exchangeCodeForSession(code)
+        const { error } = await sb.auth.exchangeCodeForSession(parsed.code)
+        if (!error) {
+          resumeAnonymousSignIn()
+          await sb.auth.getSession()
+        }
       } catch {
-        /* ignore : consumeOAuthCallbackInApp en secours */
+        /* consumeOAuthCallbackInApp en secours */
       }
     }
     window.history.replaceState(null, '', '/')
@@ -43,6 +76,13 @@ async function applyNativeOAuthUrl(raw: string): Promise<void> {
     return
   }
 
+  if (parsed.error) {
+    window.history.replaceState(null, '', '/login?oauth=retry')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    return
+  }
+
+  const path = parsed.path
   if (path.includes('#')) {
     window.location.replace(path)
     return
@@ -114,6 +154,15 @@ export async function initCapacitorShell(): Promise<void> {
     }
     void applyNativeOAuthUrl(event.url).catch(() => undefined)
   })
+
+  try {
+    const launch = await CapApp.getLaunchUrl()
+    if (launch?.url) {
+      await applyNativeOAuthUrl(launch.url)
+    }
+  } catch {
+    /* ignore */
+  }
 
   void consumeOAuthCallbackInApp().catch(() => undefined)
 

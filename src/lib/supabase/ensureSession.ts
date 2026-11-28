@@ -21,6 +21,26 @@ const CHAT_SESSION_CACHE_MS = 8_000
 const REFRESH_SESSION_COOLDOWN_MS = 20_000
 const ANONYMOUS_SIGNIN_COOLDOWN_MS = 15_000
 
+/** Pendant Google / email : ne pas recréer un invité qui écrase le PKCE. */
+let suppressAnonymousSignInUntil = 0
+
+export function pauseAnonymousSignIn(ms = 120_000): void {
+  suppressAnonymousSignInUntil = Date.now() + ms
+}
+
+export function resumeAnonymousSignIn(): void {
+  suppressAnonymousSignInUntil = 0
+}
+
+export async function signOutAnonymousBeforeRealAuth(sb: SupabaseClient): Promise<void> {
+  pauseAnonymousSignIn()
+  invalidateSupabaseChatSessionCache()
+  const { data } = await sb.auth.getSession()
+  if (!data.session?.user?.is_anonymous) return
+  await sb.auth.signOut({ scope: 'local' }).catch(() => undefined)
+  await sb.auth.signOut().catch(() => undefined)
+}
+
 export function invalidateSupabaseChatSessionCache(): void {
   cachedChatSession = null
   cachedChatSessionAt = 0
@@ -99,6 +119,7 @@ async function resolveSupabaseChatSession(sb: SupabaseClient): Promise<Session |
 
   // Ne pas créer un invité pendant le retour Google : ça écrase le PKCE.
   if (typeof window !== 'undefined' && hasAuthCallbackInLocation()) return null
+  if (Date.now() < suppressAnonymousSignInUntil) return null
   // Compte réel déjà stocké : ne jamais le remplacer par un invité au boot.
   if (hasPersistedRealSupabaseUser()) {
     const refreshed = await refreshSessionThrottled(sb)

@@ -12,8 +12,12 @@ import { isAdminEmail } from '../config/adminAccess'
 import { hashPasswordForStorage, verifyPasswordAgainstStored } from '../utils/passwordHash'
 import { isSupabaseConfigured } from '../lib/supabase/isEnabled'
 import { getSupabaseBrowserClient } from '../lib/supabase/client'
-import { invalidateSupabaseChatSessionCache } from '../lib/supabase/ensureSession'
-import { getSupabaseOAuthRedirectTo, getSupabasePasswordResetRedirectTo, getClerkOAuthRedirectUrl, getClerkOAuthCompleteUrl } from '../lib/supabase/oauthRedirect'
+import {
+  invalidateSupabaseChatSessionCache,
+  resumeAnonymousSignIn,
+  signOutAnonymousBeforeRealAuth,
+} from '../lib/supabase/ensureSession'
+import { getSupabaseOAuthRedirectTo, getSupabaseEmailConfirmRedirectTo, getSupabasePasswordResetRedirectTo, getClerkOAuthRedirectUrl, getClerkOAuthCompleteUrl } from '../lib/supabase/oauthRedirect'
 import { openExternalUrl } from '../mobile/openExternalUrl'
 import { Capacitor } from '@capacitor/core'
 import { resolveLocalLoginEmail, resolveLoginEmail } from '../lib/supabase/loginIdentifier'
@@ -525,13 +529,16 @@ function SupabaseAuthProvider({ children }: { children: ReactNode }) {
     if (!resolvedEmail) {
       return { status: 'failure', message: 'Email, pseudo ou mot de passe incorrect.' }
     }
+    await signOutAnonymousBeforeRealAuth(sb)
     const { data, error } = await sb.auth.signInWithPassword({ email: resolvedEmail, password })
     if (error || !data.user) {
+      resumeAnonymousSignIn()
       if (isEmailNotVerifiedMessage(error?.code, error?.message)) {
         return { status: 'email_not_verified', email: resolvedEmail }
       }
       return { status: 'failure', message: 'Email, pseudo ou mot de passe incorrect.' }
     }
+    resumeAnonymousSignIn()
     return { status: 'success' }
   }, [])
 
@@ -591,19 +598,22 @@ function SupabaseAuthProvider({ children }: { children: ReactNode }) {
             : ''
         return { status: 'error', message: `${availability.message}${hint}` }
       }
+      await signOutAnonymousBeforeRealAuth(sb)
       const { data, error } = await sb.auth.signUp({
         email: email.trim(),
         password,
         options: {
           data: { display_name: availability.displayName },
           // Même logique que OAuth : le mail de confirmation doit renvoyer vers l’URL réelle (Vercel, etc.)
-          emailRedirectTo: getSupabaseOAuthRedirectTo(),
+          emailRedirectTo: getSupabaseEmailConfirmRedirectTo(),
         },
       })
       if (error) {
+        resumeAnonymousSignIn()
         return { status: 'error', message: error.message }
       }
       if (!data.user) {
+        resumeAnonymousSignIn()
         return { status: 'error', message: 'Inscription impossible. Réessaie dans un instant.' }
       }
       if (data.session) {
@@ -633,6 +643,7 @@ function SupabaseAuthProvider({ children }: { children: ReactNode }) {
       return false
     }
     setAuthNotice(null)
+    await signOutAnonymousBeforeRealAuth(sb)
     const redirectTo = getSupabaseOAuthRedirectTo()
     const { data, error } = await sb.auth.signInWithOAuth({
       provider,
@@ -643,11 +654,18 @@ function SupabaseAuthProvider({ children }: { children: ReactNode }) {
       },
     })
     if (error) {
+      resumeAnonymousSignIn()
       setAuthNotice(error.message)
       return false
     }
     if (Capacitor.isNativePlatform() && data?.url) {
-      await openExternalUrl(data.url)
+      try {
+        await openExternalUrl(data.url)
+      } catch (err) {
+        resumeAnonymousSignIn()
+        setAuthNotice(err instanceof Error ? err.message : 'Impossible d’ouvrir Google.')
+        return false
+      }
     }
     return true
   }, [])

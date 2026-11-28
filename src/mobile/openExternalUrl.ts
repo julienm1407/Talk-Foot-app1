@@ -13,7 +13,10 @@ export async function openExternalUrl(url: string): Promise<void> {
       await Browser.open({ url, presentationStyle: 'popover' })
       return
     } catch {
-      /* fallback ci-dessous */
+      /* Android : ne jamais tomber dans la WebView (Google bloque OAuth). */
+      if (Capacitor.getPlatform() === 'android') {
+        throw new Error('Impossible d’ouvrir le navigateur système pour Google.')
+      }
     }
   }
   window.location.assign(url)

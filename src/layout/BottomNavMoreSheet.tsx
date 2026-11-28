@@ -8,6 +8,7 @@ import {
 } from '../theme/appSectionThemes'
 import { useAppearance } from '../contexts/AppearanceContext'
 import { TF_FOCUS_VISIBLE } from '../theme/designSystem'
+import { useAuth } from '../contexts/AuthContext'
 
 /** Sous-menu mobile — Pronos, classements, boutique (au-dessus de la BottomNav). */
 export function BottomNavMoreSheet({
@@ -22,7 +23,9 @@ export function BottomNavMoreSheet({
   const location = useLocation()
   const navigate = useNavigate()
   const { appearance } = useAppearance()
+  const { user, logout } = useAuth()
   const L = appearance === 'light'
+  const isGuest = !user || user.isAnonymous
 
   const goTo = useCallback(
     (to: string) => {
@@ -154,6 +157,37 @@ export function BottomNavMoreSheet({
               </button>
             )
           })}
+          <div className={cn('mt-1 flex flex-col gap-1 border-t pt-2', L ? 'border-tf-dark/10' : 'border-white/10')}>
+            {isGuest ? (
+              <button
+                type="button"
+                onClick={() => goTo('/login')}
+                className={cn(
+                  TF_FOCUS_VISIBLE,
+                  'flex min-h-tf-touch w-full items-center rounded-2xl px-3 py-2.5 text-left text-sm font-black',
+                  L ? 'bg-tf-cta/12 text-tf-dark' : 'bg-white/10 text-white',
+                )}
+              >
+                Se connecter / Changer de compte
+              </button>
+            ) : null}
+            {user ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose()
+                  void Promise.resolve(logout())
+                }}
+                className={cn(
+                  TF_FOCUS_VISIBLE,
+                  'flex min-h-tf-touch w-full items-center rounded-2xl px-3 py-2.5 text-left text-sm font-black',
+                  L ? 'text-rose-700 hover:bg-rose-50' : 'text-rose-200 hover:bg-rose-950/40',
+                )}
+              >
+                Se déconnecter
+              </button>
+            ) : null}
+          </div>
         </nav>
       </div>
     </div>

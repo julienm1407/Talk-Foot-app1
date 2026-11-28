@@ -17,6 +17,7 @@ export function OAuthCallbackCatch() {
 
   useEffect(() => {
     if (location.pathname.startsWith('/login/native-oauth')) return
+    if (location.pathname.startsWith('/auth/callback')) return
     if (!hasAuthCallbackInLocation()) return
 
     if (isExternalMobileBrowser() && !hasPkceVerifierInStorage()) {

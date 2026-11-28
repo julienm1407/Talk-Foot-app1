@@ -202,6 +202,16 @@ export function ProfilePage() {
               {authUser?.isAdmin ? 'Admin' : 'Rédaction'}
             </HardNavLink>
           ) : null}
+          {authUser?.isAnonymous ? (
+            <Button
+              variant="primary"
+              onClick={() => hardNavigateTo('/login')}
+              className="rounded-2xl"
+              aria-label="Se connecter / Changer de compte"
+            >
+              Se connecter / Changer de compte
+            </Button>
+          ) : null}
           <Button
             variant="ghost"
             onClick={handleLogout}
@@ -213,7 +223,7 @@ export function ProfilePage() {
             )}
             aria-label="Se déconnecter"
           >
-            Déconnexion
+            Se déconnecter
           </Button>
         </div>
       </header>

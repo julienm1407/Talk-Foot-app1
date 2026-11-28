@@ -1,5 +1,9 @@
 import { Capacitor } from '@capacitor/core'
-import { NATIVE_APP_OAUTH_SCHEME, NATIVE_OAUTH_HTTPS_BRIDGE_PATH } from './oauthRedirect'
+import {
+  ANDROID_OAUTH_CALLBACK_URL,
+  NATIVE_APP_OAUTH_SCHEME,
+  NATIVE_OAUTH_HTTPS_BRIDGE_PATH,
+} from './oauthRedirect'
 import { getSupabaseBrowserClient } from './client'
 import { hasAuthCallbackInLocation } from './oauthCallbackLocation'
 
@@ -19,12 +23,15 @@ export function nativeOAuthIntentUrl(search: string, hash: string): string {
   const q = search.startsWith('?') ? search : search ? `?${search}` : ''
   const h = hash.startsWith('#') ? hash : hash ? `#${hash}` : ''
   const fallback = `https://talk-foot.com/${NATIVE_OAUTH_HTTPS_BRIDGE_PATH.replace(/^\//, '')}${q}${h}`
-  return `intent://app/${q}${h}#Intent;scheme=talkfoot;package=com.talkfoot.app;S.browser_fallback_url=${encodeURIComponent(fallback)};end`
+  return `intent://auth/callback${q}${h}#Intent;scheme=com.talkfoot.app;package=com.talkfoot.app;S.browser_fallback_url=${encodeURIComponent(fallback)};end`
 }
 
 export function nativeOAuthSchemeUrl(search: string, hash: string): string {
   const q = search.startsWith('?') ? search : search ? `?${search}` : ''
   const h = hash.startsWith('#') ? hash : hash ? `#${hash}` : ''
+  if (Capacitor.getPlatform() === 'android') {
+    return `${ANDROID_OAUTH_CALLBACK_URL}${q}${h}`
+  }
   return `${NATIVE_APP_OAUTH_SCHEME}/${q}${h}`
 }
 
