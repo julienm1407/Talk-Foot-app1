@@ -175,7 +175,12 @@ export function LoginPage() {
     setError(null)
     setOauthLoading(true)
     try {
-      await loginWithOAuthProvider(provider)
+      const ok = await loginWithOAuthProvider(provider)
+      if (!ok) {
+        setError('Connexion Google impossible. Le détail est affiché au-dessus.')
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Connexion Google impossible.')
     } finally {
       setOauthLoading(false)
     }
@@ -514,16 +519,23 @@ export function LoginPage() {
                 </Link>
                 .
               </>
-            ) : (
+            ) : import.meta.env.DEV ? (
               <>
-                Mode local sans cloud : les boutons simulent une connexion. Renseigne Supabase ou Clerk pour une vraie
-                auth.{' '}
+                Mode local (dev uniquement) : les boutons simulent une connexion.{' '}
                 <Link to="/privacy" className="font-bold text-tf-cta underline-offset-2 hover:underline">
                   Confidentialité
                 </Link>{' '}
                 &{' '}
                 <Link to="/terms" className="font-bold text-tf-cta underline-offset-2 hover:underline">
                   Conditions
+                </Link>
+                .
+              </>
+            ) : (
+              <>
+                En continuant, tu reconnais la{' '}
+                <Link to="/privacy" className="font-bold text-tf-cta underline-offset-2 hover:underline">
+                  politique de confidentialité
                 </Link>
                 .
               </>

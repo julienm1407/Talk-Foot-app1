@@ -44,6 +44,11 @@ const config: CapacitorConfig = {
       resize: 'body',
       resizeOnFullScreen: true,
     },
+    SocialLogin: {
+      providers: {
+        google: true,
+      },
+    },
   },
   android: {
     allowMixedContent: false,

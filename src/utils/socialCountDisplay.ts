@@ -42,6 +42,6 @@ export function newsFeedTag(
   if (ageMs == null && typeof opts.minutesAgo === 'number') {
     ageMs = opts.minutesAgo * 60_000
   }
-  if (ageMs != null && ageMs > 24 * 60 * 60 * 1000) return 'Analyse'
+  if (ageMs == null || ageMs > 24 * 60 * 60 * 1000) return 'Analyse'
   return 'Breaking'
 }

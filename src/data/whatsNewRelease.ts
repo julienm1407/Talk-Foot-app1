@@ -17,10 +17,11 @@ export type WhatsNewRelease = {
 }
 
 export const WHATS_NEW_RELEASE: WhatsNewRelease = {
-  id: '1.0.19-share-tifo-chat',
-  versionLabel: '1.0.19',
-  requiredAndroidVersionCode: 20,
-  requiredIosBuild: 20,
+  id: '1.0.23-cloud-google',
+  versionLabel: '1.0.23',
+  /** Après publication Play de ce code. iOS : 0 tant qu’aucune IPA n’est en ligne. */
+  requiredAndroidVersionCode: 24,
+  requiredIosBuild: 0,
   eyebrow: 'Mise à jour dispo',
   title: 'Fais la mise à jour',
   subtitle: 'Une nouvelle version de l’appli t’attend sur le store. Sans ça, tu rates le partage et le reste.',
@@ -38,8 +39,14 @@ export function nativeBuildIsBehind(opts: {
   requiredAndroidVersionCode: number
   requiredIosBuild: number
 }): boolean {
-  if (opts.platform === 'android') return opts.build < opts.requiredAndroidVersionCode
-  if (opts.platform === 'ios') return opts.build < opts.requiredIosBuild
+  if (opts.platform === 'android') {
+    if (opts.requiredAndroidVersionCode <= 0) return false
+    return opts.build < opts.requiredAndroidVersionCode
+  }
+  if (opts.platform === 'ios') {
+    if (opts.requiredIosBuild <= 0) return false
+    return opts.build < opts.requiredIosBuild
+  }
   return false
 }
 

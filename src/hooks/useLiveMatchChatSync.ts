@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import type { RealtimePostgresChangesPayload, Session, SupabaseClient } from '@supabase/supabase-js'
 import { getSupabaseBrowserClient } from '../lib/supabase/client'
-import { ensureSupabaseChatSession } from '../lib/supabase/ensureSession'
+import { ensureAnonymousChatSessionForSend, ensureSupabaseChatSession } from '../lib/supabase/ensureSession'
 import { isSupabaseConfigured } from '../lib/supabase/isEnabled'
 import { postgresChangesEqFilter } from '../lib/supabase/realtimeEqFilter'
 import { syncRealtimeAuth } from '../lib/supabase/syncRealtimeAuth'
@@ -145,7 +145,10 @@ export function useLiveMatchChatSync(options: {
       const sb = getSupabaseBrowserClient()
       if (!sb) return { ok: false as const, error: 'no_client' }
 
-      const session = await resolveChatSession(sb)
+      let session = await resolveChatSession(sb)
+      if (!session?.user) {
+        session = await ensureAnonymousChatSessionForSend(sb)
+      }
       if (!session) return { ok: false as const, error: 'no_session' }
 
       const body = msg.text ?? ''
@@ -242,9 +245,9 @@ export function useLiveMatchChatSync(options: {
     const channelRef: { current: ReturnType<typeof sb.channel> | null } = { current: null }
 
     const fetchRecent = async () => {
-      const session = await resolveChatSession(sb).catch(() => null)
+      const session = await sb.auth.getSession().then((r) => r.data.session).catch(() => null)
       if (cancelled) return
-      if (session) await syncRealtimeAuth(sb)
+      if (session?.user) await syncRealtimeAuth(sb)
       const { data: rows, error: fetchErr } = await sb
         .from('live_match_messages')
         .select(LIVE_MSG_COLUMNS)

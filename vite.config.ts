@@ -212,6 +212,23 @@ function sportMonksRelayDevPlugin(mode: string): Plugin {
   }
 }
 
+function requireSupabaseInProduction(mode: string): Plugin {
+  return {
+    name: 'tf-require-supabase-prod',
+    configResolved() {
+      if (mode !== 'production') return
+      const env = loadEnv(mode, process.cwd(), 'VITE_')
+      const url = String(env.VITE_SUPABASE_URL ?? '').trim()
+      const key = String(env.VITE_SUPABASE_ANON_KEY ?? '').trim()
+      if (!url.startsWith('http') || key.length < 20) {
+        throw new Error(
+          '[Talk Foot] Build production : VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY sont obligatoires (.env.production). Pas de mode local.',
+        )
+      }
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   /** Aligné sur ce que Vite injecte dans `import.meta.env` au build (inclut `process.env` Vercel, etc.). */
@@ -222,7 +239,12 @@ export default defineConfig(({ mode }) => {
   /** Aligné sur `base` : URLs publiques complètes (ex. GitHub Pages sous /Talk-Foot-app1/). */
   const publicPathPrefix = GITHUB_PAGES ? GH_PAGES_BASE.replace(/\/$/, '') : ''
 
-  const plugins: PluginOption[] = [react(), sportMonksRelayDevPlugin(mode), spa404FallbackPlugin(outDir)]
+  const plugins: PluginOption[] = [
+    requireSupabaseInProduction(mode),
+    react(),
+    sportMonksRelayDevPlugin(mode),
+    spa404FallbackPlugin(outDir),
+  ]
   if (GITHUB_PAGES) plugins.push(githubPagesStaticPlugin('docs'))
   if (siteUrl) plugins.push(tfSitemapRobotsPlugin(outDir, siteUrl, publicPathPrefix))
 

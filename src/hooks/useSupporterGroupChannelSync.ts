@@ -235,8 +235,6 @@ export function useSupporterGroupChannelSync(options: {
     const channelRef: { current: ReturnType<typeof sb.channel> | null } = { current: null }
 
     const fetchHistory = async () => {
-      const session = await ensureCloudSession()
-      if (!session || cancelled) return
       const { data: rows, error: fetchErr } = await sb
         .from('supporter_group_channel_messages')
         .select(GROUP_MSG_COLUMNS)
@@ -262,27 +260,26 @@ export function useSupporterGroupChannelSync(options: {
     }
 
     const run = async () => {
+      await fetchHistory()
+      if (cancelled) return
       const session = await ensureCloudSession()
-      if (!session || cancelled) return
-      await syncRealtimeAuth(sb)
-
-      if (!skipMembershipUpsert) {
-        let memberOk = await upsertCloudGroupMembership(sb, groupId)
-        for (let attempt = 0; !memberOk.ok && attempt < 4 && !cancelled; attempt++) {
-          await new Promise((r) => setTimeout(r, 200 * (attempt + 1)))
-          if (cancelled) return
-          memberOk = await upsertCloudGroupMembership(sb, groupId)
-        }
-        if (!memberOk.ok) {
-          console.warn(
-            '[Talk Foot] Adhésion tribune Supabase impossible — sans ligne dans supporter_group_members, la RLS cache les messages des autres. Détail:',
-            memberOk.error,
-          )
+      if (session?.user) {
+        await syncRealtimeAuth(sb)
+        if (!skipMembershipUpsert) {
+          let memberOk = await upsertCloudGroupMembership(sb, groupId)
+          for (let attempt = 0; !memberOk.ok && attempt < 4 && !cancelled; attempt++) {
+            await new Promise((r) => setTimeout(r, 200 * (attempt + 1)))
+            if (cancelled) return
+            memberOk = await upsertCloudGroupMembership(sb, groupId)
+          }
+          if (!memberOk.ok) {
+            console.warn(
+              '[Talk Foot] Adhésion tribune Supabase impossible — sans ligne dans supporter_group_members, la RLS cache les messages des autres. Détail:',
+              memberOk.error,
+            )
+          }
         }
       }
-      if (cancelled) return
-
-      await fetchHistory()
       if (cancelled) return
 
       const groupFilter = postgresChangesEqFilter('group_id', groupId)

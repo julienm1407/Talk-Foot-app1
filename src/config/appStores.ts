@@ -1,4 +1,5 @@
-export const APP_STORE_URL = 'https://apps.apple.com/app/id6740000000'
+export const APP_STORE_URL = 'https://apps.apple.com/fr/app/id6825731470'
+export const APP_STORE_ITMS_URL = 'itms-apps://apps.apple.com/app/id6825731470'
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.talkfoot.app'
 /** Lien unique stores (iOS + Android). */
 export const APP_ONELINK_URL = 'https://onelink.to/ghdgzr'

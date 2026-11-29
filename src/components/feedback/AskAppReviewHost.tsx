@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { cn } from '../../utils/cn'
 import { useAppearance } from '../../contexts/AppearanceContext'
+import { APP_STORE_URL, PLAY_STORE_URL } from '../../config/appStores'
 
 const STORAGE_KEY = 'talkfoot-app-review-asked-v1'
-const APP_STORE_URL = 'https://apps.apple.com/app/id6740000000'
-const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.talkfoot.app'
 
 function alreadyAsked(): boolean {
   try {

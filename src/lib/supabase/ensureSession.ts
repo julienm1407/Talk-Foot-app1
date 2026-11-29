@@ -127,6 +127,16 @@ async function resolveSupabaseChatSession(sb: SupabaseClient): Promise<Session |
     return null
   }
 
+  // Pas d’invité automatique à l’ouverture — seulement au premier message.
+  return null
+}
+
+/** Session anonyme au premier envoi de message (pseudo), pas au lancement. */
+export async function ensureAnonymousChatSessionForSend(sb: SupabaseClient): Promise<Session | null> {
+  const existing = await resolveSupabaseChatSession(sb)
+  if (existing?.user) return existing
+  if (Date.now() < suppressAnonymousSignInUntil) return null
+  if (hasPersistedRealSupabaseUser()) return null
   return signInAnonymouslyOnce(sb)
 }
 

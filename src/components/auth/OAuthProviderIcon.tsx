@@ -1,7 +1,7 @@
 import type { TalkFootOauthProviderId } from '../../config/oauthProviders'
 
 export function OAuthProviderIcon({ id, className }: { id: TalkFootOauthProviderId; className?: string }) {
-  const cn = className ?? 'size-5'
+  const cn = className ?? 'h-5 w-5 shrink-0'
   switch (id) {
     case 'google':
       return (

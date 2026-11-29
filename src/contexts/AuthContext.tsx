@@ -19,6 +19,8 @@ import {
 } from '../lib/supabase/ensureSession'
 import { getSupabaseOAuthRedirectTo, getSupabaseEmailConfirmRedirectTo, getSupabasePasswordResetRedirectTo, getClerkOAuthRedirectUrl, getClerkOAuthCompleteUrl } from '../lib/supabase/oauthRedirect'
 import { openExternalUrl } from '../mobile/openExternalUrl'
+import { signInGoogleWithIdToken } from '../lib/auth/googleNative'
+import { MissingCloudScreen } from '../components/auth/MissingCloudScreen'
 import { Capacitor } from '@capacitor/core'
 import { resolveLocalLoginEmail, resolveLoginEmail } from '../lib/supabase/loginIdentifier'
 import { logSiteActivity } from '../lib/activityLog'
@@ -644,6 +646,22 @@ function SupabaseAuthProvider({ children }: { children: ReactNode }) {
     }
     setAuthNotice(null)
     await signOutAnonymousBeforeRealAuth(sb)
+    if (Capacitor.isNativePlatform() && provider === 'google') {
+      try {
+        await signInGoogleWithIdToken(sb)
+        resumeAnonymousSignIn()
+        return true
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Connexion Google impossible.'
+        if (/cancel|annul/i.test(msg)) {
+          resumeAnonymousSignIn()
+          setAuthNotice('Connexion Google annulée.')
+          return false
+        }
+        setAuthNotice(msg)
+        /* repli Custom Tabs ci-dessous */
+      }
+    }
     const redirectTo = getSupabaseOAuthRedirectTo()
     const { data, error } = await sb.auth.signInWithOAuth({
       provider,
@@ -1044,6 +1062,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
   if (isSupabaseConfigured()) {
     return <SupabaseAuthProvider>{children}</SupabaseAuthProvider>
+  }
+  if (import.meta.env.PROD) {
+    return <MissingCloudScreen />
   }
   return <LocalAuthProvider>{children}</LocalAuthProvider>
 }

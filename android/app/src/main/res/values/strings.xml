@@ -4,4 +4,5 @@
     <string name="title_activity_main">Talk Foot</string>
     <string name="package_name">com.talkfoot.app</string>
     <string name="custom_url_scheme">com.talkfoot.app</string>
+    <string name="server_client_id">189711598051-j8k2aoo77quksd87h7egcdr198q11tdn.apps.googleusercontent.com</string>
 </resources>
