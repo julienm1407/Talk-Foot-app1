@@ -130,8 +130,8 @@ export function HomePage() {
   }, [hubLiveIds])
 
   const talkFootBoard = useMemo(
-    () => pickTalkFootHomeBoard(displayMatchesFull),
-    [displayMatchesFull],
+    () => pickTalkFootHomeBoard(displayMatchesFull, new Date(), undefined, favoriteClubIds),
+    [displayMatchesFull, favoriteClubIds],
   )
   const matchOfTheDay = talkFootBoard.featured
   const homeDebateOfTheDay = useMemo(

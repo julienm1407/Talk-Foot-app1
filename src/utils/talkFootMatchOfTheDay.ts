@@ -1,15 +1,17 @@
 import type { Match } from '../types/match'
 import { teams } from '../data/teams'
 import {
-  EUROPE_COMPETITION_IDS,
   EUROPE_MULTIPLEX_TITLES,
+  HEADLINE_CLUB_IDS,
+  HEADLINE_PAIRS,
   type EuropeCompetitionId,
 } from '../data/talkFootEditorial'
 import { readTalkFootEditorial, type TalkFootEditorialResolved } from './talkFootEditorialStore'
 import { addParisCalendarDays, matchCalendarDayKeyParis } from './time'
 
 const LIGUE1_IDS = new Set((teams['ligue-1'] ?? []).map((t) => t.id))
-const EUROPE_SET = new Set<string>(EUROPE_COMPETITION_IDS)
+const HEADLINE_SET = new Set<string>(HEADLINE_CLUB_IDS)
+const TOP_LEAGUE_IDS = new Set(['ligue-1', 'epl', 'laliga', 'serie-a', 'bund'])
 
 function kickoffMs(iso: string): number {
   const n = Date.parse(iso)
@@ -26,19 +28,6 @@ function hasClub(match: Match, clubId: string): boolean {
 
 function isLigue1Club(id: string): boolean {
   return LIGUE1_IDS.has(id)
-}
-
-function isEuropeComp(id: string): id is EuropeCompetitionId {
-  return EUROPE_SET.has(id)
-}
-
-function isPsgMatch(match: Match): boolean {
-  return hasClub(match, 'psg')
-}
-
-function isLigue1InEurope(match: Match): boolean {
-  if (!isEuropeComp(match.competition.id)) return false
-  return isLigue1Club(match.home.id) || isLigue1Club(match.away.id)
 }
 
 function isLigue1Choc(match: Match, editorial: TalkFootEditorialResolved): boolean {
@@ -64,8 +53,57 @@ function isBigEuropeanClash(match: Match): boolean {
   return match.competition.id === 'ucl' || match.competition.id === 'uel'
 }
 
-function isPriority2(match: Match, editorial: TalkFootEditorialResolved): boolean {
-  return isLigue1Domestic(match) || isLigue1Choc(match, editorial) || isLigue1InUclUel(match)
+function isHeadlineClub(id: string): boolean {
+  return HEADLINE_SET.has(id)
+}
+
+function isHeadlinePair(match: Match, editorial: TalkFootEditorialResolved): boolean {
+  const key = pairKey(match.home.id, match.away.id)
+  if (editorial.chocPairs.some(([x, y]) => pairKey(x, y) === key)) return true
+  return HEADLINE_PAIRS.some(([x, y]) => pairKey(x, y) === key)
+}
+
+function involvesFavorite(match: Match, favoriteClubIds: string[]): boolean {
+  if (!favoriteClubIds.length) return false
+  return favoriteClubIds.some((id) => hasClub(match, id))
+}
+
+function competitionPosterBonus(competitionId: string): number {
+  if (competitionId === 'ucl') return 360
+  if (competitionId === 'uel') return 220
+  if (competitionId === 'uecl') return 40
+  if (TOP_LEAGUE_IDS.has(competitionId)) return 120
+  return 0
+}
+
+/** Affiche : clubs de cœur >> gros choc >> PSG tout seul n’écrase plus la semaine. */
+export function posterScore(
+  match: Match,
+  editorial: TalkFootEditorialResolved,
+  favoriteClubIds: string[] = [],
+): number {
+  let s = 0
+  if (match.status === 'live') s += 8_000
+  if (involvesFavorite(match, favoriteClubIds)) s += 5_000
+  if (isHeadlinePair(match, editorial)) s += 800
+  if (isHeadlineClub(match.home.id)) s += 220
+  if (isHeadlineClub(match.away.id)) s += 220
+  s += competitionPosterBonus(match.competition.id)
+  if (isLigue1Choc(match, editorial)) s += 160
+  return s
+}
+
+function bestByPoster(
+  pool: Match[],
+  editorial: TalkFootEditorialResolved,
+  favoriteClubIds: string[],
+): Match | null {
+  if (!pool.length) return null
+  return [...pool].sort((a, b) => {
+    const ds = posterScore(b, editorial, favoriteClubIds) - posterScore(a, editorial, favoriteClubIds)
+    if (ds !== 0) return ds
+    return rankLiveFirst(a, b)
+  })[0] ?? null
 }
 
 function onParisDay(match: Match, dayKey: string): boolean {
@@ -88,7 +126,7 @@ export type TalkFootMultiplex = {
 
 export type TalkFootHomeBoard = {
   featured: Match | null
-  /** PSG (ou à défaut prio 2) dans les 7 prochains jours — salon ouvert même hors jour J. */
+  /** Meilleure affiche / club de cœur dans les 7 prochains jours — salon ouvert hors jour J. */
   weekMatch: Match | null
   alsoTonight: Match[]
   multiplex: TalkFootMultiplex | null
@@ -199,49 +237,40 @@ export function multiplexSyntheticMatch(mux: TalkFootMultiplex, now: Date = new 
 export function pickTalkFootHomeBoard(
   matches: Match[],
   now: Date = new Date(),
-  editorial: TalkFootEditorialResolved = readTalkFootEditorial(),
+  editorial: TalkFootEditorialResolved | undefined = undefined,
+  favoriteClubIds: string[] = [],
 ): TalkFootHomeBoard {
+  const ed = editorial ?? readTalkFootEditorial()
   const today = matchCalendarDayKeyParis(now)
   const weekEnd = addParisCalendarDays(today, 6)
   const dayMatches = matches.filter((m) => onParisDay(m, today))
   const multiplex = pickEuropeMultiplex(dayMatches, today)
 
-  const forcedId = editorial.forceByDay[today]
+  const forcedId = ed.forceByDay[today]
   const forced = forcedId ? matches.find((m) => m.id === forcedId) ?? null : null
 
-  const psgToday = dayMatches.filter(isPsgMatch).sort(rankLiveFirst)
-  const ligue1Today = dayMatches.filter(isLigue1Domestic).sort(rankLiveFirst)
-  const l1EuropeToday = dayMatches.filter(isLigue1InUclUel).sort(rankLiveFirst)
-  const bigEuToday = dayMatches.filter(isBigEuropeanClash).sort(rankLiveFirst)
-  const l1UeclToday = dayMatches.filter(isLigue1InEurope).sort(rankLiveFirst)
-  const prio2Today = dayMatches.filter((m) => isPriority2(m, editorial)).sort(rankLiveFirst)
-
-  const weekPool = matches
-    .filter((m) => {
-      if (m.status === 'finished') return false
-      const k = matchCalendarDayKeyParis(m.kickoffAt)
-      return k >= today && k <= weekEnd
-    })
-    .sort((a, b) => kickoffMs(a.kickoffAt) - kickoffMs(b.kickoffAt))
+  const weekPool = matches.filter((m) => {
+    if (m.status === 'finished') return false
+    const k = matchCalendarDayKeyParis(m.kickoffAt)
+    return k >= today && k <= weekEnd
+  })
+  const favWeek = weekPool.filter((m) => involvesFavorite(m, favoriteClubIds))
   const weekMatch =
-    weekPool.find(isPsgMatch) ??
-    weekPool.find(isLigue1Domestic) ??
-    weekPool.find(isLigue1InUclUel) ??
-    weekPool.find(isBigEuropeanClash) ??
-    weekPool.find((m) => isPriority2(m, editorial)) ??
-    null
+    bestByPoster(favWeek, ed, favoriteClubIds) ??
+    bestByPoster(weekPool, ed, favoriteClubIds)
+
+  const favToday = dayMatches.filter((m) => involvesFavorite(m, favoriteClubIds))
+  const bestToday = bestByPoster(dayMatches, ed, favoriteClubIds)
 
   let featured: Match | null = forced
-  if (!featured) featured = psgToday[0] ?? null
-  if (!featured) featured = ligue1Today[0] ?? null
-  if (!featured) featured = l1EuropeToday[0] ?? null
-  if (!featured) featured = bigEuToday[0] ?? null
-  if (!featured) featured = l1UeclToday[0] ?? null
-  if (!featured) featured = prio2Today[0] ?? null
+  if (!featured) featured = bestByPoster(favToday, ed, favoriteClubIds)
+  if (!featured && dayMatches.length) featured = bestToday
   if (!featured) featured = weekMatch
 
-  const alsoTonight = [...ligue1Today, ...l1EuropeToday, ...bigEuToday]
+  const alsoTonight = [...dayMatches]
+    .sort((a, b) => posterScore(b, ed, favoriteClubIds) - posterScore(a, ed, favoriteClubIds))
     .filter((m, i, arr) => arr.findIndex((x) => x.id === m.id) === i && m.id !== featured?.id)
+    .filter((m) => isLigue1Domestic(m) || isLigue1InUclUel(m) || isBigEuropeanClash(m) || isHeadlinePair(m, ed))
     .slice(0, 2)
 
   return { featured, weekMatch, alsoTonight, multiplex }
@@ -250,10 +279,10 @@ export function pickTalkFootHomeBoard(
 /** Un seul match épinglé (compat accueil / salon). */
 export function pickTalkFootMatchOfTheDay(
   matches: Match[],
-  _favoriteClubIds: string[] = [],
+  favoriteClubIds: string[] = [],
   now: Date = new Date(),
 ): Match | null {
-  return pickTalkFootHomeBoard(matches, now).featured
+  return pickTalkFootHomeBoard(matches, now, readTalkFootEditorial(), favoriteClubIds).featured
 }
 
 const FEATURED_MATCH_STORAGE_KEY = 'talkfoot.featuredMatchId.v1'
@@ -314,10 +343,10 @@ export function isTalkFootMatchToday(match: Pick<Match, 'kickoffAt' | 'status'>,
 export function isTalkFootFeaturedMatch(
   matchId: string,
   matches: Match[],
-  _favoriteClubIds: string[] = [],
+  favoriteClubIds: string[] = [],
   now: Date = new Date(),
 ): boolean {
-  const board = pickTalkFootHomeBoard(matches, now)
+  const board = pickTalkFootHomeBoard(matches, now, readTalkFootEditorial(), favoriteClubIds)
   if (board.featured?.id === matchId) return true
   if (board.weekMatch?.id === matchId) return true
   if (board.multiplex?.id === matchId) return true

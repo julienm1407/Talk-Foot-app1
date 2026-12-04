@@ -21,7 +21,7 @@ export function FirstVisitGuideModal() {
   const location = useLocation()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const { onboardingOpen } = useFanPreferences()
+  const { onboardingOpen, favoriteClubIds } = useFanPreferences()
   const { user, isReady } = useAuth()
   const { matches } = useMatches()
   const [open, setOpen] = useState(false)
@@ -60,7 +60,7 @@ export function FirstVisitGuideModal() {
   }
 
   const enterMatchOfTheDay = () => {
-    const featured = pickTalkFootHomeBoard(matches).featured
+    const featured = pickTalkFootHomeBoard(matches, new Date(), undefined, favoriteClubIds).featured
     dismiss(true)
     navigate(featured ? `/channel/${featured.id}` : '/match')
   }

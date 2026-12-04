@@ -3,6 +3,56 @@
 /** Clubs Ligue 1 considérés « top 5 » : un match entre deux d’entre eux est un choc. */
 export const LIGUE1_TOP5_IDS = ['psg', 'om', 'monaco', 'lille', 'lyon'] as const
 
+/** Gros clubs Europe — une affiche entre deux d’entre eux passe devant un PSG–Toulouse hors jour J. */
+export const HEADLINE_CLUB_IDS = [
+  'psg',
+  'om',
+  'monaco',
+  'lille',
+  'lyon',
+  'lens',
+  'mci',
+  'liv',
+  'ars',
+  'che',
+  'mun',
+  'tot',
+  'new',
+  'avl',
+  'everton',
+  'palace',
+  'rma',
+  'fcb',
+  'atleti',
+  'inter',
+  'juve',
+  'milan',
+  'napoli',
+  'roma',
+  'bayern',
+  'dortmund',
+  'leverkusen',
+] as const
+
+export const HEADLINE_PAIRS: ReadonlyArray<readonly [string, string]> = [
+  ['fcb', 'atleti'],
+  ['rma', 'fcb'],
+  ['rma', 'atleti'],
+  ['che', 'liv'],
+  ['mun', 'liv'],
+  ['ars', 'mci'],
+  ['mun', 'mci'],
+  ['liv', 'mci'],
+  ['new', 'mun'],
+  ['avl', 'everton'],
+  ['che', 'palace'],
+  ['ars', 'tot'],
+  ['ars', 'che'],
+  ['inter', 'juve'],
+  ['milan', 'inter'],
+  ['bayern', 'dortmund'],
+]
+
 /** Derbys / Classique — ordre indifférent. */
 export const LIGUE1_CHOC_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['psg', 'om'],

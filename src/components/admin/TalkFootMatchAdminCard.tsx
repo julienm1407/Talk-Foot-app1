@@ -28,7 +28,7 @@ export function TalkFootMatchAdminCard() {
     <Card className="p-4">
       <h2 className="font-display text-lg font-black text-tf-app-fg">Match Talk Foot</h2>
       <p className="mt-1 text-xs font-semibold text-tf-app-muted">
-        Priorité PSG du jour, puis choc L1 / club L1 en Europe. Les listes se sauvent sur cet appareil ; pour tout le
+        Clubs de cœur, puis affiches (PL / Liga / LDC), puis L1. Les listes se sauvent sur cet appareil ; pour tout le
         monde, édite aussi <code className="font-mono">src/data/talkFootEditorial.ts</code>.
       </p>
       <p className="mt-3 text-sm font-bold text-tf-app-fg">

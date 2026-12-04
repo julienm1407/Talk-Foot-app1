@@ -42,7 +42,7 @@ function CountdownCells({ kickoffAt, nowMs }: { kickoffAt: string; nowMs: number
   )
 }
 
-/** Gros bloc pleine largeur — match du jour (PSG > L1 > C1). */
+/** Gros bloc pleine largeur — club de cœur, puis affiche du jour / de la semaine. */
 export function MatchTalkFootDuJour({
   match,
   className,
