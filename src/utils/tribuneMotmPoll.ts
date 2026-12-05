@@ -104,6 +104,47 @@ function isStandout(c: MotmCandidate): boolean {
   )
 }
 
+const POLL_PLAYER_CAP = 40
+
+function addUniqueName(out: string[], seen: Set<string>, name: string): void {
+  const trimmed = name.trim()
+  if (!trimmed || !isPlausibleGoalScorerName(trimmed)) return
+  const key = slug(trimmed)
+  if (!key || seen.has(key)) return
+  seen.add(key)
+  out.push(trimmed)
+}
+
+/** Tous les joueurs proposables (XI + remplaçants entrés), sans plafonner à 6. */
+export function collectTribunePollPlayerNames(input: {
+  homeStarters: string[]
+  awayStarters: string[]
+  fixture?: SmFixture | null
+}): string[] {
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const name of [...input.homeStarters, ...input.awayStarters]) {
+    addUniqueName(out, seen, name)
+  }
+  for (const row of input.fixture?.lineups ?? []) {
+    const name = lineupPlayerName(row)
+    if (!name) continue
+    const minutes = lineupDetail(row, ['MINUTES_PLAYED'])
+    if (!isStarterRow(row) && minutes <= 0) continue
+    addUniqueName(out, seen, name)
+  }
+  for (const ev of input.fixture?.events ?? []) {
+    const dev = String(ev.type?.developer_name ?? ev.type?.name ?? '').toUpperCase()
+    if (!dev.includes('SUBSTITUTION') && !dev.includes('SUBS')) continue
+    addUniqueName(
+      out,
+      seen,
+      String(ev.player?.display_name ?? ev.player?.name ?? ev.player_name ?? ''),
+    )
+  }
+  return out.slice(0, POLL_PLAYER_CAP)
+}
+
 /** Noms pour le sondage homme du match : d’abord ceux qui ont pesé, puis le reste des joueurs. */
 export function rankMotmPollNames(input: {
   homeStarters: string[]
@@ -112,7 +153,7 @@ export function rankMotmPollNames(input: {
   fixture?: SmFixture | null
   max?: number
 }): string[] {
-  const max = input.max ?? 18
+  const max = input.max ?? POLL_PLAYER_CAP
   const map = new Map<string, MotmCandidate>()
 
   for (const name of [...input.homeStarters, ...input.awayStarters]) {

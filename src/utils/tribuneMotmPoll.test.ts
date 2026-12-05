@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { rankMotmPollNames } from './tribuneMotmPoll'
+import { collectTribunePollPlayerNames, rankMotmPollNames } from './tribuneMotmPoll'
 
 describe('rankMotmPollNames', () => {
   it('met un doublé et un gardien devant un titulaire sans stat', () => {
@@ -68,6 +68,16 @@ describe('rankMotmPollNames', () => {
       homeStarters: home,
       awayStarters: away,
       max: 22,
+    })
+    assert.equal(names.length, 22)
+  })
+
+  it('collecte les deux onze sans les couper à six', () => {
+    const home = Array.from({ length: 11 }, (_, i) => `Dupont${i}`)
+    const away = Array.from({ length: 11 }, (_, i) => `Martin${i}`)
+    const names = collectTribunePollPlayerNames({
+      homeStarters: home,
+      awayStarters: away,
     })
     assert.equal(names.length, 22)
   })

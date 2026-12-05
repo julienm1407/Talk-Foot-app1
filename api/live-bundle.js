@@ -15,8 +15,9 @@ const INFLIGHT = new Map()
 const MEM_CACHE = new Map()
 
 const SM_BASE = 'https://api.sportmonks.com/v3/football'
+/** Sans `xGFixture` : le plan SM actuel répond 403 et tue tout le bundle (donc plus de notes compos). */
 const LIVE_BUNDLE_INCLUDE =
-  'participants;league;venue;state;scores.type;periods;events.type;events.period;events.player;events.relatedPlayer;statistics.type;sidelined.sideline.player;sidelined.sideline.type;weatherReport;comments;lineups.player;lineups.type;lineups.details.type;metadata.type;coaches;formations;trends.type;trends.participant;xGFixture.type'
+  'participants;league;venue;state;scores.type;periods;events.type;events.period;events.player;events.relatedPlayer;statistics.type;sidelined.sideline.player;sidelined.sideline.type;weatherReport;comments;lineups.player;lineups.type;lineups.details.type;metadata.type;coaches;formations;trends.type;trends.participant'
 
 function nowMs() {
   return Date.now()
@@ -80,27 +81,46 @@ async function redisSetJson(key, value, ttlSec) {
   }
 }
 
-async function fetchSportMonksFixture(token, fixtureId) {
-  const upstream = new URL(`${SM_BASE}/fixtures/${fixtureId}`)
-  upstream.searchParams.set('include', LIVE_BUNDLE_INCLUDE)
-  upstream.searchParams.set('timezone', 'Europe/Paris')
-
-  const res = await fetch(upstream.toString(), {
-    headers: { Authorization: token },
-    cache: 'no-store',
+function stripDeniedInclude(include, message) {
+  const msg = String(message || '')
+  const quoted = msg.match(/access to the ['`]([^'`]+)['`] include/i)
+  const deniedRaw = (quoted?.[1] || (/xgfixture/i.test(msg) ? 'xgfixture' : '')).toLowerCase()
+  const denied = deniedRaw.replace(/\.type$/, '')
+  if (!denied) return null
+  const parts = include.split(';').filter((p) => {
+    const k = p.toLowerCase()
+    return k !== denied && !k.startsWith(`${denied}.`)
   })
-  const text = await res.text()
-  let body = null
-  try {
-    body = JSON.parse(text)
-  } catch {
-    body = null
+  if (parts.length === include.split(';').length) return null
+  return parts.join(';')
+}
+
+async function fetchSportMonksFixture(token, fixtureId) {
+  let include = LIVE_BUNDLE_INCLUDE
+  let lastMsg = ''
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const upstream = new URL(`${SM_BASE}/fixtures/${fixtureId}`)
+    upstream.searchParams.set('include', include)
+    upstream.searchParams.set('timezone', 'Europe/Paris')
+
+    const res = await fetch(upstream.toString(), {
+      headers: { Authorization: token },
+      cache: 'no-store',
+    })
+    const text = await res.text()
+    let body = null
+    try {
+      body = JSON.parse(text)
+    } catch {
+      body = null
+    }
+    if (res.ok) return body
+    lastMsg = body?.message ? String(body.message) : text.slice(0, 160)
+    const next = stripDeniedInclude(include, lastMsg)
+    if (!next) break
+    include = next
   }
-  if (!res.ok) {
-    const msg = body?.message ? String(body.message) : text.slice(0, 160)
-    throw new Error(`SportMonks ${res.status}: ${msg}`)
-  }
-  return body
+  throw new Error(`SportMonks ${lastMsg || 'live-bundle include error'}`)
 }
 
 function pickFixture(envelope) {

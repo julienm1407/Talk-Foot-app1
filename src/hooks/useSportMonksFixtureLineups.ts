@@ -33,11 +33,13 @@ export function useSportMonksFixtureLineups(
     matchStatus,
   )
   const [bundle, setBundle] = useState<SmMatchLineupBundle | null>(null)
+  const [lineupFixture, setLineupFixture] = useState<SmFixture | null>(null)
   const [recentForm, setRecentForm] = useState<{ home: FormResult[]; away: FormResult[] } | null>(null)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     if (!liveBundleFixture || !fixtureHasLineupData(liveBundleFixture)) return
+    setLineupFixture(liveBundleFixture)
     setBundle(extractMatchLineupBundleFromFixture(liveBundleFixture))
     setRecentForm(extractSmRecentFormFromFixture(liveBundleFixture))
     setLoading(false)
@@ -46,6 +48,7 @@ export function useSportMonksFixtureLineups(
   useEffect(() => {
     if (!sportMonksFixtureId) {
       setBundle(null)
+      setLineupFixture(null)
       setRecentForm(null)
       setLoading(false)
       return
@@ -53,6 +56,7 @@ export function useSportMonksFixtureLineups(
     const token = getSportMonksToken()
     if (!token) {
       setBundle(null)
+      setLineupFixture(null)
       setRecentForm(null)
       setLoading(false)
       return
@@ -70,6 +74,7 @@ export function useSportMonksFixtureLineups(
     fetchSportMonksFixtureLineups(token, sportMonksFixtureId)
       .then((fx) => {
         if (cancelled) return
+        setLineupFixture(fx)
         setBundle(extractMatchLineupBundleFromFixture(fx))
         setRecentForm(extractSmRecentFormFromFixture(fx))
       })
@@ -79,6 +84,7 @@ export function useSportMonksFixtureLineups(
         }
         if (!cancelled) {
           setBundle(null)
+          setLineupFixture(null)
           setRecentForm(null)
         }
       })
@@ -95,5 +101,14 @@ export function useSportMonksFixtureLineups(
   const formations = bundle?.formations ?? {}
   const lineupSource = bundle?.source ?? 'unknown'
 
-  return { starters, bench, formations, lineupSource, recentForm, bundle, lineupsLoading: loading }
+  return {
+    starters,
+    bench,
+    formations,
+    lineupSource,
+    recentForm,
+    bundle,
+    lineupFixture,
+    lineupsLoading: loading,
+  }
 }

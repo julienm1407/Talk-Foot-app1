@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import type { Match } from '../types/match'
+import { featuredMatchNightDebate, pickHomeDebateOfTheDay } from './dailyDebateRotation'
+
+function matchAt(kickoffAt: string, status: Match['status'] = 'upcoming'): Match {
+  return {
+    id: 'che-liv',
+    competition: { id: 'epl', name: 'Premier League', shortName: 'PL' },
+    home: {
+      id: 'chelsea',
+      name: 'Chelsea',
+      shortName: 'Chelsea',
+      colors: { primary: '#034694', secondary: '#ffffff' },
+    },
+    away: {
+      id: 'liverpool',
+      name: 'Liverpool',
+      shortName: 'Liverpool',
+      colors: { primary: '#c8102e', secondary: '#ffffff' },
+    },
+    kickoffAt,
+    status,
+  }
+}
+
+describe('featuredMatchNightDebate', () => {
+  it('ne traite pas le domicile comme outsider et suit l’horaire d’après-midi', () => {
+    const d = featuredMatchNightDebate(matchAt('2026-12-05T12:30:00.000Z'))
+    assert.match(d.title, /Chelsea/)
+    assert.match(d.title, /Liverpool/)
+    assert.equal(/peut-il battre/i.test(d.title), false)
+    assert.equal(/ce soir/i.test(`${d.title} ${d.excerpt}`), false)
+    assert.match(`${d.title} ${d.excerpt}`.toLowerCase(), /après-midi|reçoit/)
+  })
+
+  it('garde ce soir pour un coup d’envoi tardif', () => {
+    const d = featuredMatchNightDebate(matchAt('2026-12-05T20:00:00.000Z'))
+    assert.match(`${d.title} ${d.excerpt}`.toLowerCase(), /soir/)
+  })
+})
+
+describe('pickHomeDebateOfTheDay', () => {
+  it('colle le débat du jour au match mis en avant, pas à un vieux titre catalogue', () => {
+    const featured = matchAt('2026-12-05T12:30:00.000Z')
+    const picked = pickHomeDebateOfTheDay(
+      [
+        {
+          id: 'old',
+          title: 'Chelsea peut-il battre Liverpool ce soir ?',
+          excerpt: 'Le choc du soir',
+          accent: '#000',
+          messagesCount: 99,
+          participantsCount: 99,
+          previewMessages: [],
+        },
+      ],
+      featured,
+    )
+    assert.equal(picked?.id, `d-motd-${featured.id}`)
+    assert.equal(/peut-il battre/i.test(picked?.title ?? ''), false)
+  })
+})

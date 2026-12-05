@@ -13,7 +13,7 @@ import {
   isPenaltyShootoutContext,
   penaltyIncidentKey,
 } from '../utils/tribuneOfficialEvents'
-import { rankMotmPollNames } from '../utils/tribuneMotmPoll'
+import { collectTribunePollPlayerNames, rankMotmPollNames } from '../utils/tribuneMotmPoll'
 import type { SmFixture } from '../api/sportMonks/types'
 
 function isRealGoalHighlight(h: Highlight): boolean {
@@ -39,11 +39,8 @@ type EnsurePoll = (input: {
   minute?: number | null
 }) => Promise<void>
 
-function playerOptions(labels: string[], prefix: string, max = 8): TribunePollOption[] {
-  return labels
-    .filter(Boolean)
-    .slice(0, max)
-    .map((label, i) => ({ id: `${prefix}-${i}`, label }))
+function playerOptions(labels: string[], prefix: string): TribunePollOption[] {
+  return labels.filter(Boolean).map((label, i) => ({ id: `${prefix}-${i}`, label }))
 }
 
 export function useTribuneAutoPolls({
@@ -110,16 +107,15 @@ export function useTribuneAutoPolls({
     }
 
     if (minute >= 45 && minute < 50) {
-      const losing = homeScore === awayScore ? null : homeScore < awayScore ? 'home' : 'away'
-      const pool = losing === 'away' ? awayStarters : losing === 'home' ? homeStarters : [...homeStarters, ...awayStarters]
-      const opts = playerOptions(pool, 'off', 6)
+      const pool = collectTribunePollPlayerNames({ homeStarters, awayStarters, fixture })
+      const opts = playerOptions(pool, 'off')
       if (opts.length >= 2) {
-        fire(`ht:${match.id}`, {
+        fire(`ht:v2:${match.id}`, {
           kind: 'ht_off',
-          triggerKey: `ht:${match.id}`,
+          triggerKey: `ht:v2:${match.id}`,
           question: 'Qui doit sortir ?',
           options: opts,
-          officialBody: 'Mi-temps — vous la sentez comment cette 2e mi-temps ? Sondage : qui doit sortir ?',
+          officialBody: 'Mi-temps — sondage : qui doit sortir ? Tous les joueurs sont proposés.',
           minute: 45,
         })
       }
@@ -131,16 +127,16 @@ export function useTribuneAutoPolls({
         awayStarters,
         highlights,
         fixture,
-        max: 18,
       })
-      const opts = playerOptions(motm.length >= 2 ? motm : [...homeStarters, ...awayStarters], 'motm', 18)
+      const fallback = collectTribunePollPlayerNames({ homeStarters, awayStarters, fixture })
+      const opts = playerOptions(motm.length >= 2 ? motm : fallback, 'motm')
       if (opts.length >= 2) {
-        fire(`motm:v2:${match.id}`, {
+        fire(`motm:v3:${match.id}`, {
           kind: 'motm',
-          triggerKey: `motm:v2:${match.id}`,
-          question: 'Homme du match ?',
+          triggerKey: `motm:v3:${match.id}`,
+          question: 'C’est qui, l’homme du match ?',
           options: opts,
-          officialBody: '80e minute — sondage : homme du match ?',
+          officialBody: '80e minute — sondage : homme du match ? Tous les joueurs sont proposés.',
           minute: 80,
         })
       }

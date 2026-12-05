@@ -1243,7 +1243,7 @@ export function ChannelPage() {
   const [mobilePanel, setMobilePanel] = useState<'match' | 'paris' | 'tribune' | null>(null)
   const [mobileMatchTab, setMobileMatchTab] = useState<ChannelMatchTab>('stats')
   const [desktopFeedTab, setDesktopFeedTab] = useState<'stats' | 'tat' | 'actions' | 'classement'>('actions')
-  const { starters, bench, formations, lineupSource } = useSportMonksFixtureLineups(
+  const { starters, bench, formations, lineupSource, lineupFixture } = useSportMonksFixtureLineups(
     match?.sportMonksFixtureId,
     status,
   )
@@ -2701,7 +2701,7 @@ export function ChannelPage() {
     highlights: smTimelineHighlights,
     homeStarters: homeLineupNames,
     awayStarters: awayLineupNames,
-    fixture: liveBundleFixture,
+    fixture: liveBundleFixture ?? lineupFixture,
     ensurePoll,
   })
   useTribuneOfficialMatchPosts({
@@ -3083,7 +3083,15 @@ export function ChannelPage() {
     [starters, lineupSubstitutes],
   )
   const lineupOverlays = useMemo(() => {
-    const base = extractPlayerMatchOverlaysFromSmFixture(liveBundleFixture)
+    const overlaySource = [liveBundleFixture, lineupFixture, fixtureForLineupSubs].reduce<
+      SmFixture | null
+    >((best, fx) => {
+      if (!fx) return best
+      const n = (fx.lineups ?? []).reduce((acc, row) => acc + (row.details?.length ?? 0), 0)
+      const bestN = (best?.lineups ?? []).reduce((acc, row) => acc + (row.details?.length ?? 0), 0)
+      return n >= bestN ? fx : best
+    }, null)
+    const base = extractPlayerMatchOverlaysFromSmFixture(overlaySource)
     if (status !== 'live' && status !== 'finished') return base
     return enrichLineupOverlaysFromMatchFeed(base, {
       cards: liveCardDisplayRows,
@@ -3092,6 +3100,8 @@ export function ChannelPage() {
     })
   }, [
     liveBundleFixture,
+    lineupFixture,
+    fixtureForLineupSubs,
     liveCardDisplayRows,
     liveGoalDisplayRows,
     lineupOverlayRoster,
@@ -3130,11 +3140,10 @@ export function ChannelPage() {
   const displayedLineupLayout = useMemo(() => {
     const formation = lineupSide === 'home' ? formations.home : formations.away
     const layout = computeLineupPitchLayout(displayedLineupPlayers, formation)
-    if (status !== 'live' && status !== 'finished') return layout
     return attachLineupOverlaysToLayout(layout, (p) =>
       resolveLineupPlayerOverlay(lineupOverlays, { playerId: p.playerId, name: p.fullName }),
     )
-  }, [displayedLineupPlayers, lineupSide, formations.home, formations.away, lineupOverlays, status])
+  }, [displayedLineupPlayers, lineupSide, formations.home, formations.away, lineupOverlays])
   const lineupAutoTimerRef = useRef<number | null>(null)
   const lineupAutoPausedUntilRef = useRef<number>(0)
   const pauseLineupAutoFor3Min = () => {
