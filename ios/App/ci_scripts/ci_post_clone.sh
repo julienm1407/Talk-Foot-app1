@@ -1,5 +1,5 @@
 #!/bin/sh
-# Xcode Cloud — clone → Node → bundle web → cap sync → Package.resolved
+# Xcode Cloud — clone → Node → bundle web → cap sync → swift package resolve
 set -e
 cd "$CI_PRIMARY_REPOSITORY_PATH"
 
@@ -22,19 +22,20 @@ node scripts/normalize-ios-package-swift.mjs
 
 APP_DIR="$CI_PRIMARY_REPOSITORY_PATH/ios/App"
 RESOLVED_DIR="$APP_DIR/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm"
-PINNED="$APP_DIR/ci_scripts/Package.resolved"
 mkdir -p "$RESOLVED_DIR"
 
-if [ -f "$PINNED" ]; then
-  cp "$PINNED" "$RESOLVED_DIR/Package.resolved"
-  cp "$PINNED" "$APP_DIR/CapApp-SPM/Package.resolved"
-elif [ -f "$APP_DIR/CapApp-SPM/Package.resolved" ]; then
+# Le graphe SPM (AdMob, Filesystem, Google Sign-In, …) se calcule ici.
+# Un Package.resolved figé incomplet = « out-of-date resolved file » / disableAutomaticPackageResolution.
+(cd "$APP_DIR/CapApp-SPM" && xcrun swift package resolve)
+
+if [ -f "$APP_DIR/CapApp-SPM/Package.resolved" ]; then
   cp "$APP_DIR/CapApp-SPM/Package.resolved" "$RESOLVED_DIR/Package.resolved"
 fi
 
 if [ ! -f "$RESOLVED_DIR/Package.resolved" ]; then
   echo "ERROR: Package.resolved manquant dans $RESOLVED_DIR"
+  ls -la "$APP_DIR/CapApp-SPM" || true
   exit 1
 fi
 
-echo "ci_post_clone OK — Package.resolved en place."
+echo "ci_post_clone OK — Package.resolved généré par swift package resolve."
