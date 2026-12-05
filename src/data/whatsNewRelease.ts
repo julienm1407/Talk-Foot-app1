@@ -17,18 +17,18 @@ export type WhatsNewRelease = {
 }
 
 export const WHATS_NEW_RELEASE: WhatsNewRelease = {
-  id: '1.0.24-ratings-hero-chat',
-  versionLabel: '1.0.24',
+  id: '1.0.25-update-prompt',
+  versionLabel: '1.0.25',
   /** Après publication Play de ce code. iOS : 0 tant qu’aucune IPA n’est en ligne. */
-  requiredAndroidVersionCode: 25,
+  requiredAndroidVersionCode: 26,
   requiredIosBuild: 0,
   eyebrow: 'Mise à jour dispo',
-  title: 'Fais la mise à jour',
-  subtitle: 'Une nouvelle version de l’appli t’attend sur le store. Sans ça, tu rates le partage et le reste.',
+  title: 'Une mise à jour est disponible',
+  subtitle: 'Une nouvelle version t’attend sur le store. Tu peux l’installer maintenant, ou plus tard.',
   highlights: [
-    'Partage de prono façon story, avec QR pour installer l’app',
-    'Tchat avant-match en plein écran',
-    'Tifos aux couleurs du match',
+    'Notes joueur en live, avec le détail (passes, attaque, duels…)',
+    'Match d’accueil : affiches et clubs de cœur',
+    'Tchat : plus de bande vide au-dessus du clavier',
   ],
   cta: 'Plus tard',
 }

@@ -8,6 +8,7 @@ import {
   nativeBuildIsBehind,
   shouldShowWhatsNew,
 } from '../../data/whatsNewRelease'
+import { fetchRemoteAppVersion } from '../../utils/fetchRemoteAppVersion'
 import { useFanPreferences } from '../../contexts/FanPreferencesContext'
 import { useAuth } from '../../contexts/AuthContext'
 import { hasSeenFirstVisitGuide } from '../../utils/firstVisitGuidesStorage'
@@ -25,6 +26,8 @@ export function WhatsNewFestiveModal() {
   const { onboardingOpen } = useFanPreferences()
   const { user, isReady } = useAuth()
   const [open, setOpen] = useState(false)
+  const [snoozeId, setSnoozeId] = useState(WHATS_NEW_RELEASE.id)
+  const [versionLabel, setVersionLabel] = useState(WHATS_NEW_RELEASE.versionLabel)
   const force = params.get('maj') === '1'
   const isHome = location.pathname === '/' || location.pathname === ''
   const release = WHATS_NEW_RELEASE
@@ -39,6 +42,19 @@ export function WhatsNewFestiveModal() {
     }
 
     const run = async () => {
+      const remote = native ? await fetchRemoteAppVersion() : null
+      const requiredAndroidVersionCode = Math.max(
+        release.requiredAndroidVersionCode,
+        remote?.androidVersionCode ?? 0,
+      )
+      const requiredIosBuild = Math.max(release.requiredIosBuild, remote?.iosBuild ?? 0)
+      const nextSnoozeId = remote?.id || release.id
+      const nextLabel = remote?.versionLabel || release.versionLabel
+      if (!cancelled) {
+        setSnoozeId(nextSnoozeId)
+        setVersionLabel(nextLabel)
+      }
+
       let updateNeeded = false
       if (native) {
         try {
@@ -48,8 +64,8 @@ export function WhatsNewFestiveModal() {
             ? nativeBuildIsBehind({
                 platform: Capacitor.getPlatform(),
                 build,
-                requiredAndroidVersionCode: release.requiredAndroidVersionCode,
-                requiredIosBuild: release.requiredIosBuild,
+                requiredAndroidVersionCode,
+                requiredIosBuild,
               })
             : false
         } catch {
@@ -62,7 +78,7 @@ export function WhatsNewFestiveModal() {
         force,
         native,
         updateNeeded,
-        snoozed: hasSnoozedWhatsNew(release.id),
+        snoozed: hasSnoozedWhatsNew(nextSnoozeId),
         onboardingOpen,
         isHome,
         firstVisitHomePending,
@@ -84,7 +100,7 @@ export function WhatsNewFestiveModal() {
   }, [isReady, user, onboardingOpen, isHome, force, native, release.id, location.pathname])
 
   const dismiss = () => {
-    markWhatsNewSnoozed(release.id)
+    markWhatsNewSnoozed(snoozeId)
     setOpen(false)
     if (force) {
       const next = new URLSearchParams(params)
@@ -127,7 +143,7 @@ export function WhatsNewFestiveModal() {
         </div>
         <div className="space-y-3 px-5 pb-5 pt-4">
           <p className="text-[10px] font-black uppercase tracking-[0.22em] text-sky-700">
-            {release.eyebrow} · {release.versionLabel}
+            {release.eyebrow} · {versionLabel}
           </p>
           <h2
             id="tf-whats-new-title"
