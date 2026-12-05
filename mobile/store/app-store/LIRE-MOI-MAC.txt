@@ -1,0 +1,47 @@
+Talk Foot iOS 1.0.26 (build 27)
+================================
+
+Oui : l’IPA se compile seulement sur un Mac (Xcode).
+Ce pack = la même appli que l’AAB Android 1.0.26 :
+- notes sur la compos
+- sondages (tous les joueurs)
+- débat du jour (horaire + domicile)
+- champ « Écrire un message » collé en bas, qui monte avec le clavier
+
+Fiche App Store : https://apps.apple.com/fr/app/id6825731470
+Bundle : com.talkfoot.app
+
+1) Sur le Mac
+   - Dézipper Talk-Foot-app1 dans un dossier
+   - Installer Xcode + un compte Apple Developer
+   - Node 20+ (https://nodejs.org)
+
+2) Secrets (PAS dans le zip)
+   Copier depuis le PC le fichier .env.production (même que le build Android)
+   dans la racine du projet, à côté de package.json.
+   Sans ça, l’app iOS tourne en mode local / sans cloud.
+
+3) Build
+   cd Talk-Foot-app1
+   npm ci
+   npm run build
+   npx cap sync ios
+   npx cap open ios
+
+4) Xcode
+   - Signing & Capabilities : ton Team Apple, bundle com.talkfoot.app
+   - Version 1.0.26, Build 27 (déjà réglé)
+   - Product → Archive
+   - Distribute App → App Store Connect
+
+5) Xcode Cloud
+   Les fails « ci_post_clone » / Package.resolved ne sont PAS un refus Apple.
+   Workflow → Environment Variables :
+   - VITE_SUPABASE_URL
+   - VITE_SUPABASE_ANON_KEY
+   (les mêmes que .env.production sur le PC)
+   Relancer le workflow Default après un push git.
+
+6) Après publication App Store
+   Dire à Cursor de passer requiredIosBuild / iosBuild à 27
+   (sinon pas de pop-up « mise à jour » iOS, c’est volontaire tant que l’IPA n’est pas en ligne).

@@ -88,7 +88,14 @@ export async function initKeyboardInset(): Promise<void> {
       applyKeyboardOffset(Math.max(info.keyboardHeight, visualViewportOverlap()))
     })
     await Keyboard.addListener('keyboardWillHide', () => applyKeyboardOffset(0))
-    await Keyboard.addListener('keyboardDidHide', () => applyKeyboardOffset(0))
+    await Keyboard.addListener('keyboardDidHide', () => {
+      applyKeyboardOffset(0)
+      if (isIosOverlayKeyboard()) return
+      const el = document.activeElement
+      if (el instanceof HTMLElement && el.closest('.tf-chat-compose-mobile-shell')) {
+        el.blur()
+      }
+    })
   } catch {
     /* web */
   }

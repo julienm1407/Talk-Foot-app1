@@ -3115,6 +3115,12 @@ body::before {
   /* Au-dessus de Match / Compo / Paris / Stade + barre système Android. */
   bottom: calc(var(--tf-sys-bottom-inset, 0px) + 4.85rem) !important;
   z-index: 2147482510 !important;
+  /* Le padding safe-area du shell ne doit pas laisser voir le terrain à travers. */
+  background-color: #0b2440;
+}
+
+html[data-tf-appearance='light'] .tf-chat-compose-mobile-shell--channel {
+  background-color: #f8fafc;
 }
 
 html.tf-native-android .tf-chat-compose-mobile-shell,
@@ -3125,6 +3131,12 @@ html.tf-native-android .tf-group-join-mobile-shell {
 
 body:has(.tf-chat-compose-mobile-shell--channel .tf-chat-field:focus) .tf-channel-shell {
   padding-bottom: 0 !important;
+}
+
+/* Dock masqué (clavier ou focus) : coller la saisie en bas, sans réserver 4.85rem vides. */
+body:has(.tf-chat-compose-mobile-shell--channel .tf-chat-field:focus) .tf-chat-compose-mobile-shell--channel {
+  bottom: 0 !important;
+  padding-bottom: max(0.35rem, var(--tf-sys-bottom-inset, 0px));
 }
 
 body:has(.tf-chat-compose-mobile-shell--channel .tf-chat-field:focus) .tf-channel-mobile-dock-shell,
