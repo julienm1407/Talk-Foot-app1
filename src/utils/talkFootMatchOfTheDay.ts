@@ -260,11 +260,15 @@ export function pickTalkFootHomeBoard(
     bestByPoster(weekPool, ed, favoriteClubIds)
 
   const favToday = dayMatches.filter((m) => involvesFavorite(m, favoriteClubIds))
-  const bestToday = bestByPoster(dayMatches, ed, favoriteClubIds)
 
+  /**
+   * Hero = club de cœur (aujourd’hui, sinon dans la semaine), sinon meilleure affiche
+   * de la semaine. Un Lille–Auxerre du samedi ne passe plus devant Chelsea–Liverpool
+   * ni devant un favori qui joue demain.
+   */
   let featured: Match | null = forced
   if (!featured) featured = bestByPoster(favToday, ed, favoriteClubIds)
-  if (!featured && dayMatches.length) featured = bestToday
+  if (!featured) featured = bestByPoster(favWeek, ed, favoriteClubIds)
   if (!featured) featured = weekMatch
 
   const alsoTonight = [...dayMatches]

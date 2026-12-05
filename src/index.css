@@ -201,6 +201,11 @@ html.tf-native-android {
   --tf-sys-bottom-inset: max(env(safe-area-inset-bottom, 0px), 56px);
 }
 
+/* Clavier ouvert : le WebView est déjà au-dessus du clavier — plus de 56px fantômes. */
+html.tf-native-android.tf-keyboard-open {
+  --tf-sys-bottom-inset: env(safe-area-inset-bottom, 0px);
+}
+
 /* App native : ne pas hériter de la grosse police Android (sinon tout explose). */
 html.tf-native-shell {
   font-size: 16px;
@@ -3118,6 +3123,10 @@ html.tf-native-android .tf-group-join-mobile-shell {
   padding-bottom: 0.15rem;
 }
 
+body:has(.tf-chat-compose-mobile-shell--channel .tf-chat-field:focus) .tf-channel-shell {
+  padding-bottom: 0 !important;
+}
+
 body:has(.tf-chat-compose-mobile-shell--channel .tf-chat-field:focus) .tf-channel-mobile-dock-shell,
 html.tf-keyboard-open .tf-channel-mobile-dock-shell {
   opacity: 0;
@@ -3151,8 +3160,14 @@ html.tf-keyboard-open #main-content {
   margin-bottom: 0 !important;
 }
 
+/* Dock Match/Compo masqué : ne plus réserver sa hauteur (bande vide au-dessus de la saisie). */
+html.tf-keyboard-open body:has([data-tf-channel-dock='true']) .tf-channel-shell {
+  padding-bottom: 0 !important;
+}
+
+/* Uniquement la hauteur de la barre « Écrire un message », pas dock + nav. */
 html.tf-keyboard-open .tf-chat-compose-spacer {
-  height: 6.75rem !important;
+  height: 3.75rem !important;
 }
 
 html.tf-keyboard-open:has(.tf-chat-compose-mobile-shell:focus-within) .tf-group-salon-tools,

@@ -6,9 +6,15 @@ import {
   type LiveGoalDisplayRow,
 } from '../../utils/liveFootballOdds'
 import type { SmFixture, SmFixtureEventRow, SmLineupRow } from './types'
+import {
+  extractRatingBreakdownFromLineupDetails,
+  smLineupDetailRawValue,
+  type RatingBreakdownRow,
+} from './extractRatingBreakdownFromSm'
 
 export type LineupPlayerMatchOverlay = {
   rating?: number
+  ratingBreakdown?: RatingBreakdownRow[]
   goals: number
   ownGoals: number
   yellowCards: number
@@ -32,7 +38,7 @@ function emptyOverlay(): LineupPlayerMatchOverlay {
 }
 
 function cloneOverlay(o: LineupPlayerMatchOverlay): LineupPlayerMatchOverlay {
-  return { ...o }
+  return { ...o, ratingBreakdown: o.ratingBreakdown ? [...o.ratingBreakdown] : undefined }
 }
 
 function mergeInto(
@@ -43,6 +49,7 @@ function mergeInto(
   const cur = target.get(playerId) ?? emptyOverlay()
   target.set(playerId, {
     rating: patch.rating ?? cur.rating,
+    ratingBreakdown: patch.ratingBreakdown ?? cur.ratingBreakdown,
     goals: patch.goals ?? cur.goals,
     ownGoals: patch.ownGoals ?? cur.ownGoals,
     yellowCards: patch.yellowCards ?? cur.yellowCards,
@@ -56,7 +63,7 @@ function detailExact(row: SmLineupRow, names: string[]): number | undefined {
   for (const d of row.details ?? []) {
     const dev = String(d.type?.developer_name ?? '').toUpperCase()
     if (!want.has(dev)) continue
-    const n = Number(d.value)
+    const n = Number(smLineupDetailRawValue(d))
     if (Number.isFinite(n)) return n
   }
   return undefined
@@ -105,6 +112,7 @@ function mergeSlug(
   const cur = bySlug.get(slug) ?? emptyOverlay()
   bySlug.set(slug, {
     rating: patch.rating ?? cur.rating,
+    ratingBreakdown: patch.ratingBreakdown ?? cur.ratingBreakdown,
     goals: patch.goals ?? cur.goals,
     ownGoals: patch.ownGoals ?? cur.ownGoals,
     yellowCards: patch.yellowCards ?? cur.yellowCards,
@@ -131,6 +139,7 @@ function overlayHasVisibleStats(o: LineupPlayerMatchOverlay): boolean {
     o.yellowCards > 0 ||
     o.redCards > 0 ||
     o.rating != null ||
+    (o.ratingBreakdown?.length ?? 0) > 0 ||
     o.subbedOffMinute != null
   )
 }
@@ -157,12 +166,17 @@ export function extractPlayerMatchOverlaysFromSmFixture(
   for (const row of fixture.lineups ?? []) {
     const pid = lineupPlayerId(row)
     if (pid == null) continue
-    const rating = detailExact(row, ['RATING'])
-    if (rating == null || rating <= 0) continue
-    mergeInto(byPlayerId, pid, { rating })
+    const rating = detailExact(row, ['RATING', 'PLAYER_RATING'])
+    const ratingBreakdown = extractRatingBreakdownFromLineupDetails(row.details)
+    if ((rating == null || rating <= 0) && ratingBreakdown.length === 0) continue
+    const patch: Partial<LineupPlayerMatchOverlay> = {
+      ...(rating != null && rating > 0 ? { rating } : {}),
+      ...(ratingBreakdown.length ? { ratingBreakdown } : {}),
+    }
+    mergeInto(byPlayerId, pid, patch)
     const label = String(row.player?.display_name ?? row.player?.name ?? '').trim()
     const slug = slugFromPlayerName(label)
-    if (slug) mergeSlug(bySlug, slug, { rating })
+    if (slug) mergeSlug(bySlug, slug, patch)
   }
 
   for (const ev of fixture.events ?? []) {

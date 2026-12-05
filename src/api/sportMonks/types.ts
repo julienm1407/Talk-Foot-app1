@@ -230,8 +230,9 @@ export type SmLineupRow = {
   jersey_number?: number | null
   details?: Array<{
     type_id?: number
-    type?: { developer_name?: string; name?: string }
-    value?: string | number | null
+    type?: { id?: number; developer_name?: string; name?: string }
+    value?: unknown
+    data?: { value?: unknown } | null
   }>
   /** xG joueur sur ce match (include `lineups.xGlineup.type`). */
   xGlineup?: Array<{

@@ -156,6 +156,12 @@ export {
   type LineupOverlayRosterPlayer,
 } from './extractPlayerMatchOverlaysFromSmFixture'
 export {
+  extractRatingBreakdownFromLineupDetails,
+  formatRatingBreakdownDelta,
+  SM_RATING_BREAKDOWN_TYPE_ID,
+  type RatingBreakdownRow,
+} from './extractRatingBreakdownFromSm'
+export {
   extractSquadPlayersFromSmEnvelope,
   overlayClubSquadWithSmPlayers,
   type SmSquadPlayerRow,

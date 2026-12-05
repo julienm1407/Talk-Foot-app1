@@ -35,7 +35,8 @@ function lineupDetail(row: SmLineupRow, names: string[]): number {
   for (const d of row.details ?? []) {
     const dev = String(d.type?.developer_name ?? d.type?.name ?? '').toUpperCase()
     if (!want.has(dev)) continue
-    const n = Number(d.value)
+    const raw = d.data && typeof d.data === 'object' && 'value' in d.data ? d.data.value : d.value
+    const n = Number(raw)
     if (Number.isFinite(n)) return n
   }
   return 0

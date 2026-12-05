@@ -11,6 +11,7 @@ import {
 import { formatHubDayLabel } from '../../utils/time'
 import { formatLineupRating, lineupRatingBackground } from '../../utils/lineupPlayerRatingColor'
 import type { LineupPlayerMatchOverlay } from '../../api/sportMonks/extractPlayerMatchOverlaysFromSmFixture'
+import { formatRatingBreakdownDelta } from '../../api/sportMonks/extractRatingBreakdownFromSm'
 import { cn } from '../../utils/cn'
 import { TF_FOCUS_VISIBLE } from '../../theme/designSystem'
 
@@ -350,17 +351,21 @@ export function MatchLineupPlayerSheet({
 
         {liveOverlay &&
         (liveOverlay.rating != null ||
+          (liveOverlay.ratingBreakdown?.length ?? 0) > 0 ||
           liveOverlay.goals > 0 ||
           liveOverlay.ownGoals > 0 ||
           liveOverlay.yellowCards > 0 ||
           liveOverlay.redCards > 0) ? (
           <div
             className={cn(
-              'mb-3 grid grid-cols-4 gap-1.5 rounded-xl border px-2 py-2',
+              'mb-3 space-y-2 rounded-xl border px-2 py-2',
               light ? 'border-slate-200 bg-white' : 'border-white/12 bg-white/[0.06]',
             )}
           >
-            <p className="col-span-4 text-[9px] font-black uppercase tracking-wider text-sky-200/80">Ce match</p>
+            <p className={cn('text-[9px] font-black uppercase tracking-wider', light ? 'text-slate-500' : 'text-sky-200/80')}>
+              Ce match
+            </p>
+            <div className="grid grid-cols-4 gap-1.5">
             <InfoCell
               value={liveOverlay.rating != null ? formatLineupRating(liveOverlay.rating) : '—'}
               label="Note"
@@ -369,6 +374,45 @@ export function MatchLineupPlayerSheet({
             <InfoCell value={String(liveOverlay.goals)} label="Buts" light={light} />
             <InfoCell value={String(liveOverlay.yellowCards)} label="Jaunes" light={light} />
             <InfoCell value={String(liveOverlay.redCards)} label="Rouges" light={light} />
+            </div>
+            {liveOverlay.ratingBreakdown && liveOverlay.ratingBreakdown.length > 0 ? (
+              <div>
+                <p className={cn('mb-1.5 text-[9px] font-black uppercase tracking-wider', light ? 'text-slate-500' : 'text-sky-200/80')}>
+                  Ce qui a pesé sur la note
+                </p>
+                <ul className="space-y-1">
+                  {liveOverlay.ratingBreakdown.map((row) => {
+                    const mag = Math.min(1, Math.abs(row.value) / 1.2)
+                    const pos = row.value > 0
+                    const neg = row.value < 0
+                    return (
+                      <li key={row.id} className="flex items-center gap-2">
+                        <span className={cn('w-[5.5rem] shrink-0 text-[11px] font-bold', light ? 'text-slate-700' : 'text-sky-50')}>
+                          {row.label}
+                        </span>
+                        <span className="relative h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10">
+                          <span
+                            className={cn(
+                              'absolute top-0 h-full rounded-full',
+                              pos ? 'left-1/2 bg-emerald-400' : neg ? 'right-1/2 bg-rose-400' : 'left-1/2 w-0 bg-white/30',
+                            )}
+                            style={{ width: `${Math.round(mag * 50)}%` }}
+                          />
+                        </span>
+                        <span
+                          className={cn(
+                            'w-12 shrink-0 text-right text-[11px] font-black tabular-nums',
+                            pos ? 'text-emerald-300' : neg ? 'text-rose-300' : light ? 'text-slate-400' : 'text-sky-200/50',
+                          )}
+                        >
+                          {formatRatingBreakdownDelta(row.value)}
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            ) : null}
           </div>
         ) : null}
 

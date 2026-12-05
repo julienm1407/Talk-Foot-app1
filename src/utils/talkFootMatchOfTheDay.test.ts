@@ -253,7 +253,7 @@ describe('pickTalkFootHomeBoard', () => {
     expect(board.weekMatch?.id).toBe('om-rennes')
   })
 
-  it('le vendredi de PSG–Toulouse : c’est le match du jour', () => {
+  it('invité : Chelsea–Liverpool reste l’affiche, même le jour d’un L1 moyen', () => {
     const now = new Date('2026-11-27T12:00:00+01:00')
     const board = pickTalkFootHomeBoard(
       [
@@ -277,7 +277,33 @@ describe('pickTalkFootHomeBoard', () => {
       now,
       editorial,
     )
-    expect(board.featured?.id).toBe('psg-tfc')
+    expect(board.featured?.id).toBe('che-liv')
+  })
+
+  it('même samedi : Chelsea–Liverpool 13h30 devant Lille–Auxerre, invité ou clubs de cœur', () => {
+    const now = new Date('2026-12-05T12:00:00+01:00')
+    const matches = [
+      match({
+        id: 'lille-aux',
+        competitionId: 'ligue-1',
+        kickoffAt: '2026-12-05T16:00:00.000Z',
+        status: 'upcoming',
+        home: 'lille',
+        away: 'auxerre',
+      }),
+      match({
+        id: 'che-liv',
+        competitionId: 'epl',
+        kickoffAt: '2026-12-05T12:30:00.000Z',
+        status: 'upcoming',
+        home: 'che',
+        away: 'liv',
+      }),
+    ]
+    expect(pickTalkFootHomeBoard(matches, now, editorial).featured?.id).toBe('che-liv')
+    expect(pickTalkFootHomeBoard(matches, now, editorial, ['psg', 'liv', 'milan']).featured?.id).toBe(
+      'che-liv',
+    )
   })
 
   it('mercredi : Barça–Atlético du jour', () => {
@@ -307,7 +333,7 @@ describe('pickTalkFootHomeBoard', () => {
     expect(board.featured?.id).toBe('fcb-atl')
   })
 
-  it('le jour d’un club L1 en Europe : Match du jour, PSG reste match de la semaine', () => {
+  it('soirée UEL Lens : l’affiche de la semaine reste PSG en LDC', () => {
     const now = new Date('2026-11-24T12:00:00+01:00')
     const matches = [
       match({
@@ -328,11 +354,10 @@ describe('pickTalkFootHomeBoard', () => {
       }),
     ]
     const board = pickTalkFootHomeBoard(matches, now, editorial)
-    expect(board.featured?.id).toBe('leipzig-lens')
+    expect(board.featured?.id).toBe('psg-roma')
     expect(board.weekMatch?.id).toBe('psg-roma')
-    // jour J Lens : hero du jour ; PSG UCL reste l’affiche de la semaine
+    expect(board.multiplex?.id).toBe('m-mux-uel-2026-11-24')
     expect(isTalkFootFeaturedMatch('psg-roma', matches, [], now)).toBe(true)
-    expect(isTalkFootFeaturedMatch('leipzig-lens', matches, [], now)).toBe(true)
   })
 
   it('semaine : prochain PSG si rien aujourd’hui', () => {
