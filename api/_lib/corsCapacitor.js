@@ -1,18 +1,12 @@
-/** Origines WebView Capacitor autorisées à appeler /api/* en cross-origin. */
-const CAPACITOR_ORIGINS = new Set([
-  'https://localhost',
-  'http://localhost',
-  'capacitor://localhost',
-  'ionic://localhost',
-])
-
-export function applyCapacitorCorsHeaders(req, res) {
-  const origin = req.headers.origin
-  if (origin && CAPACITOR_ORIGINS.has(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin)
-    res.setHeader('Vary', 'Origin')
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
-  }
+/**
+ * CORS pour /api/* (WebView Capacitor + cache CDN).
+ * GET public, sans cookie : `Access-Control-Allow-Origin: *` **toujours**,
+ * y compris sur le 1er HIT sans header Origin. Sinon Vercel CDN sert un JSON
+ * sans ACAO à l’APK → TypeError Failed to fetch.
+ */
+export function applyCapacitorCorsHeaders(_req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
 }
 
 /** Répond aux preflight OPTIONS ; applique les en-têtes CORS sur toutes les requêtes. */

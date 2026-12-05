@@ -87,6 +87,24 @@
           "value": "public, max-age=300"
         }
       ]
+    },
+    {
+      "source": "/api/sm",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    },
+    {
+      "source": "/api/live-bundle",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
     }
   ],
   "rewrites": [

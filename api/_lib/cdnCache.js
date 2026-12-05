@@ -12,4 +12,6 @@ export function applyCdnCache(res, sMaxAge, swr) {
   res.setHeader('Cache-Control', forBrowser)
   res.setHeader('CDN-Cache-Control', forCdn)
   res.setHeader('Vercel-CDN-Cache-Control', forCdn)
+  /** Figé dans l’objet CDN : l’APK (Origin https://localhost) réutilise le HIT desktop. */
+  res.setHeader('Access-Control-Allow-Origin', '*')
 }
