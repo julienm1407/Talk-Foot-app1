@@ -17,10 +17,10 @@ export type WhatsNewRelease = {
 }
 
 export const WHATS_NEW_RELEASE: WhatsNewRelease = {
-  id: '1.0.23-cloud-google',
-  versionLabel: '1.0.23',
+  id: '1.0.24-ratings-hero-chat',
+  versionLabel: '1.0.24',
   /** Après publication Play de ce code. iOS : 0 tant qu’aucune IPA n’est en ligne. */
-  requiredAndroidVersionCode: 24,
+  requiredAndroidVersionCode: 25,
   requiredIosBuild: 0,
   eyebrow: 'Mise à jour dispo',
   title: 'Fais la mise à jour',

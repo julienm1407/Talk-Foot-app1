@@ -7,7 +7,7 @@ test('iOS: pas de fenêtre MAJ tant que requiredIosBuild est 0 (rien sur l’App
     nativeBuildIsBehind({
       platform: 'ios',
       build: 19,
-      requiredAndroidVersionCode: 24,
+      requiredAndroidVersionCode: 25,
       requiredIosBuild: 0,
     }),
     false,
@@ -19,7 +19,7 @@ test('Android: fenêtre seulement si versionCode < requis', () => {
     nativeBuildIsBehind({
       platform: 'android',
       build: 22,
-      requiredAndroidVersionCode: 24,
+      requiredAndroidVersionCode: 25,
       requiredIosBuild: 0,
     }),
     true,
@@ -27,8 +27,8 @@ test('Android: fenêtre seulement si versionCode < requis', () => {
   assert.equal(
     nativeBuildIsBehind({
       platform: 'android',
-      build: 24,
-      requiredAndroidVersionCode: 24,
+      build: 25,
+      requiredAndroidVersionCode: 25,
       requiredIosBuild: 0,
     }),
     false,
