@@ -20,6 +20,7 @@ import { MatchResultScore } from './MatchResultScore'
 import { MatchClubHit } from './MatchClubHit'
 import { MatchFavoriteButton } from '../fan/MatchFavoriteButton'
 import { hubTeamLabel } from '../../utils/teamCardLabel'
+import { competitionFullName } from '../../utils/competitionRoundLabel'
 
 /** DA hub TalkFoot — même visuel partout (desktop, mobile, carrousel, colonnes). */
 export const HUB_STADIUM_URL =
@@ -549,7 +550,9 @@ export function HubStripUpcoming({
                 />
               ) : null}
               <span className={cn('truncate', isWc && !L && 'font-black uppercase tracking-wide text-tf-cdm-gold')}>
-                {isWc ? `★ ${match.competition.shortName}` : match.competition.shortName}
+                {isWc
+                  ? `★ ${competitionFullName(match.competition.id, match.competition.name)}`
+                  : competitionFullName(match.competition.id, match.competition.name)}
               </span>
             </span>
             <span
@@ -740,7 +743,7 @@ export function HubStripUpcoming({
             isSidebar ? 'text-[10px]' : 'text-[11px]',
           )}
         >
-          {match.competition.shortName}
+          {competitionFullName(match.competition.id, match.competition.name)}
         </span>
         <span
           className={cn(
@@ -818,7 +821,9 @@ export function HubStripFinished({ match, className }: { match: Match; className
         </div>
       </div>
       <div className="flex items-center justify-between gap-2 rounded-b-2xl border-t border-white/10 bg-[#071422]/90 px-3 py-2.5">
-        <span className="line-clamp-1 text-[11px] font-bold text-sky-100/90">{match.competition.shortName}</span>
+        <span className="line-clamp-1 text-[11px] font-bold text-sky-100/90">
+          {competitionFullName(match.competition.id, match.competition.name)}
+        </span>
         <span className="shrink-0 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-black text-white transition group-hover:bg-white/15">
           Tribune
         </span>
@@ -883,7 +888,9 @@ export function HubRailRowUpcoming({ match, className }: { match: Match; classNa
           </div>
           <span className="shrink-0 text-[9px] font-bold text-sky-100/78">{formatHubDayLabel(match.kickoffAt)}</span>
         </div>
-        <span className="truncate text-[9px] font-bold text-sky-200/85">{match.competition.shortName}</span>
+        <span className="truncate text-[9px] font-bold text-sky-200/85">
+          {competitionFullName(match.competition.id, match.competition.name)}
+        </span>
       </div>
     </Link>
   )

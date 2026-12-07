@@ -29,6 +29,9 @@ import { useLocalStorageState } from '../hooks/useLocalStorage'
 import { useLiveMatchSalonStats } from '../hooks/useLiveMatchSalonStats'
 import { formatSocialCount } from '../utils/socialCountDisplay'
 import { hubTeamLabel } from '../utils/teamCardLabel'
+import { getSupabaseBrowserClient } from '../lib/supabase/client'
+import { isSupabaseConfigured } from '../lib/supabase/isEnabled'
+import { fetchLiveSalonStats } from '../lib/supabase/liveSalonStats'
 
 const CALENDAR_ALAUNE_MAX = 3
 const COMP_IMPORTANCE = ['ucl', 'ligue-1', 'epl', 'laliga', 'serie-a', 'bund', 'cdf', 'uel', 'uecl']
@@ -190,22 +193,10 @@ export function CalendarPage() {
       .sort((a, b) => +new Date(a.kickoffAt) - +new Date(b.kickoffAt))
   }, [calendarWindow, matches])
 
-  const competitions = useMemo(() => {
-    const map = new Map<string, { id: string; name: string; shortName: string }>()
-    for (const m of sorted) map.set(m.competition.id, m.competition)
-    if (!map.has('cdf')) {
-      map.set('cdf', { id: 'cdf', name: 'Coupe de France', shortName: 'CDF' })
-    }
-    return Array.from(map.values()).sort((a, b) => {
-      const iA = COMP_IMPORTANCE.indexOf(a.id)
-      const iB = COMP_IMPORTANCE.indexOf(b.id)
-      return (iA < 0 ? 99 : iA) - (iB < 0 ? 99 : iB)
-    })
-  }, [sorted])
-
   const [competitionId, setCompetitionId] = useState<string>('all')
   const [dayKey, setDayKey] = useState<string>(() => matchCalendarDayKeyParis(new Date()))
   const [liveTab, setLiveTab] = useState(false)
+  const [liveHeat, setLiveHeat] = useState<Record<string, number>>({})
 
   const compFromUrl = searchParams.get('comp')?.trim() ?? ''
   useEffect(() => {
@@ -215,31 +206,74 @@ export function CalendarPage() {
     }
   }, [compFromUrl])
 
+  const matchesOnDay = useMemo(
+    () => sorted.filter((m) => matchCalendarDayKeyParis(m.kickoffAt) === dayKey),
+    [sorted, dayKey],
+  )
+
+  const competitions = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; count: number }>()
+    for (const m of matchesOnDay) {
+      const id = m.competition.id
+      const row = map.get(id)
+      if (row) row.count += 1
+      else map.set(id, { id, name: competitionFullName(id, m.competition.name), count: 1 })
+    }
+    return [...map.values()].sort((a, b) => {
+      const iA = COMP_IMPORTANCE.indexOf(a.id)
+      const iB = COMP_IMPORTANCE.indexOf(b.id)
+      return (iA < 0 ? 99 : iA) - (iB < 0 ? 99 : iB)
+    })
+  }, [matchesOnDay])
+
   useEffect(() => {
-    if (competitionId !== 'cdf') return
-    const cdfDays = [
-      ...new Set(
-        sorted.filter((m) => m.competition.id === 'cdf').map((m) => matchCalendarDayKeyParis(m.kickoffAt)),
-      ),
-    ].sort()
-    if (!cdfDays.length) return
-    setDayKey((current) => (cdfDays.includes(current) ? current : cdfDays[0]!))
-  }, [competitionId, sorted])
+    if (competitionId === 'all') return
+    if (!competitions.some((c) => c.id === competitionId)) setCompetitionId('all')
+  }, [competitions, competitionId])
 
-  const poolFiltered = useMemo(() => {
-    return competitionId === 'all' ? sorted : sorted.filter((m) => m.competition.id === competitionId)
-  }, [competitionId, sorted])
+  const liveFeatured = useMemo(() => sorted.filter((m) => m.status === 'live'), [sorted])
 
-  const liveFeatured = useMemo(
-    () => [...poolFiltered.filter((m) => m.status === 'live')],
-    [poolFiltered],
+  const liveFeaturedIds = liveFeatured.map((m) => m.id).join('|')
+  useEffect(() => {
+    if (!liveFeaturedIds || !isSupabaseConfigured()) {
+      setLiveHeat({})
+      return
+    }
+    const sb = getSupabaseBrowserClient()
+    if (!sb) return
+    let cancelled = false
+    const ids = liveFeaturedIds.split('|')
+    void Promise.all(
+      ids.map(async (id) => {
+        const row = await fetchLiveSalonStats(sb, id)
+        return [id, (row?.participantsCount ?? 0) * 2 + (row?.messagesCount ?? 0)] as const
+      }),
+    ).then((pairs) => {
+      if (cancelled) return
+      const next: Record<string, number> = {}
+      for (const [id, heat] of pairs) next[id] = heat
+      setLiveHeat(next)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [liveFeaturedIds])
+
+  const liveOrdered = useMemo(
+    () =>
+      [...liveFeatured].sort((a, b) => {
+        const d = (liveHeat[b.id] ?? 0) - (liveHeat[a.id] ?? 0)
+        if (d !== 0) return d
+        return Date.parse(a.kickoffAt) - Date.parse(b.kickoffAt)
+      }),
+    [liveFeatured, liveHeat],
   )
 
   const upcomingSpotlightMatches = useMemo(() => {
     if (isCdm || liveTab || dayKey !== todayKey || liveFeatured.length > 0) return [] as Match[]
-    const board = pickTalkFootHomeBoard(poolFiltered, new Date(), undefined, favoriteClubIds)
+    const board = pickTalkFootHomeBoard(sorted, new Date(), undefined, favoriteClubIds)
     const picked = [board.featured, board.clubMatch, ...board.weekChocs].filter(
-      (m): m is Match => m != null && m.status === 'upcoming',
+      (m): m is Match => m != null && m.status === 'upcoming' && matchCalendarDayKeyParis(m.kickoffAt) === todayKey,
     )
     const uniq: Match[] = []
     for (const m of picked) {
@@ -247,18 +281,39 @@ export function CalendarPage() {
       if (uniq.length >= CALENDAR_ALAUNE_MAX) break
     }
     return uniq
-  }, [isCdm, liveTab, dayKey, todayKey, liveFeatured.length, poolFiltered, favoriteClubIds])
+  }, [isCdm, liveTab, dayKey, todayKey, liveFeatured.length, sorted, favoriteClubIds])
 
   const dayMatches = useMemo(() => {
-    return poolFiltered
-      .filter((m) => matchCalendarDayKeyParis(m.kickoffAt) === dayKey)
-      .sort((a, b) => {
-        const rank = (s: Match['status']) => (s === 'live' ? 0 : s === 'finished' ? 1 : 2)
-        const r = rank(a.status) - rank(b.status)
-        if (r !== 0) return r
-        return Date.parse(a.kickoffAt) - Date.parse(b.kickoffAt)
-      })
-  }, [poolFiltered, dayKey])
+    const pool =
+      competitionId === 'all' ? matchesOnDay : matchesOnDay.filter((m) => m.competition.id === competitionId)
+    return [...pool].sort((a, b) => {
+      const rank = (s: Match['status']) => (s === 'live' ? 0 : s === 'finished' ? 1 : 2)
+      const r = rank(a.status) - rank(b.status)
+      if (r !== 0) return r
+      return Date.parse(a.kickoffAt) - Date.parse(b.kickoffAt)
+    })
+  }, [matchesOnDay, competitionId])
+
+  const matchCountByDay = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const m of sorted) {
+      const k = matchCalendarDayKeyParis(m.kickoffAt)
+      map.set(k, (map.get(k) ?? 0) + 1)
+    }
+    return map
+  }, [sorted])
+
+  const selectDay = (key: string) => {
+    setLiveTab(false)
+    setDayKey(key)
+    setCompetitionId((prev) => {
+      if (prev === 'all') return 'all'
+      const stillPlays = sorted.some(
+        (m) => m.competition.id === prev && matchCalendarDayKeyParis(m.kickoffAt) === key,
+      )
+      return stillPlays ? prev : 'all'
+    })
+  }
 
   const dayBlocks = useMemo(
     () => groupMatchesByCompetition(dayMatches, favoriteLeagueId, favoriteClubIds, starredIds),
@@ -343,31 +398,58 @@ export function CalendarPage() {
                       ? 'Demain'
                       : shortFmt.format(labelAnchor)
               const selected = !liveTab && dayKey === key
+              const empty = (matchCountByDay.get(key) ?? 0) === 0
               return (
                 <button
                   key={key}
                   type="button"
                   role="tab"
                   aria-selected={selected}
-                  className={cn(filterChip(selected), key === todayKey && 'uppercase')}
-                  onClick={() => {
-                    setLiveTab(false)
-                    setDayKey(key)
-                  }}
+                  aria-disabled={empty}
+                  className={cn(
+                    filterChip(selected),
+                    key === todayKey && 'uppercase',
+                    empty && 'opacity-40',
+                  )}
+                  onClick={() => selectDay(key)}
                 >
                   {label}
                 </button>
               )
             })}
           </div>
+          <label className="relative shrink-0 cursor-pointer" title="Aller à une date">
+            <span className="sr-only">Calendrier</span>
+            <span
+              className={cn(
+                'flex size-9 items-center justify-center rounded-lg text-base',
+                L ? 'border border-tf-grey-pastel/60 bg-white' : 'border border-white/22 bg-white/[0.07]',
+              )}
+              aria-hidden
+            >
+              📅
+            </span>
+            <input
+              type="date"
+              value={dayKey}
+              min={dayKeys[0]}
+              max={dayKeys[dayKeys.length - 1]}
+              className="absolute inset-0 cursor-pointer opacity-0"
+              onChange={(e) => {
+                const next = e.target.value
+                if (next) selectDay(next)
+              }}
+            />
+          </label>
         </div>
+        {!liveTab ? (
         <div className="mt-2 flex gap-1.5 overflow-x-auto [scrollbar-width:thin]" role="group" aria-label="Compétitions">
           <button
             type="button"
             className={filterChip(competitionId === 'all')}
             onClick={() => setCompetitionId('all')}
           >
-            Toutes
+            Toutes{matchesOnDay.length ? ` (${matchesOnDay.length})` : ''}
           </button>
           {competitions.map((c) => (
             <button
@@ -377,21 +459,22 @@ export function CalendarPage() {
               onClick={() => setCompetitionId(c.id)}
             >
               {starredIds.includes(c.id) ? '★ ' : ''}
-              {competitionFullName(c.id, c.name)}
+              {c.name} ({c.count})
             </button>
           ))}
         </div>
+        ) : null}
       </div>
 
       {liveTab ? (
         <section className="space-y-2">
           <h2 className="text-xs font-black uppercase tracking-wider text-tf-app-muted">En direct</h2>
-          {liveFeatured.length === 0 ? (
+          {liveOrdered.length === 0 ? (
             <Card className="p-6 text-center" elevation="soft">
               <p className="text-sm font-bold">Aucun match en direct</p>
             </Card>
           ) : (
-            liveFeatured.map((m) => (
+            liveOrdered.map((m) => (
               <CalendarMatchRow key={m.id} match={m} favoriteClubIds={favoriteClubIds} />
             ))
           )}
@@ -431,13 +514,19 @@ export function CalendarPage() {
                     >
                       <h3
                         className={cn(
-                          'text-[12px] font-black uppercase tracking-wider',
+                          'flex items-center gap-2 text-[12px] font-black uppercase tracking-wider',
                           L ? 'text-tf-dark' : 'text-sky-100',
                         )}
                         style={th ? { color: th.accent2 } : undefined}
                       >
-                        {open ? '▾' : '▸'} {block.name}
-                        <span className="ml-2 font-bold opacity-60">{block.matches.length}</span>
+                        {open ? '▾' : '▸'}
+                        <span
+                          className="inline-block size-3.5 shrink-0 rounded-full border border-black/10"
+                          style={{ backgroundColor: th?.accent2 ?? '#38bdf8' }}
+                          aria-hidden
+                        />
+                        {block.name}
+                        <span className="ml-1 font-bold opacity-60">{block.matches.length}</span>
                       </h3>
                     </button>
                     <button

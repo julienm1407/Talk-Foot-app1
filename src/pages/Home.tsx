@@ -136,6 +136,7 @@ export function HomePage() {
   const matchOfTheDay = talkFootBoard.featured
   const clubMatch = talkFootBoard.clubMatch
   const weekChocs = talkFootBoard.weekChocs
+  const frenchInEurope = talkFootBoard.frenchInEurope
   const homeDebates = useMemo(
     () => pickHomeDebatesOfTheDay(debates, talkFootBoard),
     [debates, talkFootBoard],
@@ -149,6 +150,7 @@ export function HomePage() {
       talkFootBoard.featured?.id,
       talkFootBoard.clubMatch?.id,
       ...talkFootBoard.weekChocs.map((m) => m.id),
+      ...talkFootBoard.frenchInEurope.map((m) => m.id),
       talkFootBoard.weekMatch?.id,
       talkFootBoard.multiplex?.id,
     ])
@@ -284,6 +286,7 @@ export function HomePage() {
             matchOfTheDay={matchOfTheDay}
             clubMatch={clubMatch}
             alsoTonight={alsoTonight}
+            frenchInEurope={frenchInEurope}
             europeMultiplex={europeMultiplex}
             upcomingMatches={displayMatchesFull}
             tribuneGroups={visibleGroups.slice(0, 4)}
@@ -310,6 +313,7 @@ export function HomePage() {
           matchOfTheDay={matchOfTheDay}
           clubMatch={clubMatch}
           alsoTonight={alsoTonight}
+          frenchInEurope={frenchInEurope}
           europeMultiplex={europeMultiplex}
           heroLiveSim={heroLiveSim}
           hubLiveMatches={hubLiveMatches}

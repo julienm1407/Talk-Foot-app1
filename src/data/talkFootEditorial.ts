@@ -3,6 +3,36 @@
 /** Clubs Ligue 1 considérés « top 5 » : un match entre deux d’entre eux est un choc. */
 export const LIGUE1_TOP5_IDS = ['psg', 'om', 'monaco', 'lille', 'lyon'] as const
 
+/** Prestige pour « Les chocs » — +40 / +25 / +10. Deux clubs listés = choc. */
+export const PRESTIGE_TIER_1_IDS = ['rma', 'fcb', 'mci', 'ars', 'liv', 'bayern', 'psg', 'inter'] as const
+export const PRESTIGE_TIER_2_IDS = [
+  'che',
+  'mun',
+  'atleti',
+  'bvb',
+  'dortmund',
+  'juve',
+  'milan',
+  'napoli',
+  'tot',
+  'leverkusen',
+] as const
+export const PRESTIGE_TIER_3_IDS = [
+  'om',
+  'benfica',
+  'porto',
+  'sporting',
+  'roma',
+  'lazio',
+  'avl',
+  'new',
+  'lyon',
+  'lens',
+  'monaco',
+  'lille',
+  'everton',
+] as const
+
 /** Gros clubs Europe — une affiche entre deux d’entre eux passe devant un PSG–Toulouse hors jour J. */
 export const HEADLINE_CLUB_IDS = [
   'psg',

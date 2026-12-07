@@ -18,6 +18,7 @@ const NAME_ALIASES: { test: RegExp; label: string }[] = [
   { test: /olympique de marseille|\bmarseille\b/i, label: 'OM' },
   { test: /olympique lyonnais|\blyon\b/i, label: 'OL' },
   { test: /\blille(\s+osc)?\b/i, label: 'Lille' },
+  { test: /union\s+saint[- ]gilloise|saint[- ]gilloise/i, label: 'Union Saint-Gilloise' },
 ]
 
 const SHORT_CODES: { test: RegExp; code: string }[] = [
@@ -80,7 +81,7 @@ export function hubTeamLabel(team: { id?: string; name?: string; shortName?: str
   if (team.id && CARD_LABEL_BY_ID[team.id]) return CARD_LABEL_BY_ID[team.id]
   const name = localizeClubDisplayName(team.name ?? '')
   const short = collapseSpaces(team.shortName ?? '')
-  if (name && name.length <= 18) return name
+  if (name && name.length <= 24) return name
   if (short && !isWeakShortName(short, team.name ?? '')) return short
   if (name) return shortNameFromApiTeamName(name)
   return short || '?'

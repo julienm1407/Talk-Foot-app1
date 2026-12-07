@@ -62,6 +62,7 @@ export function HomeDesktopExperience({
   matchOfTheDay = null,
   clubMatch = null,
   alsoTonight = [],
+  frenchInEurope = [],
   europeMultiplex = null,
   upcomingMatches,
   tribuneGroups,
@@ -80,6 +81,7 @@ export function HomeDesktopExperience({
   matchOfTheDay?: Match | null
   clubMatch?: Match | null
   alsoTonight?: Match[]
+  frenchInEurope?: Match[]
   europeMultiplex?: TalkFootMultiplex | null
   upcomingMatches: Match[]
   tribuneGroups: SupporterGroup[]
@@ -235,7 +237,7 @@ export function HomeDesktopExperience({
         >
           <HubEncartTopAccent appearance={appearance} preset={hasLive ? 'live' : 'upcoming'} />
           <div className="space-y-3 px-4 pt-3 sm:space-y-4 sm:px-5 sm:pt-4">
-          {matchOfTheDay || alsoTonight.length || europeMultiplex ? (
+          {matchOfTheDay || alsoTonight.length || frenchInEurope.length || europeMultiplex ? (
             <div className="space-y-3">
               {matchOfTheDay ? <MatchTalkFootDuJour match={matchOfTheDay} /> : null}
               {clubMatch && clubMatch.id !== matchOfTheDay?.id ? (
@@ -256,7 +258,8 @@ export function HomeDesktopExperience({
                   </Link>
                 </div>
               ) : null}
-              <CeSoirAussiStrip matches={alsoTonight} />
+              <CeSoirAussiStrip matches={alsoTonight} title="Les chocs" />
+              <CeSoirAussiStrip matches={frenchInEurope} title="Les Français en Europe" />
               <EuropeMultiplexCard multiplex={europeMultiplex} />
               <div className="flex justify-end">
                 <Link to="/match" className={cn(hubPillLink(appearance, 'sm'), 'shrink-0')}>

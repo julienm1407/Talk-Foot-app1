@@ -48,6 +48,7 @@ export type HomeMobileExperienceProps = {
   matchOfTheDay?: Match | null
   clubMatch?: Match | null
   alsoTonight?: Match[]
+  frenchInEurope?: Match[]
   europeMultiplex?: TalkFootMultiplex | null
   heroLiveSim: LiveEncartSimulation | null
   hubLiveMatches: Match[]
@@ -84,6 +85,7 @@ export function HomeMobileExperience({
   matchOfTheDay = null,
   clubMatch = null,
   alsoTonight = [],
+  frenchInEurope = [],
   europeMultiplex = null,
   heroLiveSim,
   hubLiveMatches = [],
@@ -165,7 +167,7 @@ export function HomeMobileExperience({
 
   const heroBlock = loading ? (
     matchesLoadingShell
-  ) : matchOfTheDay || alsoTonight.length || europeMultiplex || liveNow.length ? (
+  ) : matchOfTheDay || alsoTonight.length || frenchInEurope.length || europeMultiplex || liveNow.length ? (
     <div className="space-y-2">
       {matchOfTheDay ? <MatchTalkFootDuJour match={matchOfTheDay} /> : null}
       {clubMatch && clubMatch.id !== matchOfTheDay?.id ? (
@@ -196,7 +198,8 @@ export function HomeMobileExperience({
           </div>
         </div>
       ) : null}
-      <CeSoirAussiStrip matches={alsoTonight} />
+      <CeSoirAussiStrip matches={alsoTonight} title="Les chocs" />
+      <CeSoirAussiStrip matches={frenchInEurope} title="Les Français en Europe" />
       <EuropeMultiplexCard multiplex={europeMultiplex} />
     </div>
   ) : upcomingSortedForHome.length > 0 ? (
