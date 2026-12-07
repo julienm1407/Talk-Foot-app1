@@ -3,14 +3,10 @@ import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-
 import { API_TOKENS_CHANGED_EVENT, LS_KEY_SPORTMONKS_TOKEN } from '../constants/apiKeysStorage'
 import {
   extractSquadPlayersFromSmEnvelope,
-  extractTeamSeasonStatisticsFromSmPayload,
   extractLeagueStandingRowsFromSmStandingsEnvelope,
-  fetchSportMonksTeamActiveSeasons,
   fetchSportMonksTeamSchedule,
-  fetchSportMonksTeamStatisticsForSeason,
   fetchSportMonksTeamSquad,
   fetchSportMonksStandingsBySeason,
-  pickActiveSeasonIdFromSmTeamPayload,
   fetchSportMonksTeamUpcoming,
   findLastFinishedClubMatchFromTeamLatest,
   findNextClubMatchFromSchedule,
@@ -20,14 +16,11 @@ import {
   listRecentClubResults,
   overlayClubSquadWithSmPlayers,
 } from '../api/sportMonks'
-import type { ClubScheduleListItem, SmSquadPlayerRow, TeamSeasonStatRow } from '../api/sportMonks'
+import type { ClubScheduleListItem, SmSquadPlayerRow } from '../api/sportMonks'
 import { buildEmptyClubPageShell } from '../data/clubPageMock'
 import { useDebates } from '../contexts/DebatesContext'
 import type { ClubPageMock } from '../data/clubPageMock'
-import { getExternalClubReadingLinks } from '../data/clubRelatedLinks'
 import { ALL_CLUBS_BY_ID } from '../data/allClubsCatalog'
-import { newsItemHasArticlePage, type NewsItem } from '../data/news'
-import { useArticles } from '../contexts/ArticlesContext'
 import { isRankingsLeagueId, type LeagueStandingRow, type RankingsLeagueId } from '../data/leagueStandings'
 import { useSportMonksLeagueStandings } from '../hooks/useSportMonksLeagueStandings'
 import { useMatches } from '../contexts/MatchesContext'
@@ -96,7 +89,6 @@ export function ClubPage() {
   const { pathname } = useLocation()
   const [searchParams] = useSearchParams()
   const { sportMonksTeamIdByClubId } = useMatches()
-  const { articles: publishedArticles } = useArticles()
   const [smScheduleUi, setSmScheduleUi] = useState<{
     upcoming:
       | (ClubPageMock['upcoming'] & {
@@ -136,12 +128,9 @@ export function ClubPage() {
     calendarFixtures: ClubScheduleListItem[]
   } | null>(null)
   /** Pourquoi l’encart reste en démo (token, CORS, 401, etc.). */
-  const [clubScheduleHint, setClubScheduleHint] = useState<string | null>(null)
-  const [clubSeasonStats, setClubSeasonStats] = useState<TeamSeasonStatRow[] | null>(null)
-  const [clubSeasonStatsHint, setClubSeasonStatsHint] = useState<string | null>(null)
+  const [, setClubScheduleHint] = useState<string | null>(null)
   const [smSeasonIdFromFixtures, setSmSeasonIdFromFixtures] = useState<number | null>(null)
   const scheduleFetchSeq = useRef(0)
-  const seasonStatsFetchSeq = useRef(0)
   const squadFetchSeq = useRef(0)
   const [smSquadPlayers, setSmSquadPlayers] = useState<SmSquadPlayerRow[] | null>(null)
   /** Incrémenté quand la clé SportMonks change (localStorage / autre onglet) pour relancer le schedule. */
@@ -363,61 +352,6 @@ export function ClubPage() {
     }
   }, [team, smTeamId, smTokenTick])
 
-  useEffect(() => {
-    if (!team || smTeamId == null) {
-      setClubSeasonStats(null)
-      setClubSeasonStatsHint(null)
-      return
-    }
-    const token = getSportMonksToken()
-    if (!token) {
-      setClubSeasonStats(null)
-      setClubSeasonStatsHint(null)
-      return
-    }
-    const seq = ++seasonStatsFetchSeq.current
-    setClubSeasonStats(null)
-    setClubSeasonStatsHint(null)
-    let cancelled = false
-
-    void (async () => {
-      try {
-        let seasonId = smSeasonIdOverride ?? smSeasonIdFromFixtures
-        if (seasonId == null) {
-          const seasonsJson = await fetchSportMonksTeamActiveSeasons(token, smTeamId)
-          if (cancelled || seq !== seasonStatsFetchSeq.current) return
-          seasonId = pickActiveSeasonIdFromSmTeamPayload(seasonsJson) ?? null
-        }
-        if (seasonId == null) {
-          if (!cancelled && seq === seasonStatsFetchSeq.current) {
-            setClubSeasonStats(null)
-            setClubSeasonStatsHint(
-              'Saison SM introuvable pour cette équipe (réponse activeSeasons vide). Tu peux forcer un id saison avec `VITE_SPORTMONKS_TEAM_SEASON_ID` ou `SPORTMONKS_TEAM_SEASON_ID_BY_CLUB_ID`.',
-            )
-          }
-          return
-        }
-
-        const statsJson = await fetchSportMonksTeamStatisticsForSeason(token, smTeamId, seasonId)
-        if (cancelled || seq !== seasonStatsFetchSeq.current) return
-        const rows = extractTeamSeasonStatisticsFromSmPayload(statsJson)
-        setClubSeasonStats(rows.length ? rows : null)
-        setClubSeasonStatsHint(
-          rows.length ? null : 'Statistiques saison SM vides pour ce filtre (plan API ou saison).',
-        )
-      } catch (err: unknown) {
-        if (cancelled || seq !== seasonStatsFetchSeq.current) return
-        const msg = err instanceof Error ? err.message : String(err)
-        setClubSeasonStats(null)
-        setClubSeasonStatsHint(`Stats saison SM indisponibles (${msg}).`)
-      }
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [team, smTeamId, smSeasonIdOverride, smSeasonIdFromFixtures, smTokenTick])
-
   const rankingsLeagueId = useMemo((): RankingsLeagueId | null => {
     if (!team) return null
     const lid = ALL_CLUBS_BY_ID[team.id]?.leagueId
@@ -427,11 +361,10 @@ export function ClubPage() {
   const {
     standingsRows: rankingsStandingsRows,
     standingsLoading: rankingsStandingsLoading,
-    standingsError: rankingsStandingsError,
   } = useSportMonksLeagueStandings(rankingsLeagueId, Boolean(rankingsLeagueId))
 
   const [seasonStandingsRows, setSeasonStandingsRows] = useState<LeagueStandingRow[] | null>(null)
-  const [seasonStandingsHint, setSeasonStandingsHint] = useState<string | null>(null)
+  const [, setSeasonStandingsHint] = useState<string | null>(null)
   const [seasonStandingsLoading, setSeasonStandingsLoading] = useState(false)
   const standingsFetchSeq = useRef(0)
 
@@ -481,9 +414,6 @@ export function ClubPage() {
 
   const clubStandingsRows = rankingsLeagueId ? rankingsStandingsRows : seasonStandingsRows ?? []
   const clubStandingsLoading = rankingsLeagueId ? rankingsStandingsLoading : seasonStandingsLoading
-  const clubStandingsHint = rankingsLeagueId
-    ? rankingsStandingsError
-    : seasonStandingsHint
   const clubStandingsLeagueId =
     rankingsLeagueId ?? ALL_CLUBS_BY_ID[team?.id ?? '']?.leagueId ?? team?.id ?? 'ligue-1'
 
@@ -580,60 +510,6 @@ export function ClubPage() {
     team,
     smTeamId,
   ])
-  const clubReadingLinks = useMemo<
-    Array<{ id: string; title: string; excerpt: string; url: string; source: string; internal: boolean }>
-  >(() => {
-    if (!team) return []
-    const teamLeagueId = ALL_CLUBS_BY_ID[team.id]?.leagueId ?? null
-
-    const toInternal = (n: NewsItem & { slug: string }) => ({
-        id: n.id,
-        title: n.title,
-        excerpt: n.excerpt,
-        url: `/article/${n.slug}`,
-        source: 'Talk Foot',
-        internal: true as const,
-    })
-
-    const byClub = publishedArticles
-      .filter((n): n is NewsItem & { slug: string } => newsItemHasArticlePage(n) && !!n.clubIds?.includes(team.id))
-      .map(toInternal)
-
-    const byLeague = publishedArticles
-      .filter(
-        (n): n is NewsItem & { slug: string } =>
-          newsItemHasArticlePage(n) &&
-          !n.clubIds?.length &&
-          !!teamLeagueId &&
-          !!n.leagueIds?.includes(teamLeagueId),
-      )
-      .map(toInternal)
-
-    const generic = publishedArticles
-      .filter(
-        (n): n is NewsItem & { slug: string } =>
-          newsItemHasArticlePage(n) && !n.clubIds?.length && !n.leagueIds?.length,
-      )
-      .map(toInternal)
-
-    const internal = [...byClub, ...byLeague, ...generic]
-      .filter((item, idx, arr) => arr.findIndex((x) => x.id === item.id) === idx)
-      .slice(0, 4)
-
-    const external = getExternalClubReadingLinks(team.id, 4).map((x): {
-      id: string
-      title: string
-      excerpt: string
-      url: string
-      source: string
-      internal: boolean
-    } => ({
-      ...x,
-      internal: false,
-    }))
-
-    return [...internal, ...external]
-  }, [team, publishedArticles])
 
   usePageSeo(
     pathname,

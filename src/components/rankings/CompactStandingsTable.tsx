@@ -12,8 +12,17 @@ function crestColors(teamId: string): { primary: string; secondary: string } {
   return { primary: '#0f172a', secondary: '#e2e8f0' }
 }
 
-/** Zones Ligue 1-style : LDC / Europa / Conference / barrage / relégation. */
+function isUefaLeaguePhase(leagueId: string): boolean {
+  return leagueId === 'ucl' || leagueId === 'uel' || leagueId === 'uecl'
+}
+
+/** Zones : championnats (LDC/Europa/…) ou phase de ligue UEFA 36 équipes. */
 function zoneTone(leagueId: string, rank: number, total: number): string {
+  if (isUefaLeaguePhase(leagueId)) {
+    if (rank <= 8) return 'bg-sky-400'
+    if (rank <= 24) return 'bg-violet-400'
+    return 'bg-rose-500'
+  }
   if (leagueId === 'ligue-1' || leagueId === 'epl' || leagueId === 'laliga' || leagueId === 'serie-a' || leagueId === 'bund') {
     if (rank <= 3) return 'bg-sky-400'
     if (rank === 4) return 'bg-sky-300'
@@ -21,10 +30,6 @@ function zoneTone(leagueId: string, rank: number, total: number): string {
     if (rank === 6) return 'bg-amber-400'
     if (rank === total - 2) return 'bg-orange-400'
     if (rank >= total - 1) return 'bg-rose-500'
-  }
-  if (leagueId === 'ucl') {
-    if (rank <= 8) return 'bg-sky-400'
-    if (rank <= 24) return 'bg-violet-400'
   }
   return 'bg-transparent'
 }
@@ -93,11 +98,21 @@ export function CompactStandingsTable({
         </tbody>
       </table>
       <p className="flex flex-wrap gap-x-3 gap-y-1 px-3 py-2 text-[10px] font-semibold text-sky-200/70">
-        <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-sky-400" /> LDC</span>
-        <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-violet-400" /> Europa</span>
-        <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-amber-400" /> Conference</span>
-        <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-orange-400" /> Barrage</span>
-        <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-rose-500" /> Relégation</span>
+        {isUefaLeaguePhase(leagueId) ? (
+          <>
+            <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-sky-400" /> 8es (1–8)</span>
+            <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-violet-400" /> Barrages (9–24)</span>
+            <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-rose-500" /> Éliminés (25–36)</span>
+          </>
+        ) : (
+          <>
+            <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-sky-400" /> LDC</span>
+            <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-violet-400" /> Europa</span>
+            <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-amber-400" /> Conference</span>
+            <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-orange-400" /> Barrage</span>
+            <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-rose-500" /> Relégation</span>
+          </>
+        )}
       </p>
     </div>
   )

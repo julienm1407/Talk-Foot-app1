@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useSeasonMode } from '../contexts/SeasonModeContext'
 import { RankingsWc2026View } from '../components/rankings/RankingsWc2026View'
 import {
-  TALKFOOT_DEFAULT_COMP_IDS,
+  TALKFOOT_RANKINGS_COMP_IDS,
   TALKFOOT_COMP_COUNTRY,
   TALKFOOT_COMP_FLAG,
   competitionHubPath,
@@ -26,7 +26,7 @@ export function RankingsPage() {
       <h1 className="font-display text-tf-2xl font-black tracking-tight text-tf-app-fg">Classements</h1>
       <p className="text-sm font-semibold text-tf-app-muted">Tes championnats, sans tableau infini.</p>
       <ul className="space-y-2">
-        {TALKFOOT_DEFAULT_COMP_IDS.map((id) => {
+        {TALKFOOT_RANKINGS_COMP_IDS.map((id) => {
           return (
             <li key={id}>
               <Link
@@ -38,7 +38,7 @@ export function RankingsPage() {
                     : 'border-white/12 bg-white/[0.04]',
                 )}
               >
-                <CompetitionMark competitionId={id} size={24} />
+                <CompetitionMark competitionId={id} size={36} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-black leading-snug">{competitionFullName(id)}</span>
                   <span className="text-[11px] font-semibold text-tf-app-muted">

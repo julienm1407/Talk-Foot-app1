@@ -75,7 +75,7 @@ export function HomeMatchPosterCard({
         aria-hidden
       />
       <p className="flex min-w-0 items-center gap-1.5">
-        <CompetitionMark competitionId={match.competition.id} size={20} />
+        <CompetitionMark competitionId={match.competition.id} size={18} />
         <span
           className={cn(
             'min-w-0 text-[10px] font-semibold leading-tight',

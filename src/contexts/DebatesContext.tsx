@@ -124,7 +124,7 @@ export function DebatesProvider({ children }: { children: ReactNode }) {
     refreshInFlight.current = true
     setLoading(false)
     try {
-      const hiddenIds = await refreshAdminRemovedDebates()
+      await refreshAdminRemovedDebates()
       if (!isSupabaseConfigured()) {
         setCloudDebates([])
         setError(null)

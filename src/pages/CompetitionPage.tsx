@@ -23,12 +23,19 @@ import { Card } from '../components/ui/Card'
 import { CalendarMatchRow } from '../components/match/CalendarMatchRow'
 import { matchCalendarDayKeyParis } from '../utils/time'
 
-type HubTab = 'matchs' | 'classement' | 'resultats' | 'calendrier'
+type HubTab = 'matchs' | 'classement' | 'tours' | 'resultats' | 'calendrier'
 type ClassementSub = 'general' | 'buteurs' | 'domicile' | 'exterieur' | 'forme'
 
 const TABS: { id: HubTab; label: string }[] = [
   { id: 'matchs', label: 'Matchs' },
   { id: 'classement', label: 'Classement' },
+  { id: 'resultats', label: 'Résultats' },
+  { id: 'calendrier', label: 'Calendrier' },
+]
+
+const CDF_TABS: { id: HubTab; label: string }[] = [
+  { id: 'matchs', label: 'Matchs' },
+  { id: 'tours', label: 'Tableau' },
   { id: 'resultats', label: 'Résultats' },
   { id: 'calendrier', label: 'Calendrier' },
 ]
@@ -54,8 +61,9 @@ export function CompetitionPage() {
     Array.isArray,
   )
 
+  const tabs = competitionId === 'cdf' ? CDF_TABS : TABS
   const tabRaw = searchParams.get('onglet') ?? 'matchs'
-  const tab: HubTab = TABS.some((t) => t.id === tabRaw) ? (tabRaw as HubTab) : 'matchs'
+  const tab: HubTab = tabs.some((t) => t.id === tabRaw) ? (tabRaw as HubTab) : 'matchs'
   const [sub, setSub] = useState<ClassementSub>('general')
 
   const theme = competitionThemes[competitionId]
@@ -165,7 +173,7 @@ export function CompetitionPage() {
       </header>
 
       <nav className="grid grid-cols-4 gap-1 rounded-2xl border border-white/12 bg-white/[0.04] p-1">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
@@ -277,9 +285,11 @@ export function CompetitionPage() {
                 rows={standings}
                 highlightTeamIds={favoriteClubIds}
               />
+              {competitionId === 'ucl' || competitionId === 'uel' || competitionId === 'uecl' ? null : (
               <p className="text-[10px] font-semibold text-tf-app-muted">
                 Rail : LDC · Europa · Conference · barrage · relégation
               </p>
+              )}
             </>
           )}
         </div>
@@ -293,6 +303,31 @@ export function CompetitionPage() {
             </Card>
           ) : (
             matchsTab.map((m) => <CalendarMatchRow key={m.id} match={m} favoriteClubIds={favoriteClubIds} />)
+          )}
+        </section>
+      ) : null}
+
+      {tab === 'tours' ? (
+        <section className="space-y-3">
+          {pool.length === 0 ? (
+            <Card className="p-5 text-center" elevation="soft">
+              <p className="text-sm font-bold">Tableau des tours à venir.</p>
+            </Card>
+          ) : (
+            Object.entries(
+              pool.reduce<Record<string, typeof pool>>((acc, m) => {
+                const key = m.roundName || m.stageName || 'Tours'
+                acc[key] = [...(acc[key] ?? []), m]
+                return acc
+              }, {}),
+            ).map(([round, list]) => (
+              <div key={round} className="space-y-2">
+                <h2 className="text-[11px] font-black uppercase tracking-wider text-sky-200/80">{round}</h2>
+                {list.map((m) => (
+                  <CalendarMatchRow key={m.id} match={m} favoriteClubIds={favoriteClubIds} />
+                ))}
+              </div>
+            ))
           )}
         </section>
       ) : null}

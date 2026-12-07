@@ -1,24 +1,17 @@
-import ligue1Logo from '../assets/logos/Ligue1.svg'
-import laligaLogo from '../assets/logos/LaLiga_logo_2023.svg'
-import serieALogo from '../assets/logos/Serie_A.svg'
-import bundesligaLogo from '../assets/logos/Bundesliga_logo.svg'
-import uclLogo from '../assets/logos/ucl.svg'
-import uelLogo from '../assets/logos/uel.svg'
-import ueclLogo from '../assets/logos/uecl.svg'
-import eplLogo from '../assets/logos/epl.svg'
-import cdfLogo from '../assets/logos/cdf.svg'
-
-/** Logos ligue : assets Vite locaux uniquement (fond sombre → pastille blanche côté UI). */
+/**
+ * Logos officiels SportMonks, copiés une fois dans /public (jamais fetch CDN à l’affichage).
+ * Fichiers : public/logos/competitions/*.png
+ */
 export const LEAGUE_OFFICIAL_LOGO_BY_ID: Record<string, string> = {
-  'ligue-1': ligue1Logo,
-  epl: eplLogo,
-  laliga: laligaLogo,
-  'serie-a': serieALogo,
-  bund: bundesligaLogo,
-  ucl: uclLogo,
-  uel: uelLogo,
-  uecl: ueclLogo,
-  cdf: cdfLogo,
+  'ligue-1': '/logos/competitions/ligue-1.png',
+  ucl: '/logos/competitions/ucl.png',
+  uel: '/logos/competitions/uel.png',
+  uecl: '/logos/competitions/uecl.png',
+  epl: '/logos/competitions/premier-league.png',
+  laliga: '/logos/competitions/laliga.png',
+  'serie-a': '/logos/competitions/serie-a.png',
+  bund: '/logos/competitions/bundesliga.png',
+  cdf: '/logos/competitions/coupe-de-france.png',
 }
 
 export function resolveLeagueLogoUrl(leagueId: string, _smLeagueId?: number): string | null {

@@ -95,6 +95,7 @@ export const SPORTMONKS_CDN_FOLDER_BY_TEAM_ID: Readonly<Record<number, number>> 
 }
 
 export const SPORTMONKS_CDN_FOLDER_BY_LEAGUE_ID: Readonly<Record<number, number>> = {
+  2: 2,
   5: 5,
   8: 8,
   82: 18,

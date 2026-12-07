@@ -11,6 +11,18 @@ export const TALKFOOT_DEFAULT_COMP_IDS = [
   'cdf',
 ] as const
 
+/** Page Classements : coupes nationales exclues (pas de tableau). */
+export const TALKFOOT_RANKINGS_COMP_IDS = [
+  'ligue-1',
+  'ucl',
+  'uel',
+  'uecl',
+  'epl',
+  'laliga',
+  'serie-a',
+  'bund',
+] as const
+
 export type TalkFootDefaultCompId = (typeof TALKFOOT_DEFAULT_COMP_IDS)[number]
 
 export const TALKFOOT_COMP_COUNTRY: Record<string, string> = {
