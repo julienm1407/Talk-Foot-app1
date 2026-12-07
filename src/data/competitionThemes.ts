@@ -84,7 +84,7 @@ export const competitionThemes: Record<string, CompetitionTheme> = {
   },
   uecl: {
     id: 'uecl',
-    name: 'Europa Conf.',
+    name: 'Conference League',
     shortName: 'UECL',
     accent: '#0f172a',
     accent2: '#38bdf8',

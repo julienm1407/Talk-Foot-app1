@@ -35,6 +35,13 @@ export function talkFootKickoffLine(iso: string): string {
   return `${day} · ${time}`
 }
 
+/** « Demain 21:00 » / « Ce soir 21:00 » */
+export function talkFootCompKickoff(iso: string, now = new Date()): string {
+  const day = talkFootDayChipLabel(matchCalendarDayKeyParis(iso), now)
+  const time = formatKickoff(iso)
+  return `${day} ${time}`
+}
+
 /** « Dans 2 h 15 » — jamais « 25:00:26 ». Null si > 24 h ou déjà commencé. */
 export function talkFootCountdown(iso: string, nowMs = Date.now()): string | null {
   const t = Date.parse(iso)

@@ -1,0 +1,393 @@
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import type { Team } from '../../types/match'
+import type { ClubPageMock } from '../../data/clubPageMock'
+import type { ClubScheduleListItem, SmSquadPlayerRow } from '../../api/sportMonks'
+import type { LeagueStandingRow } from '../../data/leagueStandings'
+import type { SupporterGroup } from '../../types/group'
+import { useFanPreferences } from '../../contexts/FanPreferencesContext'
+import { useMatches } from '../../contexts/MatchesContext'
+import { ClubCrest } from '../brand/ClubCrest'
+import { CompetitionMark } from '../brand/CompetitionMark'
+import { CompactStandingsTable } from '../rankings/CompactStandingsTable'
+import { GroupCard } from '../group/GroupCard'
+import { cn } from '../../utils/cn'
+import { hubTeamLabel } from '../../utils/teamCardLabel'
+import { talkFootCompKickoff } from '../../utils/talkFootMatchWhen'
+import { competitionFullName } from '../../utils/competitionRoundLabel'
+import { competitionHubPath } from '../../data/talkFootCompetitions'
+import { competitionThemes } from '../../data/competitionThemes'
+import { formatKickoff } from '../../utils/time'
+
+type HubTab = 'matchs' | 'classement' | 'effectif'
+
+const TABS: { id: HubTab; label: string }[] = [
+  { id: 'matchs', label: 'Matchs' },
+  { id: 'classement', label: 'Classement' },
+  { id: 'effectif', label: 'Effectif' },
+]
+
+const ROLE_LABEL: Record<string, string> = {
+  Gardien: 'Gardiens',
+  Défense: 'Défenseurs',
+  Milieu: 'Milieux',
+  Attaque: 'Attaquants',
+  Effectif: 'Effectif',
+}
+
+function roleBucket(pos: string | undefined): keyof typeof ROLE_LABEL {
+  const s = (pos ?? '').toLowerCase()
+  if (/goal|gardien|keeper|^gk\b/.test(s)) return 'Gardien'
+  if (/defen|arrière|back|centre.?back|^cb\b|^lb\b|^rb\b/.test(s)) return 'Défense'
+  if (/mid|milieu|wing.?back|^cm\b|^dm\b|^am\b/.test(s)) return 'Milieu'
+  if (/attack|forward|striker|ailier|winger|^st\b|^cf\b|^lw\b|^rw\b/.test(s)) return 'Attaque'
+  return 'Effectif'
+}
+
+function competitionIdFromLeagueLabel(league: string): string | null {
+  const t = league.trim().toLowerCase()
+  if (!t || t === '—') return null
+  for (const [id, th] of Object.entries(competitionThemes)) {
+    if (th.shortName.toLowerCase() === t || th.name.toLowerCase() === t) return id
+  }
+  if (t.includes('champion')) return 'ucl'
+  if (t.includes('conference') || t.includes('conf.')) return 'uecl'
+  if (t.includes('europa')) return 'uel'
+  if (t.includes('premier')) return 'epl'
+  if (t.includes('serie')) return 'serie-a'
+  if (t.includes('bundes')) return 'bund'
+  if (t.includes('liga')) return 'laliga'
+  if (t.includes('coupe')) return 'cdf'
+  if (t.includes('ligue 1') || t === 'l1') return 'ligue-1'
+  return null
+}
+
+export function ClubHubView({
+  team,
+  data,
+  clubGroups,
+  upcomingResults,
+  calendarFixtures,
+  standingsRows,
+  standingsLeagueId,
+  standingsLoading,
+  squadPlayers,
+}: {
+  team: Team
+  data: ClubPageMock
+  clubGroups: SupporterGroup[]
+  upcomingResults: ClubScheduleListItem[]
+  calendarFixtures: ClubScheduleListItem[]
+  standingsRows: LeagueStandingRow[]
+  standingsLeagueId: string
+  standingsLoading: boolean
+  squadPlayers: SmSquadPlayerRow[] | null
+}) {
+  const { favoriteClubIds, setFavoriteClubIds } = useFanPreferences()
+  const { matches } = useMatches()
+  const [tab, setTab] = useState<HubTab>('matchs')
+  const following = favoriteClubIds.includes(team.id)
+
+  const nextMatch = useMemo(() => {
+    const id = data.upcoming.matchId
+    if (!id) return null
+    return matches.find((m) => m.id === id) ?? null
+  }, [data.upcoming.matchId, matches])
+
+  const showNext = Boolean(
+    data.upcoming.matchId &&
+      data.upcoming.opponent &&
+      data.upcoming.opponent !== '—' &&
+      data.upcoming.kickoff !== '—',
+  )
+
+  const homeLabel = nextMatch
+    ? hubTeamLabel(nextMatch.home)
+    : hubTeamLabel({
+        id: data.upcoming.homeCrest?.id,
+        name: data.upcoming.homeName,
+        shortName: data.upcoming.homeCrest?.shortName,
+      })
+  const awayLabel = nextMatch
+    ? hubTeamLabel(nextMatch.away)
+    : hubTeamLabel({
+        id: data.upcoming.awayCrest?.id,
+        name: data.upcoming.awayName,
+        shortName: data.upcoming.awayCrest?.shortName,
+      })
+
+  const compId =
+    nextMatch?.competition.id ?? competitionIdFromLeagueLabel(data.upcoming.league)
+  const compName = compId
+    ? competitionFullName(compId)
+    : data.upcoming.league && data.upcoming.league !== '—'
+      ? data.upcoming.league
+      : null
+  const kickIso = nextMatch?.kickoffAt ?? calendarFixtures.find((f) => f.matchId === data.upcoming.matchId)?.kickoffIso
+  const whenLine = kickIso ? talkFootCompKickoff(kickIso) : data.upcoming.kickoff
+
+  const upcomingList = calendarFixtures
+    .filter((f) => !f.scoreLine)
+    .slice(0, 3)
+  const lastResults = upcomingResults.filter((f) => f.scoreLine).slice(0, 5)
+
+  const squadByRole = useMemo(() => {
+    const players = squadPlayers?.length ? squadPlayers : []
+    const order: Array<keyof typeof ROLE_LABEL> = ['Gardien', 'Défense', 'Milieu', 'Attaque', 'Effectif']
+    const buckets = new Map<string, SmSquadPlayerRow[]>()
+    for (const p of players) {
+      if (!p.label || p.label === '—') continue
+      const key = roleBucket(p.position)
+      const list = buckets.get(key) ?? []
+      list.push(p)
+      buckets.set(key, list)
+    }
+    for (const list of buckets.values()) {
+      list.sort((a, b) => {
+        const na = parseInt(a.number, 10)
+        const nb = parseInt(b.number, 10)
+        if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb
+        return a.label.localeCompare(b.label, 'fr')
+      })
+    }
+    return order
+      .map((label) => ({ label, players: buckets.get(label) ?? [] }))
+      .filter((g) => g.players.length > 0)
+  }, [squadPlayers])
+
+  return (
+    <div className="mx-auto w-full max-w-tf-content space-y-4 px-[var(--tf-page-gutter)] pb-10 pt-3">
+      <header className="flex items-center gap-3">
+        <ClubCrest
+          id={team.id}
+          shortName={team.shortName}
+          colors={team.colors}
+          logoUrl={team.logoUrl}
+          sportMonksTeamId={team.sportMonksTeamId}
+          size={48}
+          clickable={false}
+        />
+        <h1 className="min-w-0 flex-1 font-display text-xl font-black leading-tight text-white">
+          {team.name}
+        </h1>
+        <button
+          type="button"
+          onClick={() => {
+            if (following) {
+              setFavoriteClubIds(favoriteClubIds.filter((id) => id !== team.id))
+            } else {
+              setFavoriteClubIds([team.id, ...favoriteClubIds.filter((id) => id !== team.id)].slice(0, 3))
+            }
+          }}
+          className={cn(
+            'shrink-0 rounded-full px-3 py-2 text-[12px] font-black',
+            following ? 'bg-sky-500/25 text-sky-100 ring-1 ring-sky-300/40' : 'bg-white/10 text-white ring-1 ring-white/20',
+          )}
+        >
+          {following ? '★ Suivi' : '☆ Suivre'}
+        </button>
+      </header>
+
+      {showNext ? (
+        <article className="rounded-2xl border border-white/12 bg-white/[0.04] p-3">
+          <p className="flex min-w-0 items-center gap-2 text-[11px] font-bold text-sky-100/80">
+            {compId ? <CompetitionMark competitionId={compId} size={20} /> : null}
+            <span className="min-w-0">
+              {[compName, whenLine].filter(Boolean).join(' · ')}
+            </span>
+          </p>
+          <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+              <ClubCrest
+                id={data.upcoming.homeCrest?.id ?? nextMatch?.home.id ?? 'home'}
+                shortName={data.upcoming.homeCrest?.shortName ?? homeLabel}
+                colors={data.upcoming.homeCrest?.colors ?? team.colors}
+                logoUrl={data.upcoming.homeLogoUrl ?? nextMatch?.home.logoUrl}
+                sportMonksTeamId={data.upcoming.homeCrest?.sportMonksTeamId ?? nextMatch?.home.sportMonksTeamId}
+                size={44}
+                clickable={false}
+              />
+              <p className="w-full text-[13px] font-black leading-snug text-white">{homeLabel}</p>
+            </div>
+            <p className="text-[11px] font-black text-white/45">·</p>
+            <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+              <ClubCrest
+                id={data.upcoming.awayCrest?.id ?? nextMatch?.away.id ?? 'away'}
+                shortName={data.upcoming.awayCrest?.shortName ?? awayLabel}
+                colors={data.upcoming.awayCrest?.colors ?? team.colors}
+                logoUrl={data.upcoming.awayLogoUrl ?? nextMatch?.away.logoUrl}
+                sportMonksTeamId={data.upcoming.awayCrest?.sportMonksTeamId ?? nextMatch?.away.sportMonksTeamId}
+                size={44}
+                clickable={false}
+              />
+              <p className="w-full text-[13px] font-black leading-snug text-white">{awayLabel}</p>
+            </div>
+          </div>
+          {data.upcoming.matchId ? (
+            <Link
+              to={`/channel/${data.upcoming.matchId}`}
+              className="mt-3 flex min-h-11 items-center justify-center rounded-2xl bg-tf-cta text-sm font-black text-white"
+            >
+              Rejoindre la tribune
+            </Link>
+          ) : null}
+        </article>
+      ) : null}
+
+      <nav className="grid grid-cols-3 gap-1 rounded-2xl border border-white/12 bg-white/[0.04] p-1">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTab(t.id)}
+            className={cn(
+              'min-h-10 rounded-xl text-[11px] font-black uppercase tracking-wide',
+              tab === t.id ? 'bg-tf-cta text-white' : 'text-sky-100/80',
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
+
+      {tab === 'matchs' ? (
+        <div className="space-y-4">
+          {upcomingList.length ? (
+            <section className="space-y-2">
+              <h2 className="text-[11px] font-black uppercase tracking-wider text-sky-200/80">À venir</h2>
+              <ul className="space-y-2">
+                {upcomingList.map((item) => (
+                  <ClubMatchRow key={item.matchId} item={item} />
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {lastResults.length ? (
+            <section className="space-y-2">
+              <h2 className="text-[11px] font-black uppercase tracking-wider text-sky-200/80">
+                Derniers résultats
+              </h2>
+              <ul className="space-y-2">
+                {lastResults.map((item) => (
+                  <ClubMatchRow key={item.matchId} item={item} showResult />
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
+      ) : null}
+
+      {tab === 'classement' ? (
+        <div className="space-y-3">
+          {standingsLoading && standingsRows.length === 0 ? (
+            <p className="text-sm font-semibold text-sky-200/70">Chargement du classement…</p>
+          ) : standingsRows.length ? (
+            <>
+              <CompactStandingsTable
+                leagueId={standingsLeagueId}
+                rows={standingsRows}
+                highlightTeamIds={[team.id]}
+              />
+              <Link
+                to={competitionHubPath(standingsLeagueId, 'classement')}
+                className="inline-flex text-[12px] font-black text-sky-300"
+              >
+                Voir la compète →
+              </Link>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+
+      {tab === 'effectif' ? (
+        <div className="space-y-4">
+          {squadByRole.map((group) => (
+            <section key={group.label}>
+              <h2 className="mb-2 text-[11px] font-black uppercase tracking-wider text-sky-200/80">
+                {ROLE_LABEL[group.label] ?? group.label}
+              </h2>
+              <ul className="space-y-1.5">
+                {group.players.map((p) => (
+                  <li
+                    key={p.playerSmId}
+                    className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-black/25 px-2.5 py-2"
+                  >
+                    {p.photoUrl ? (
+                      <img
+                        src={p.photoUrl}
+                        alt=""
+                        className="size-10 shrink-0 rounded-full object-cover"
+                      />
+                    ) : (
+                      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-[11px] font-black text-white">
+                        {p.number || '·'}
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1 text-sm font-bold text-white">{p.label}</span>
+                    {p.number ? (
+                      <span className="shrink-0 text-[12px] font-black tabular-nums text-sky-200/80">
+                        {p.number}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      ) : null}
+
+      {clubGroups.length ? (
+        <section className="space-y-2">
+          <h2 className="text-[13px] font-black text-white">Les tribunes du {team.shortName}</h2>
+          <ul className="space-y-2">
+            {clubGroups.slice(0, 4).map((g) => (
+              <li key={g.id}>
+                <Link to={`/group/${g.id}`} className="block">
+                  <GroupCard group={g} variant="encart" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link
+            to={`/groups?tab=discover&club=${encodeURIComponent(team.id)}`}
+            className="inline-flex text-[12px] font-black text-sky-300"
+          >
+            Voir toutes les tribunes
+          </Link>
+        </section>
+      ) : null}
+    </div>
+  )
+}
+
+function ClubMatchRow({ item, showResult = false }: { item: ClubScheduleListItem; showResult?: boolean }) {
+  const inner = (
+    <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/25 px-2.5 py-2">
+      {showResult && item.result ? (
+        <span
+          className={cn(
+            'grid size-6 shrink-0 place-items-center rounded-full text-[10px] font-black',
+            item.result === 'V' && 'bg-emerald-500/30 text-emerald-100',
+            item.result === 'N' && 'bg-white/15 text-white',
+            item.result === 'D' && 'bg-rose-500/30 text-rose-100',
+          )}
+        >
+          {item.result}
+        </span>
+      ) : null}
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] font-black leading-snug text-white">
+          {item.homeName} · {item.awayName}
+        </p>
+        <p className="text-[11px] font-semibold text-sky-200/70">
+          {item.league}
+          {item.kickoffIso ? ` · ${formatKickoff(item.kickoffIso)}` : ''}
+          {item.scoreLine ? ` · ${item.scoreLine}` : ''}
+        </p>
+      </div>
+    </div>
+  )
+  if (!item.matchId) return inner
+  return <Link to={`/channel/${item.matchId}`}>{inner}</Link>
+}

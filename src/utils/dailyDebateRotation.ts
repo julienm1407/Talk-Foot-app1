@@ -23,6 +23,20 @@ export function debateLooksLikeProno(title: string, excerpt = ''): boolean {
   return WINNER_STYLE_RE.test(`${title} ${excerpt}`)
 }
 
+export function debateIsArchived(d: Debate, now = Date.now()): boolean {
+  const blob = `${d.title} ${d.excerpt}`.toLowerCase()
+  if (/\b(mondial|coupe du monde|cdm 2026|transfert)\b/.test(blob)) return true
+  if (d.createdAt) {
+    const t = Date.parse(d.createdAt)
+    if (Number.isFinite(t) && now - t > 30 * 86_400_000 && (d.messagesCount ?? 0) === 0) return true
+  }
+  return false
+}
+
+export function listBankDebates(): Debate[] {
+  return DEBATE_QUESTION_BANK.map((_, i) => bankDebate(i))
+}
+
 function bankDebate(index: number): Debate {
   const item = DEBATE_QUESTION_BANK[index % DEBATE_QUESTION_BANK.length]!
   return {

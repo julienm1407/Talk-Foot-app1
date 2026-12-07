@@ -14,7 +14,8 @@ import {
 } from '../data/leagueStandings'
 import { competitionThemes } from '../data/competitionThemes'
 import { competitionFullName } from '../utils/competitionRoundLabel'
-import { competitionHubPath, TALKFOOT_COMP_COUNTRY } from '../data/talkFootCompetitions'
+import { competitionHubPath, TALKFOOT_COMP_COUNTRY, TALKFOOT_COMP_FLAG } from '../data/talkFootCompetitions'
+import { CompetitionMark } from '../components/brand/CompetitionMark'
 import { CompactStandingsTable } from '../components/rankings/CompactStandingsTable'
 import { projectLeagueStandingsFromTodayMatches } from '../utils/liveStandingsProjection'
 import { cn } from '../utils/cn'
@@ -142,17 +143,11 @@ export function CompetitionPage() {
   return (
     <div className="mx-auto w-full max-w-tf-wide space-y-3 pb-10">
       <header className="flex items-start gap-3">
-        <span
-          className="mt-0.5 grid size-12 shrink-0 place-items-center rounded-2xl text-sm font-black text-white"
-          style={{ backgroundColor: theme?.accent2 ?? '#e11d48' }}
-          aria-hidden
-        >
-          {theme?.shortName ?? name.slice(0, 3)}
-        </span>
+        <CompetitionMark competitionId={competitionId} size={48} className="mt-0.5" />
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-tf-2xl font-black tracking-tight text-tf-app-fg">{name}</h1>
           <p className="text-[12px] font-semibold text-tf-app-muted">
-            {country ? `${country} · ` : ''}
+            {country ? `${TALKFOOT_COMP_FLAG[competitionId] ?? ''} ${country} · `.trim() : ''}
             {seasonLabel}
           </p>
         </div>

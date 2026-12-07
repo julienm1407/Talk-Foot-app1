@@ -91,6 +91,8 @@ import { formatChatAtLabel, formatKickoffLabel } from '../utils/time'
 import { talkFootCountdown, talkFootKickoffLine } from '../utils/talkFootMatchWhen'
 import { hubTeamLabel } from '../utils/teamCardLabel'
 import { competitionHubPath } from '../data/talkFootCompetitions'
+import { CompetitionMark } from '../components/brand/CompetitionMark'
+import { clubPathForId } from '../utils/clubRoute'
 import { formatCompetitionRoundLabel } from '../utils/competitionRoundLabel'
 import { formatGoalEventMinute } from '../utils/matchEventMinute'
 import { translateSportMonksLiveTextToFr } from '../utils/translateSportMonksLiveEnToFr'
@@ -3473,12 +3475,30 @@ export function ChannelPage() {
           <div className="pointer-events-none absolute inset-0 z-0 rounded-xl border border-rose-400/80 animate-pulse" />
         ) : null}
         {status !== 'finished' && !showMobileChannelChrome ? (
-          <div className="absolute right-2 top-2 z-20">
+          <div className="absolute right-2 top-2 z-20 flex items-center gap-1">
+            {match.home.id ? (
+              <Link
+                to={clubPathForId(match.home.id)}
+                className="grid size-8 place-items-center rounded-full bg-black/20 text-sm"
+                aria-label={`Page club ${match.home.shortName}`}
+              >
+                ☆
+              </Link>
+            ) : null}
             <MatchFavoriteButton matchId={match.id} compact light={L} />
           </div>
         ) : null}
         {showMobileChannelChrome && status !== 'finished' ? (
-          <div className="absolute right-1 top-1 z-30">
+          <div className="absolute right-1 top-1 z-30 flex items-center gap-1">
+            {match.home.id ? (
+              <Link
+                to={clubPathForId(match.home.id)}
+                className="grid size-8 place-items-center rounded-full bg-black/20 text-sm"
+                aria-label={`Page club ${match.home.shortName}`}
+              >
+                ☆
+              </Link>
+            ) : null}
             <MatchFavoriteButton matchId={match.id} compact light={L} />
           </div>
         ) : null}
@@ -3705,15 +3725,18 @@ export function ChannelPage() {
         <Link
           to={competitionHubPath(match.competition.id)}
           className={cn(
-            'relative z-10 mt-1.5 block truncate text-center text-[11px] font-black uppercase tracking-wide hover:underline',
+            'relative z-10 mt-1.5 flex items-center justify-center gap-1.5 text-center text-[11px] font-black uppercase tracking-wide hover:underline',
             L ? 'text-[#3d5670]' : 'text-sky-200/85',
           )}
         >
-          {formatCompetitionRoundLabel(
-            match.competition.id,
-            match.roundName || match.stageName,
-            match.competition.name,
-          )}
+          <CompetitionMark competitionId={match.competition.id} size={20} />
+          <span className="min-w-0">
+            {formatCompetitionRoundLabel(
+              match.competition.id,
+              match.roundName || match.stageName,
+              match.competition.name,
+            )}
+          </span>
         </Link>
       ) : null}
       {showMobileChannelChrome ? (

@@ -346,12 +346,7 @@ export function isRouteActiveForSection(
     )
   }
   if (section === 'groups') {
-    return (
-      p.startsWith('/groups') ||
-      p.startsWith('/group/') ||
-      p.startsWith('/debates') ||
-      p.startsWith('/debate/')
-    )
+    return p.startsWith('/groups') || p.startsWith('/group/')
   }
   if (section === 'rankings') return p.startsWith('/rankings') || p.startsWith('/competition/')
   if (section === 'boutique') return p.startsWith('/boutique')

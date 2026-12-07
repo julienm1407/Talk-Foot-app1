@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { Debate } from '../data/debates'
+import type { Match } from '../types/match'
 import { applyDebateLeaderboardRanks } from '../data/debates'
 import { getSupabaseBrowserClient } from '../lib/supabase/client'
 import {
@@ -23,8 +24,17 @@ import {
   readCustomDebatesBucket,
   removeCustomDebateById,
 } from '../utils/customGroupDebatesStorage'
-import { pickDailyDebateOfTheDay, pickDailyTrendingDebates } from '../utils/dailyDebateRotation'
+import {
+  featuredMatchNightDebate,
+  listBankDebates,
+  pickDailyTrendingDebates,
+  pickHomeDebateOfTheDay,
+  pickHomeDebatesOfTheDay,
+} from '../utils/dailyDebateRotation'
 import { toParisDayKey } from '../utils/dailyTokenBonus'
+import { useMatches } from './MatchesContext'
+import { useFanPreferences } from './FanPreferencesContext'
+import { pickTalkFootHomeBoard } from '../utils/talkFootMatchOfTheDay'
 
 const TRENDING_TOP_N = 2
 const REFRESH_INTERVAL_MS = 45_000
@@ -65,15 +75,37 @@ function mergeCustomDebates(cloud: Debate[], hiddenIds: Set<string>): Debate[] {
   return applyDebateLeaderboardRanks(Array.from(byId.values()))
 }
 
+function mergeCatalogDebates(
+  cloud: Debate[],
+  hiddenIds: Set<string>,
+  featuredMatch: Match | null | undefined,
+  dayKey: string,
+): Debate[] {
+  const base = mergeCustomDebates(cloud, hiddenIds)
+  const byId = new Map(base.map((d) => [d.id, d]))
+  const home = pickHomeDebatesOfTheDay(base, { featured: featuredMatch ?? null }, dayKey)
+  for (const d of [...home, ...listBankDebates()]) {
+    if (hiddenIds.has(d.id) || byId.has(d.id)) continue
+    byId.set(d.id, d)
+  }
+  return applyDebateLeaderboardRanks(Array.from(byId.values()))
+}
+
 export function DebatesProvider({ children }: { children: ReactNode }) {
   const { user: authUser } = useAuth()
+  const { matches } = useMatches()
+  const { favoriteClubIds } = useFanPreferences()
   const isAdmin = Boolean(authUser?.isAdmin)
-  const [debates, setDebates] = useState<Debate[]>([])
+  const [cloudDebates, setCloudDebates] = useState<Debate[]>([])
   const [adminRemovedDebateIds, setAdminRemovedDebateIds] = useState<Set<string>>(() => new Set())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [dayKey, setDayKey] = useState(() => toParisDayKey())
   const refreshInFlight = useRef(false)
+  const featuredMatch = useMemo(
+    () => pickTalkFootHomeBoard(matches, new Date(), undefined, favoriteClubIds).featured ?? null,
+    [matches, favoriteClubIds],
+  )
 
   const refreshAdminRemovedDebates = useCallback(async () => {
     if (!isSupabaseConfigured()) {
@@ -90,29 +122,30 @@ export function DebatesProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     if (refreshInFlight.current) return
     refreshInFlight.current = true
+    setLoading(false)
     try {
       const hiddenIds = await refreshAdminRemovedDebates()
       if (!isSupabaseConfigured()) {
-        setDebates(mergeCustomDebates([], hiddenIds))
+        setCloudDebates([])
         setError(null)
         return
       }
       const sb = getSupabaseBrowserClient()
       if (!sb) {
-        setDebates(mergeCustomDebates([], hiddenIds))
+        setCloudDebates([])
         return
       }
       const cloud = await fetchDebatesWithStats(sb)
-      setDebates(mergeCustomDebates(cloud, hiddenIds))
+      setCloudDebates(cloud)
       setError(null)
     } catch (e) {
-      setDebates(mergeCustomDebates([], adminRemovedDebateIds))
+      setCloudDebates([])
       setError(e instanceof Error ? e.message : 'Impossible de charger les débats.')
     } finally {
       setLoading(false)
       refreshInFlight.current = false
     }
-  }, [adminRemovedDebateIds, refreshAdminRemovedDebates])
+  }, [refreshAdminRemovedDebates])
 
   const deleteDebateAsAdmin = useCallback(
     async (id: string): Promise<{ ok: true } | { ok: false; error: string }> => {
@@ -129,7 +162,7 @@ export function DebatesProvider({ children }: { children: ReactNode }) {
 
       removeCustomDebateById(debateId)
       setAdminRemovedDebateIds((prev) => new Set([...prev, debateId]))
-      setDebates((prev) => prev.filter((d) => d.id !== debateId))
+      setCloudDebates((prev) => prev.filter((d) => d.id !== debateId))
       void refresh()
       return { ok: true }
     },
@@ -171,9 +204,14 @@ export function DebatesProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const debates = useMemo(
+    () => mergeCatalogDebates(cloudDebates, adminRemovedDebateIds, featuredMatch, dayKey),
+    [cloudDebates, adminRemovedDebateIds, featuredMatch, dayKey],
+  )
+
   const debateOfTheDay = useMemo(
-    () => pickDailyDebateOfTheDay(debates, dayKey),
-    [debates, dayKey],
+    () => pickHomeDebateOfTheDay(debates, featuredMatch, dayKey),
+    [debates, featuredMatch, dayKey],
   )
   const trendingDebates = useMemo(
     () => pickDailyTrendingDebates(debates, debateOfTheDay, TRENDING_TOP_N, dayKey),
@@ -185,9 +223,16 @@ export function DebatesProvider({ children }: { children: ReactNode }) {
       if (adminRemovedDebateIds.has(id)) return undefined
       const fromList = debates.find((d) => d.id === id)
       if (fromList) return fromList
+      const fromBank = listBankDebates().find((d) => d.id === id)
+      if (fromBank) return fromBank
+      if (id.startsWith('d-motd-')) {
+        const matchId = id.slice('d-motd-'.length)
+        const m = matches.find((x) => x.id === matchId)
+        if (m) return featuredMatchNightDebate(m)
+      }
       return findCustomDebateById(id)
     },
-    [adminRemovedDebateIds, debates],
+    [adminRemovedDebateIds, debates, matches],
   )
 
   const value = useMemo(

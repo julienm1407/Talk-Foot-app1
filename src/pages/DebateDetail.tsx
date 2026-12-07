@@ -1,5 +1,6 @@
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useDebates } from '../contexts/DebatesContext'
+import { useMatches } from '../contexts/MatchesContext'
 import { useEffect, useState } from 'react'
 import { getSupabaseBrowserClient } from '../lib/supabase/client'
 import { fetchDebateById } from '../lib/supabase/debates'
@@ -10,15 +11,18 @@ import { cn } from '../utils/cn'
 import { getAppSectionTheme } from '../theme/appSectionThemes'
 import { DebateSalonPanel } from '../components/debate/DebateSalonPanel'
 import { DebateGroupBadge } from '../components/debate/DebateGroupBadge'
+import { DebateQuickVote } from '../components/debate/DebateQuickVote'
 import { useAuth } from '../contexts/AuthContext'
 import { formatSocialCount } from '../utils/socialCountDisplay'
+import { hubTeamLabel } from '../utils/teamCardLabel'
 
 export function DebateDetailPage() {
   const { debateId } = useParams()
   const navigate = useNavigate()
   const { user: authUser } = useAuth()
   const isSiteAdmin = Boolean(authUser?.isAdmin)
-  const { getDebateById, refresh, deleteDebateAsAdmin } = useDebates()
+  const { getDebateById, refresh, deleteDebateAsAdmin, loading: debatesLoading } = useDebates()
+  const { matches, hydrated } = useMatches()
   const [debate, setDebate] = useState<Debate | undefined>(
     debateId ? getDebateById(debateId) : undefined,
   )
@@ -34,6 +38,14 @@ export function DebateDetailPage() {
     const cached = getDebateById(debateId)
     if (cached) {
       setDebate(cached)
+      setLoading(false)
+      return
+    }
+    const catalogId =
+      debateId.startsWith('d-motd-') || debateId.startsWith('d-bank-') || debateId.startsWith('d-admin-')
+    if (catalogId) {
+      if (debatesLoading || !hydrated) return
+      setDebate(undefined)
       setLoading(false)
       return
     }
@@ -59,7 +71,7 @@ export function DebateDetailPage() {
     return () => {
       cancelled = true
     }
-  }, [debateId, getDebateById, refresh])
+  }, [debateId, debatesLoading, getDebateById, hydrated, refresh])
 
   if (loading) {
     return (
@@ -75,6 +87,10 @@ export function DebateDetailPage() {
 
   const dth = getAppSectionTheme('debates')
   const linkedGroupId = debate.groupId?.trim() || null
+  const linkedMatchId =
+    debate.matchId ?? (debate.id.startsWith('d-motd-') ? debate.id.slice('d-motd-'.length) : null)
+  const linkedMatch = linkedMatchId ? matches.find((m) => m.id === linkedMatchId) : null
+  const choices = (debate.choices ?? []).map((c) => c.trim()).filter(Boolean)
 
   return (
     <div
@@ -103,7 +119,7 @@ export function DebateDetailPage() {
       <header
         className={cn(
           'shrink-0 overflow-hidden rounded-2xl border border-orange-200/40 shadow-tf-card max-lg:rounded-xl',
-          'max-lg:max-h-[min(22dvh,9.25rem)] max-lg:overflow-y-auto max-lg:overscroll-y-contain',
+          'max-lg:max-h-[min(42dvh,18rem)] max-lg:overflow-y-auto max-lg:overscroll-y-contain',
         )}
         style={{ ['--debate-accent' as string]: debate.accent }}
       >
@@ -132,20 +148,37 @@ export function DebateDetailPage() {
               </span>
               {linkedGroupId ? <DebateGroupBadge groupId={linkedGroupId} /> : null}
             </div>
+            {linkedMatch ? (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/30 px-2.5 py-2">
+                <p className="text-[11px] font-black text-white">
+                  {hubTeamLabel(linkedMatch.home)} – {hubTeamLabel(linkedMatch.away)}
+                </p>
+                <Link
+                  to={`/channel/${linkedMatch.id}`}
+                  className="rounded-lg bg-white/15 px-2.5 py-1 text-[10px] font-black text-white"
+                >
+                  Aller à la tribune du match
+                </Link>
+              </div>
+            ) : null}
             <h1 className="mt-1.5 font-display text-xl font-black leading-[1.15] tracking-tight text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.4),0_1px_2px_rgba(0,0,0,0.55)] max-lg:line-clamp-2 max-lg:text-[0.95rem] sm:mt-3 sm:text-3xl sm:leading-[1.12]">
               {debate.title}
             </h1>
+            {debate.excerpt ? (
             <p
               className={cn(
-                'mt-3 max-w-2xl rounded-xl px-3 py-2.5 text-sm font-semibold leading-relaxed text-white',
-                'bg-black/35 ring-1 ring-white/15 backdrop-blur-[2px]',
-                '[text-shadow:0_1px_2px_rgba(0,0,0,0.65)]',
-                'sm:mt-3.5 sm:px-4 sm:py-3 sm:text-[0.9375rem] sm:leading-relaxed',
-                'max-lg:hidden',
+                'mt-2 line-clamp-1 max-w-2xl text-sm font-semibold leading-relaxed text-white/85',
+                'sm:mt-3 sm:text-[0.9375rem]',
               )}
             >
               {debate.excerpt}
             </p>
+            ) : null}
+            {choices.length >= 2 ? (
+              <div className="mt-3">
+                <DebateQuickVote debateId={debate.id} choices={choices} />
+              </div>
+            ) : null}
             <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] font-black max-lg:mt-1.5 sm:mt-4 sm:gap-2 sm:text-sm">
               {formatSocialCount(debate.participantsCount) ? (
               <span className="rounded-lg border border-white/30 bg-white/14 px-2 py-1 text-white/95 backdrop-blur-sm sm:rounded-xl sm:px-4 sm:py-2">

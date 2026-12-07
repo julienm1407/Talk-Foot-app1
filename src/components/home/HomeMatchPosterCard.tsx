@@ -5,6 +5,7 @@ import { MatchTeamCrest } from '../brand/MatchTeamCrest'
 import { posterTeamLabel } from '../../utils/teamCardLabel'
 import { formatKickoff, formatPosterDayLabel } from '../../utils/time'
 import { themeForCompetition } from '../../data/competitionThemes'
+import { CompetitionMark } from '../brand/CompetitionMark'
 import { useLiveMatchClockLabel } from '../../hooks/useLiveMatchClockLabel'
 import { useLiveMatchForClock } from '../../hooks/useLiveMatchForClock'
 import { useAppearance } from '../../contexts/AppearanceContext'
@@ -74,7 +75,7 @@ export function HomeMatchPosterCard({
         aria-hidden
       />
       <p className="flex min-w-0 items-center gap-1.5">
-        <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: rail }} aria-hidden />
+        <CompetitionMark competitionId={match.competition.id} size={20} />
         <span
           className={cn(
             'min-w-0 text-[10px] font-semibold leading-tight',

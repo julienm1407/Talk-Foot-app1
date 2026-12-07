@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { Debate } from '../../data/debates'
-import { cn } from '../../utils/cn'
-import { DebateQuickVote } from '../debate/DebateQuickVote'
+import { debatePageHref } from '../../utils/debateAccess'
+import { DebateQuickVote, debateVoteCount } from '../debate/DebateQuickVote'
 
 export function HomeDebateCarousel({ debates }: { debates: Debate[] }) {
   const row = debates.filter(Boolean).slice(0, 2)
@@ -17,14 +17,8 @@ export function HomeDebateCarousel({ debates }: { debates: Debate[] }) {
         aria-label="Autres débats"
       >
         {row.map((d) => {
-          const to = d.matchId
-            ? `/channel/${d.matchId}`
-            : d.id.startsWith('d-motd-')
-              ? `/channel/${d.id.slice('d-motd-'.length)}`
-              : d.id.startsWith('d-bank-') || d.id.startsWith('d-admin-')
-                ? '/debates'
-                : `/debate/${d.id}`
           const choices = (d.choices ?? []).map((c) => c.trim()).filter(Boolean)
+          const n = Math.max(d.messagesCount, debateVoteCount(d.id))
           return (
             <article
               key={d.id}
@@ -42,12 +36,10 @@ export function HomeDebateCarousel({ debates }: { debates: Debate[] }) {
                 </div>
               ) : null}
               <Link
-                to={to}
-                className={cn(
-                  'mt-2 inline-flex text-[11px] font-black text-sky-300 hover:underline',
-                )}
+                to={debatePageHref(d.id)}
+                className="mt-2 inline-flex text-[11px] font-black text-sky-300 hover:underline"
               >
-                Commenter
+                {n > 0 ? `Voir le débat · ${n} avis` : 'Voir le débat'}
               </Link>
             </article>
           )

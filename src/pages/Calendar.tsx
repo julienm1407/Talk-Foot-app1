@@ -13,6 +13,7 @@ import { matchCalendarDayKeyParis, parisCalendarDayKeysInclusive } from '../util
 import { useAppearance } from '../contexts/AppearanceContext'
 import { competitionFullName } from '../utils/competitionRoundLabel'
 import { competitionHubPath } from '../data/talkFootCompetitions'
+import { CompetitionMark } from '../components/brand/CompetitionMark'
 import { talkFootDayChipLabel } from '../utils/talkFootMatchWhen'
 import { pickTalkFootHomeBoard } from '../utils/talkFootMatchOfTheDay'
 import { useFanPreferences } from '../contexts/FanPreferencesContext'
@@ -278,11 +279,7 @@ export function CalendarPage() {
             )}
             style={th ? { color: th.accent2 } : undefined}
           >
-            <span
-              className="mr-2 inline-block size-3.5 shrink-0 rounded-full border border-black/10 align-middle"
-              style={{ backgroundColor: th?.accent2 ?? '#38bdf8' }}
-              aria-hidden
-            />
+            <CompetitionMark competitionId={block.id} size={20} className="mr-2 inline-flex align-middle" />
             {block.name}
             <span className="ml-1 font-bold opacity-60">{block.matches.length}</span>
           </Link>

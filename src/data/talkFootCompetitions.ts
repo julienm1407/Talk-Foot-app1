@@ -4,11 +4,11 @@ export const TALKFOOT_DEFAULT_COMP_IDS = [
   'ucl',
   'uel',
   'uecl',
-  'cdf',
   'epl',
   'laliga',
   'serie-a',
   'bund',
+  'cdf',
 ] as const
 
 export type TalkFootDefaultCompId = (typeof TALKFOOT_DEFAULT_COMP_IDS)[number]
@@ -25,6 +25,20 @@ export const TALKFOOT_COMP_COUNTRY: Record<string, string> = {
   'serie-a': 'Italie',
   bund: 'Allemagne',
   'wc-2026': 'Monde',
+}
+
+export const TALKFOOT_COMP_FLAG: Record<string, string> = {
+  'ligue-1': '🇫🇷',
+  'ligue-2': '🇫🇷',
+  cdf: '🇫🇷',
+  ucl: '🇪🇺',
+  uel: '🇪🇺',
+  uecl: '🇪🇺',
+  epl: '🇬🇧',
+  laliga: '🇪🇸',
+  'serie-a': '🇮🇹',
+  bund: '🇩🇪',
+  'wc-2026': '🌍',
 }
 
 export function competitionHubPath(competitionId: string, tab?: string): string {

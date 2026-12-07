@@ -42,15 +42,9 @@ import {
 import { findTeamById, resolveClubIdFromSlug } from '../utils/clubRoute'
 import { countSalonChannelsForClub, getGroupsForClubPage } from '../utils/groupsForClubPage'
 import { buildClubHubBarMetrics } from '../utils/clubPageHubMetrics'
-import { cn } from '../utils/cn'
-import { ClubDataBar } from '../components/club-page/ClubDataBar'
-import { ClubInfoDrawer } from '../components/club-page/ClubInfoDrawer'
-import { ClubPageGrid } from '../components/club-page/ClubPageGrid'
-import { ClubPageHero } from '../components/club-page/ClubPageHero'
+import { ClubHubView } from '../components/club-page/ClubHubView'
 import { getSportMonksToken } from '../utils/apiTokens'
 import { formatKickoffLabel } from '../utils/time'
-import { AdSlot } from '../components/ui/AdSlot'
-import { EditorialProse } from '../components/ads/EditorialProse'
 
 function readPositiveInt(v: unknown): number | null {
   const n = typeof v === 'number' ? v : Number(String(v ?? '').trim())
@@ -101,7 +95,6 @@ export function ClubPage() {
   const { clubSlug = '' } = useParams()
   const { pathname } = useLocation()
   const [searchParams] = useSearchParams()
-  const [infoOpen, setInfoOpen] = useState(false)
   const { sportMonksTeamIdByClubId } = useMatches()
   const { articles: publishedArticles } = useArticles()
   const [smScheduleUi, setSmScheduleUi] = useState<{
@@ -646,8 +639,8 @@ export function ClubPage() {
     pathname,
     team
       ? {
-          title: `${team.name} — hub & communauté — ${SITE_NAME}`,
-          description: `Hub social ${team.shortName} : tribunes live, débats, voix, fans. Infos match en second plan.`,
+          title: `${team.name} — ${SITE_NAME}`,
+          description: `${team.name} : prochain match, classement, effectif et tribunes supporters sur Talk Foot.`,
           robots: 'index, follow',
         }
       : 'skip',
@@ -658,67 +651,17 @@ export function ClubPage() {
   }
 
   return (
-    <div
-      className={cn(
-        'min-w-0 overflow-x-hidden bg-[#030712] pb-2',
-        data.onFire && 'shadow-[inset_0_0_80px_rgba(251,191,36,0.06)]',
-        data.matchMode && 'ring-1 ring-rose-500/10',
-      )}
-    >
-      <ClubPageHero team={team} data={data} sportMonksTeamId={smTeamId} />
-      <ClubDataBar
-        data={data}
-        onOpenInfo={() => setInfoOpen(true)}
-        matchMode={data.matchMode}
-        onFire={data.onFire}
-        salonChannelCount={salonChannelCount}
-        tribunesHubTo={`/groups?tab=discover&club=${encodeURIComponent(team.id)}`}
-        salonClubName={team.shortName}
-      />
-      <div className="mx-auto max-w-tf-content px-[var(--tf-page-gutter)] py-4">
-        <EditorialProse
-          title={`Hub ${team.shortName}`}
-          className="border-white/10 bg-white/[0.04]"
-          paragraphs={[
-            `Cette page présente le calendrier, la forme récente, l’effectif et les statistiques de saison de ${team.name}, ainsi que les tribunes et groupes supporters liés au club sur Talk Foot.`,
-            'Les données sportives proviennent de sources officielles lorsque disponibles. Les tribunes de match en direct et les écrans plein écran ne comportent pas de publicité.',
-          ]}
-        />
-        <div className="mt-4">
-          <AdSlot
-            compact
-            tone="navy"
-            brand="Talk Foot"
-            body="Partenaire — fiche club."
-            imageSeed="club-inline"
-            contentReady={Boolean(data)}
-          />
-        </div>
-      </div>
-      <ClubPageGrid
+    <div className="min-w-0 overflow-x-hidden bg-[#030712] pb-2">
+      <ClubHubView
         team={team}
         data={data}
-        matchMode={data.matchMode}
         clubGroups={clubGroups}
-        clubScheduleHint={clubScheduleHint}
-        clubLastMatch={smScheduleUi?.lastMatch ?? null}
-        clubRecentResults={smScheduleUi?.recentResults ?? []}
-        clubCalendarFixtures={smScheduleUi?.calendarFixtures ?? []}
-        clubStandingsRows={clubStandingsRows}
-        clubStandingsLeagueId={clubStandingsLeagueId}
-        clubStandingsLoading={clubStandingsLoading}
-        clubStandingsHint={clubStandingsHint}
-        squadFromSportMonks={Boolean(data.squadFromSportMonks)}
-        smSquadPlayers={smSquadPlayers}
-        clubSeasonStats={clubSeasonStats}
-        clubSeasonStatsHint={clubSeasonStatsHint}
-        clubReadingLinks={clubReadingLinks}
-      />
-      <ClubInfoDrawer
-        open={infoOpen}
-        onClose={() => setInfoOpen(false)}
-        data={data}
-        clubName={team.shortName}
+        upcomingResults={smScheduleUi?.recentResults ?? []}
+        calendarFixtures={smScheduleUi?.calendarFixtures ?? []}
+        standingsRows={clubStandingsRows}
+        standingsLeagueId={clubStandingsLeagueId}
+        standingsLoading={clubStandingsLoading}
+        squadPlayers={smSquadPlayers}
       />
     </div>
   )

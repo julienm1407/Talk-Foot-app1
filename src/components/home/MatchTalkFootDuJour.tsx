@@ -6,8 +6,9 @@ import { useLiveMatchClockLabel } from '../../hooks/useLiveMatchClockLabel'
 import { useAppearance } from '../../contexts/AppearanceContext'
 import { cn } from '../../utils/cn'
 import { MatchTeamCrest } from '../brand/MatchTeamCrest'
-import { TF_FOCUS_VISIBLE } from '../../theme/designSystem'
-import { formatKickoffLabel } from '../../utils/time'
+import { CompetitionMark } from '../brand/CompetitionMark'
+import { hubTeamLabel } from '../../utils/teamCardLabel'
+import { talkFootCompKickoff } from '../../utils/talkFootMatchWhen'
 import { formatKickoffCountdown, kickoffCountdownParts } from '../../utils/kickoffCountdown'
 
 function CountdownCells({ kickoffAt, nowMs }: { kickoffAt: string; nowMs: number }) {
@@ -67,8 +68,6 @@ export function MatchTalkFootDuJour({
   const scoreHome = match.score?.home ?? simulation?.score?.home ?? 0
   const scoreAway = match.score?.away ?? simulation?.score?.away ?? 0
   const tribuneTo = `/channel/${match.id}`
-  const pronoTo = `/channel/${match.id}?paris=1`
-  const recapTo = `/channel/${match.id}#recap`
 
   const phaseLabel = useMemo(() => {
     if (live) return 'En direct'
@@ -76,10 +75,14 @@ export function MatchTalkFootDuJour({
     return 'Prochain match'
   }, [live, finished])
 
+  const homeShort = hubTeamLabel(match.home)
+  const awayShort = hubTeamLabel(match.away)
+
   return (
-    <section
+    <Link
+      to={tribuneTo}
       className={cn(
-        'relative min-w-0 overflow-hidden rounded-[1.75rem] border shadow-[0_18px_50px_rgba(2,12,28,0.35)]',
+        'relative block min-w-0 overflow-hidden rounded-[1.75rem] border shadow-[0_18px_50px_rgba(2,12,28,0.35)] outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60',
         L ? 'border-tf-dark/10' : 'border-white/12',
         className,
       )}
@@ -92,8 +95,9 @@ export function MatchTalkFootDuJour({
       <div className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-tf-cta/25 blur-3xl" aria-hidden />
       <div className="relative z-[1] px-4 py-5 sm:px-6 sm:py-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[10px] font-black uppercase tracking-[0.22em] text-sky-200/85">
-            {match.competition.name}
+          <p className="flex min-w-0 items-center gap-2 text-[10px] font-black uppercase tracking-[0.18em] text-sky-200/85">
+            <CompetitionMark competitionId={match.competition.id} size={22} />
+            <span className="min-w-0">{match.competition.name}</span>
           </p>
           <span
             className={cn(
@@ -115,9 +119,14 @@ export function MatchTalkFootDuJour({
 
         <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
           <div className="flex min-w-0 flex-col items-center gap-2 text-center">
-            <MatchTeamCrest team={match.home} competitionId={match.competition.id} size={72} />
-            <p className="max-w-[9.5rem] font-display text-sm font-black leading-tight text-white sm:max-w-none sm:text-lg">
-              {match.home.name}
+            <MatchTeamCrest
+              team={match.home}
+              competitionId={match.competition.id}
+              size={72}
+              clickable={false}
+            />
+            <p className="w-full font-display text-sm font-black leading-tight text-white sm:text-lg">
+              {homeShort}
             </p>
           </div>
           <div className="px-1 text-center">
@@ -133,68 +142,36 @@ export function MatchTalkFootDuJour({
             {live ? (
               <p className="mt-1 text-sm font-black tabular-nums text-rose-200">{clockLabel}</p>
             ) : (
-              <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-sky-200/80">
-                {formatKickoffLabel(match.kickoffAt, { alwaysDate: true })}
+              <p className="mt-1 text-[11px] font-bold tracking-wide text-sky-200/80">
+                {talkFootCompKickoff(match.kickoffAt)}
               </p>
             )}
           </div>
           <div className="flex min-w-0 flex-col items-center gap-2 text-center">
-            <MatchTeamCrest team={match.away} competitionId={match.competition.id} size={72} />
-            <p className="max-w-[9.5rem] font-display text-sm font-black leading-tight text-white sm:max-w-none sm:text-lg">
-              {match.away.name}
+            <MatchTeamCrest
+              team={match.away}
+              competitionId={match.competition.id}
+              size={72}
+              clickable={false}
+            />
+            <p className="w-full font-display text-sm font-black leading-tight text-white sm:text-lg">
+              {awayShort}
             </p>
           </div>
         </div>
 
         {upcoming ? <CountdownCells kickoffAt={match.kickoffAt} nowMs={nowMs} /> : null}
 
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
-          {upcoming ? (
-            <>
-              <Link
-                to={tribuneTo}
-                className={cn(
-                  TF_FOCUS_VISIBLE,
-                  'inline-flex min-h-12 flex-1 items-center justify-center rounded-2xl bg-tf-cta px-5 text-sm font-black text-white shadow-tf-cta sm:flex-none sm:min-w-[16rem]',
-                )}
-              >
-                Rejoindre la tribune
-              </Link>
-              <Link
-                to={pronoTo}
-                className={cn(
-                  TF_FOCUS_VISIBLE,
-                  'inline-flex min-h-12 flex-1 items-center justify-center rounded-2xl border border-white/20 bg-white/10 px-5 text-sm font-black text-white sm:flex-none sm:min-w-[12rem]',
-                )}
-              >
-                Fais ton prono
-              </Link>
-            </>
-          ) : null}
-          {live ? (
-            <Link
-              to={tribuneTo}
-              className={cn(
-                TF_FOCUS_VISIBLE,
-                'inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-tf-cta px-5 text-sm font-black text-white shadow-tf-cta sm:w-auto sm:min-w-[18rem]',
-              )}
-            >
-              Entrer dans la tribune
-            </Link>
-          ) : null}
-          {finished ? (
-            <Link
-              to={recapTo}
-              className={cn(
-                TF_FOCUS_VISIBLE,
-                'inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-tf-cta px-5 text-sm font-black text-white shadow-tf-cta sm:w-auto sm:min-w-[16rem]',
-              )}
-            >
-              Voir le récap
-            </Link>
-          ) : null}
+        <div className="mt-5 flex justify-center">
+          <span
+            className={cn(
+              'inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-tf-cta px-5 text-sm font-black text-white shadow-tf-cta sm:w-auto sm:min-w-[16rem]',
+            )}
+          >
+            {finished ? 'Voir le récap' : live ? 'Entrer dans la tribune' : 'Rejoindre la tribune'}
+          </span>
         </div>
       </div>
-    </section>
+    </Link>
   )
 }

@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import type { Debate } from '../../data/debates'
 import type { Message } from '../../types/chat'
 import { useAuth } from '../../contexts/AuthContext'
@@ -32,6 +31,8 @@ import { isSupabaseConfigured } from '../../lib/supabase/isEnabled'
 import { MODERATION_REFUSED_MESSAGE_FR, validateOutgoingChatPayload } from '../../utils/bannedWords'
 import { cn } from '../../utils/cn'
 import { requestTifoEngagementSyncForGroup } from '../../utils/tifoEngagementEvents'
+import { GuestChatPseudoModal } from '../channel/GuestChatPseudoModal'
+import { readGuestChatPseudo, writeGuestChatPseudo } from '../../utils/guestChatPseudo'
 
 const MAX_DEBATE_MESSAGES = 2000
 const CHANNEL_ID = 'general'
@@ -59,8 +60,10 @@ export function DebateSalonPanel({
     if (selfChatUserId) keys.add(selfChatUserId)
     return [...keys]
   }, [authUser?.id, chatActorId, selfChatUserId])
-  const chatEnabled =
-    isSupabaseConfigured() && Boolean(authUser?.id) && !authUser?.isAnonymous
+  const guestChatWriter = !authUser?.id || Boolean(authUser.isAnonymous)
+  const [guestPseudo, setGuestPseudo] = useState(() => readGuestChatPseudo())
+  const [guestPseudoOpen, setGuestPseudoOpen] = useState(false)
+  const chatEnabled = isSupabaseConfigured()
 
   const [messages, setMessages] = useState<Message[]>([])
   const [hasOlderOnServer, setHasOlderOnServer] = useState(false)
@@ -249,6 +252,10 @@ export function DebateSalonPanel({
   const onSend = useCallback(
     async (text: string) => {
       if (!chatEnabled) return
+      if (guestChatWriter && !guestPseudo) {
+        setGuestPseudoOpen(true)
+        return
+      }
       const chatGate = checkChatSend()
       if (!chatGate.ok) {
         setChatLimitHint(chatGate.reason ?? 'Limite de messages atteinte.')
@@ -269,7 +276,7 @@ export function DebateSalonPanel({
         channelId: CHANNEL_ID,
         debateId: debate.id,
         tfPublicDebate: true,
-        displayName: authUser?.displayName,
+        displayName: guestChatWriter ? guestPseudo ?? undefined : authUser?.displayName,
       })
       if (r.ok) {
         requestTifoEngagementSyncForGroup(messageGroupId)
@@ -291,6 +298,8 @@ export function DebateSalonPanel({
       chatEnabled,
       checkChatSend,
       debate.id,
+      guestChatWriter,
+      guestPseudo,
       messageGroupId,
       publishMessage,
       recordChatSend,
@@ -409,34 +418,31 @@ export function DebateSalonPanel({
         className={cn(composerShellClass, 'min-w-0 touch-manipulation backdrop-blur-md')}
         ariaLabel="Écrire dans le débat"
       >
-        {!authUser?.id || authUser.isAnonymous ? (
-          <div className="space-y-2 text-center">
-            <p className="text-sm font-semibold text-tf-app-muted">Connecte-toi pour voter ton avis dans le fil.</p>
-            <Link
-              to={`/login?next=${encodeURIComponent(`/debate/${debate.id}`)}`}
-              className="tf-interactive-press inline-flex min-h-11 items-center justify-center rounded-2xl bg-tf-dark px-5 text-sm font-black text-white"
-            >
-              Se connecter
-            </Link>
-          </div>
-        ) : (
-          <>
-            {chatLimitHint ? (
-              <p className="mb-2 text-xs font-semibold text-amber-700">{chatLimitHint}</p>
-            ) : null}
-            {moderationHint ? (
-              <p className="mb-2 text-xs font-semibold text-rose-600">{moderationHint}</p>
-            ) : null}
-            <MessageComposer
-              onSend={(text) => void onSend(text)}
-              placeholder="Ton argument, ton avis…"
-              richMedia={false}
-              quickEmotes={DEFAULT_GROUP_QUICK_EMOTES}
-              onQuickEmote={(text) => void onSend(text)}
-            />
-          </>
-        )}
+        <>
+          {chatLimitHint ? (
+            <p className="mb-2 text-xs font-semibold text-amber-700">{chatLimitHint}</p>
+          ) : null}
+          {moderationHint ? (
+            <p className="mb-2 text-xs font-semibold text-rose-600">{moderationHint}</p>
+          ) : null}
+          <MessageComposer
+            onSend={(text) => void onSend(text)}
+            placeholder="Ton argument, ton avis…"
+            richMedia={false}
+            quickEmotes={DEFAULT_GROUP_QUICK_EMOTES}
+            onQuickEmote={(text) => void onSend(text)}
+          />
+        </>
       </MobileChatComposerDock>
+      <GuestChatPseudoModal
+        open={guestPseudoOpen}
+        onClose={() => setGuestPseudoOpen(false)}
+        onConfirm={(raw) => {
+          const saved = writeGuestChatPseudo(raw)
+          if (saved) setGuestPseudo(saved)
+          setGuestPseudoOpen(false)
+        }}
+      />
     </Card>
   )
 }

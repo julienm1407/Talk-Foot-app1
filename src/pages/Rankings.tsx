@@ -1,8 +1,13 @@
 import { Link } from 'react-router-dom'
 import { useSeasonMode } from '../contexts/SeasonModeContext'
 import { RankingsWc2026View } from '../components/rankings/RankingsWc2026View'
-import { TALKFOOT_DEFAULT_COMP_IDS, TALKFOOT_COMP_COUNTRY, competitionHubPath } from '../data/talkFootCompetitions'
-import { competitionThemes } from '../data/competitionThemes'
+import {
+  TALKFOOT_DEFAULT_COMP_IDS,
+  TALKFOOT_COMP_COUNTRY,
+  TALKFOOT_COMP_FLAG,
+  competitionHubPath,
+} from '../data/talkFootCompetitions'
+import { CompetitionMark } from '../components/brand/CompetitionMark'
 import { competitionFullName } from '../utils/competitionRoundLabel'
 import { cn } from '../utils/cn'
 import { useAppearance } from '../contexts/AppearanceContext'
@@ -22,7 +27,6 @@ export function RankingsPage() {
       <p className="text-sm font-semibold text-tf-app-muted">Tes championnats, sans tableau infini.</p>
       <ul className="space-y-2">
         {TALKFOOT_DEFAULT_COMP_IDS.map((id) => {
-          const th = competitionThemes[id]
           return (
             <li key={id}>
               <Link
@@ -34,15 +38,11 @@ export function RankingsPage() {
                     : 'border-white/12 bg-white/[0.04]',
                 )}
               >
-                <span
-                  className="grid size-9 shrink-0 place-items-center rounded-xl text-[10px] font-black text-white"
-                  style={{ backgroundColor: th?.accent2 ?? '#e11d48' }}
-                >
-                  {th?.shortName ?? id}
-                </span>
+                <CompetitionMark competitionId={id} size={24} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-black">{competitionFullName(id)}</span>
+                  <span className="block text-sm font-black leading-snug">{competitionFullName(id)}</span>
                   <span className="text-[11px] font-semibold text-tf-app-muted">
+                    {TALKFOOT_COMP_FLAG[id] ? `${TALKFOOT_COMP_FLAG[id]} ` : ''}
                     {TALKFOOT_COMP_COUNTRY[id] ?? ''}
                   </span>
                 </span>

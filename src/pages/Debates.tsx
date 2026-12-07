@@ -16,6 +16,9 @@ import { canCreateDebate } from '../utils/subscriptionEntitlements'
 import { debatePageHref } from '../utils/debateAccess'
 import { DebateGroupBadge } from '../components/debate/DebateGroupBadge'
 import { formatDebateSocialLine } from '../utils/socialCountDisplay'
+import { debateIsArchived } from '../utils/dailyDebateRotation'
+import { DebateQuickVote, debateVoteCount } from '../components/debate/DebateQuickVote'
+import { votePercents, readDebateVote } from '../utils/debateVotes'
 
 export function DebatesPage() {
   const { debates: all, loading, deleteDebateAsAdmin } = useDebates()
@@ -24,6 +27,7 @@ export function DebatesPage() {
   const { user: authUser } = useAuth()
   const { tier, subscription, plan } = useSubscription()
   const { myJoinedGroups, orphanJoinedGroupIds, groupLimits } = useSupporterGroups()
+  const [tab, setTab] = useState<'live' | 'archives'>('live')
   const [createOpen, setCreateOpen] = useState(false)
   const [limitPopupOpen, setLimitPopupOpen] = useState(false)
   const [deletingDebateId, setDeletingDebateId] = useState<string | null>(null)
@@ -71,8 +75,8 @@ export function DebatesPage() {
         titleAs="h1"
         uppercaseTitle={false}
         eyebrow="Débats"
-        title="Tribunes & polémiques"
-        description="Espaces de discussion ouverts autour d’un sujet — participe sans rejoindre de tribune. Classement par activité récente."
+        title="Débats"
+        description="Un seul fil par sujet : vote, avis, et messages — ouvert aux invités."
         actions={
           <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
             <Link
@@ -91,6 +95,29 @@ export function DebatesPage() {
           </div>
         }
       />
+
+      <div className="grid grid-cols-2 gap-1 rounded-2xl border border-tf-dark/10 bg-white p-1">
+        <button
+          type="button"
+          onClick={() => setTab('live')}
+          className={cn(
+            'min-h-10 rounded-xl text-sm font-black',
+            tab === 'live' ? 'bg-tf-dark text-white' : 'text-tf-dark/70',
+          )}
+        >
+          En cours
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('archives')}
+          className={cn(
+            'min-h-10 rounded-xl text-sm font-black',
+            tab === 'archives' ? 'bg-tf-dark text-white' : 'text-tf-dark/70',
+          )}
+        >
+          Archives
+        </button>
+      </div>
 
       {loading ? (
         <p className="text-sm font-semibold text-tf-grey">Chargement des débats…</p>
@@ -115,8 +142,13 @@ export function DebatesPage() {
       ) : null}
 
       <ul className="space-y-4" role="list">
-        {all.map((d) => {
+        {all
+          .filter((d) => (tab === 'archives' ? debateIsArchived(d) : !debateIsArchived(d)))
+          .map((d) => {
           const first = d.previewMessages[0]
+          const rec = readDebateVote(d.id)
+          const pcts = rec ? votePercents(rec.counts) : null
+          const avis = Math.max(d.messagesCount, debateVoteCount(d.id))
           return (
             <li key={d.id}>
               <Card
@@ -161,6 +193,16 @@ export function DebatesPage() {
                       >
                         {d.excerpt}
                       </p>
+                      {d.choices && d.choices.length >= 2 ? (
+                        <div className="mt-3">
+                          <DebateQuickVote debateId={d.id} choices={d.choices} compact />
+                        </div>
+                      ) : null}
+                      {pcts ? (
+                        <p className="mt-2 text-xs font-bold text-white/92">
+                          {d.choices?.map((c, i) => `${c} ${pcts[i]}%`).join(' · ')}
+                        </p>
+                      ) : null}
                       {formatDebateSocialLine(d.participantsCount, d.messagesCount) ? (
                       <p className="mt-2 text-xs font-bold text-white/92 [text-shadow:0_1px_2px_rgba(0,0,0,0.5)]">
                         {formatDebateSocialLine(d.participantsCount, d.messagesCount)}
@@ -172,7 +214,7 @@ export function DebatesPage() {
                         to={debatePageHref(d.id)}
                         className="tf-interactive-press rounded-2xl bg-white px-5 py-2.5 text-center text-sm font-black text-tf-dark shadow-md transition hover:bg-orange-50"
                       >
-                        Participer au débat
+                        {avis > 0 ? `Voir le débat · ${avis} avis` : 'Voir le débat'}
                       </Link>
                       {isAdmin ? (
                         <button
