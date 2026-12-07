@@ -67,7 +67,8 @@ export function useLiveTribunePresence(opts: {
       setBurst(fx)
       bumpAmbiance(fx.camp, fx.at)
       if (fx.kind === 'but' && (fx.camp === 'home' || fx.camp === 'away')) {
-        setButCries((prev) => ({ ...prev, [fx.camp]: prev[fx.camp] + 1 }))
+        const side: 'home' | 'away' = fx.camp
+        setButCries((prev) => ({ ...prev, [side]: prev[side] + 1 }))
       }
       window.setTimeout(() => {
         setBurst((cur) => (cur?.id === fx.id ? null : cur))
