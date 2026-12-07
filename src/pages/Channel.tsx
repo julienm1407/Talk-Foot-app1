@@ -60,6 +60,7 @@ import { ChatPanelErrorBoundary } from '../components/channel/ChatPanelErrorBoun
 import { MobileChatComposerDock } from '../components/channel/MobileChatComposerDock'
 import { GuestChatPseudoModal } from '../components/channel/GuestChatPseudoModal'
 import { readGuestChatPseudo, writeGuestChatPseudo } from '../utils/guestChatPseudo'
+import { markGuestFirstAction } from '../utils/guestFirstAction'
 import {
   LiveMatchChatMessage,
   type LiveMatchChatMessageItem,
@@ -2085,6 +2086,7 @@ export function ChannelPage() {
     if (chatSendingRef.current) return
     const text = correctFrenchText(chatDraftRef.current).trim()
     if (!text) return
+    markGuestFirstAction()
     if (isBareMatchChatPromptQuestion(text)) return
     if (isUnfilledMatchChatPromptDraft(text, homeHeaderLabel, awayHeaderLabel)) return
     chatSendingRef.current = true

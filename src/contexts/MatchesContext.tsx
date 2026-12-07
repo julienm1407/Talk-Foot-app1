@@ -95,6 +95,8 @@ type MatchesContextValue = {
   /** Derniers IDs équipe SM vus dans le calendrier (pour page club / planning). */
   sportMonksTeamIdByClubId: Readonly<Record<string, number>>
   loading: boolean
+  /** Premier fetch SportMonks terminé — l’accueil attend ça pour ne pas afficher un calendrier cache (CDF, etc.). */
+  hydrated: boolean
   error: string | null
   refetch: (opts?: FetchMatchesOptions) => Promise<void>
 }
@@ -107,6 +109,7 @@ export function MatchesProvider({ children }: { children: React.ReactNode }) {
   const cachedOnMount = useMemo(() => mergeCoupeDeFrance32es(readMatchesSessionCache()), [])
   const [matches, setMatches] = useState<Match[]>(() => cachedOnMount)
   const [loading, setLoading] = useState(() => cachedOnMount.length === 0)
+  const [hydrated, setHydrated] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
   const [tokenRev, setTokenRev] = useState(0)
@@ -266,7 +269,10 @@ export function MatchesProvider({ children }: { children: React.ReactNode }) {
           console.warn('[TalkFoot] fetchMatches silent:', msg)
         }
       } finally {
-        if (!silent) setLoading(false)
+        if (!silent) {
+          setLoading(false)
+          setHydrated(true)
+        }
       }
       return
     }
@@ -274,6 +280,7 @@ export function MatchesProvider({ children }: { children: React.ReactNode }) {
     setMatches(mergeCoupeDeFrance32es([]))
     setError(NO_SM_TOKEN_MESSAGE_FR)
     setLoading(false)
+    setHydrated(true)
   }, [cdmSeasonActive])
 
   useEffect(() => {
@@ -377,10 +384,11 @@ export function MatchesProvider({ children }: { children: React.ReactNode }) {
       carouselMatches,
       sportMonksTeamIdByClubId,
       loading,
+      hydrated,
       error,
       refetch: fetchMatches,
     }),
-    [matches, carouselMatches, sportMonksTeamIdByClubId, loading, error, fetchMatches],
+    [matches, carouselMatches, sportMonksTeamIdByClubId, loading, hydrated, error, fetchMatches],
   )
 
   return (

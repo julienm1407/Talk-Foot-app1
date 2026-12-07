@@ -2,7 +2,7 @@
  * Hub accueil large écran (tablette paysage, laptop — ≥md) : 3 colonnes cohérentes ;
  * le contenu sous le pli (tendances, favoris, fil) reste dans la colonne centrale.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAppearance } from '../../contexts/AppearanceContext'
 import { hubGlassPanel, hubPillLink } from '../../utils/hubSurface'
@@ -11,16 +11,14 @@ import type { SupporterGroup } from '../../types/group'
 import type { Debate } from '../../data/debates'
 import { useLiveEncartSimulation } from '../../hooks/useLiveEncartSimulation'
 import { cn } from '../../utils/cn'
-import { HubStripUpcoming } from '../match/HubMatchEncart'
-import { MatchSpotlightCard } from '../match/MatchSpotlightCard'
 import { LiveMatchHero } from './LiveMatchHero'
 import { MatchTalkFootDuJour } from './MatchTalkFootDuJour'
 import { CeSoirAussiStrip } from './CeSoirAussiStrip'
 import { HomeMatchPosterCard } from './HomeMatchPosterCard'
 import { EuropeMultiplexCard } from './EuropeMultiplexCard'
 import type { TalkFootMultiplex } from '../../utils/talkFootMatchOfTheDay'
-import { HomeLandingHub } from './HomeLandingHub'
 import { HomeMonEspacePanel } from './HomeMonEspacePanel'
+import { HomeGuestAccountBanner } from './HomeGuestAccountBanner'
 import { DebateOfTheDayCard } from './DebateOfTheDayCard'
 import { HomeDebateCarousel } from './HomeDebateCarousel'
 import { TribuneShowcaseCard } from '../tribune/TribuneShowcaseCard'
@@ -30,8 +28,6 @@ import { CdmHomeReminder } from '../cdm/CdmHomeReminder'
 import { FavoriteNationsHomeSection } from '../cdm/FavoriteNationsHomeSection'
 import { FavoriteNationsAlertBar } from '../cdm/FavoriteNationsAlertBar'
 import { useOptionalSeasonMode } from '../../contexts/SeasonModeContext'
-import { useFanPreferences } from '../../contexts/FanPreferencesContext'
-import { sortUpcomingMatchesFavoriteFirst } from '../../utils/sortMatchesFavoriteFirst'
 
 function DesktopHubLiveStrip({
   match,
@@ -66,7 +62,7 @@ export function HomeDesktopExperience({
   alsoTonight = [],
   frenchInEurope = [],
   europeMultiplex = null,
-  upcomingMatches,
+  upcomingMatches: _upcomingMatches,
   tribuneGroups,
   supporterGroupsPool,
   myCreatedGroups,
@@ -77,8 +73,6 @@ export function HomeDesktopExperience({
   debatesLoading = false,
   matchesLoading = false,
   onCreateTribune,
-  /** Suite de page dans la colonne centrale (tendances, favoris, fil…) */
-  centerContinuation,
 }: {
   liveMatches: Match[]
   matchOfTheDay?: Match | null
@@ -100,45 +94,24 @@ export function HomeDesktopExperience({
   debatesLoading?: boolean
   matchesLoading?: boolean
   onCreateTribune: () => void
-  centerContinuation?: ReactNode
 }) {
   const { appearance } = useAppearance()
   const L = appearance === 'light'
   const card = hubGlassPanel(appearance)
   const railHeadBorder = L ? 'border-b border-tf-dark/10' : 'border-b border-white/10'
-  const hubSectionCaps = L ? 'text-tf-dark/90' : 'text-sky-100'
   const hubSecondary = L ? 'text-tf-dark/72' : 'text-sky-200/95'
   const debateRow = L
     ? 'flex gap-3 rounded-xl border border-tf-dark/10 bg-white/85 p-2.5 transition hover:border-orange-400/40 hover:bg-white'
     : 'flex gap-3 rounded-xl border border-white/[0.07] bg-white/[0.04] p-2.5 transition hover:border-orange-400/30 hover:bg-white/[0.07]'
-  const [deskLiveIndex, setDeskLiveIndex] = useState(0)
-
-  const liveIdsKey = liveMatches.map((m) => m.id).join('|')
-  useEffect(() => {
-    setDeskLiveIndex(0)
-  }, [liveIdsKey])
-
-  const { favoriteClubIds } = useFanPreferences()
-
-  const upcomingSorted = useMemo(
-    () => sortUpcomingMatchesFavoriteFirst(upcomingMatches, favoriteClubIds),
-    [upcomingMatches, favoriteClubIds],
-  )
 
   const restLiveMatches = liveMatches.filter((m) => m.id !== matchOfTheDay?.id)
   const hasLive = restLiveMatches.length > 0
-  const showUpcomingInHeader = !hasLive && upcomingSorted.length > 0
-  const showMixedHeader = hasLive && upcomingSorted.length > 0
-  /** Sous le live / encart « Prochains matchs » : 1 mise en avant + 2 bandeaux (comme le hero live + 2 à venir). */
-  const headerUpcomingPrimary = upcomingSorted.filter((m) => m.id !== matchOfTheDay?.id).slice(0, 3)
-  const featuredLiveMatch = restLiveMatches[deskLiveIndex] ?? restLiveMatches[0]
   const topDebates = useMemo(() => {
     const trending = trendingDebates.slice(0, 4)
     if (trending.length > 0) return trending
     const withoutFeatured = debateOfTheDay ? allDebates.filter((d) => d.id !== debateOfTheDay.id) : allDebates
     return withoutFeatured.slice(0, 4)
   }, [trendingDebates, allDebates, debateOfTheDay])
-  const tribunes = tribuneGroups.slice(0, 4)
 
   const railSpotlightMax = 4
   const railSpotlightGroups = useMemo(() => {
@@ -175,8 +148,7 @@ export function HomeDesktopExperience({
       ro.disconnect()
       window.removeEventListener('resize', syncCenterScrollFade)
     }
-    // Pas de `centerContinuation` en dep : nouveau ReactNode à chaque render Home → boucle.
-  }, [syncCenterScrollFade, hasLive, showMixedHeader, tribunes.length])
+  }, [syncCenterScrollFade, hasLive, topDebates.length])
 
   return (
     <div
@@ -224,6 +196,7 @@ export function HomeDesktopExperience({
               variant="hub"
             />
           </div>
+          <HomeGuestAccountBanner />
         </div>
 
         {isCdm ? <CdmHomeReminder /> : null}
@@ -241,8 +214,25 @@ export function HomeDesktopExperience({
         >
           <HubEncartTopAccent appearance={appearance} preset={hasLive ? 'live' : 'upcoming'} />
           <div className="space-y-3 px-4 pt-3 sm:space-y-4 sm:px-5 sm:pt-4">
-          {matchOfTheDay || alsoTonight.length || frenchInEurope.length || europeMultiplex ? (
+          {matchesLoading ? (
+            <div
+              className="space-y-3"
+              role="status"
+              aria-live="polite"
+              aria-busy="true"
+            >
+              <h2 id="desk-matches-primary-heading" className="sr-only">
+                Matchs
+              </h2>
+              <div className={cn('h-4 w-32 rounded-full animate-pulse', L ? 'bg-slate-200' : 'bg-white/15')} />
+              <div className={cn('h-44 rounded-xl animate-pulse', L ? 'bg-slate-100' : 'bg-white/10')} />
+              <div className={cn('h-28 rounded-xl animate-pulse', L ? 'bg-slate-100' : 'bg-white/10')} />
+            </div>
+          ) : matchOfTheDay || alsoTonight.length || frenchInEurope.length || europeMultiplex ? (
             <div className="space-y-3">
+              <h2 id="desk-matches-primary-heading" className="sr-only">
+                Matchs
+              </h2>
               {matchOfTheDay ? <MatchTalkFootDuJour match={matchOfTheDay} /> : null}
               {clubMatch && clubMatch.id !== matchOfTheDay?.id ? (
                 <div>
@@ -271,138 +261,6 @@ export function HomeDesktopExperience({
                 </Link>
               </div>
             </div>
-          ) : matchesLoading && !hasLive && upcomingSorted.length === 0 ? (
-            <div
-              className="space-y-3"
-              role="status"
-              aria-live="polite"
-              aria-busy="true"
-            >
-              <div className={cn('h-4 w-32 rounded-full animate-pulse', L ? 'bg-slate-200' : 'bg-white/15')} />
-              <div className={cn('h-44 rounded-xl animate-pulse', L ? 'bg-slate-100' : 'bg-white/10')} />
-              <p className={cn('text-center text-xs font-semibold', hubSecondary)}>Chargement des matchs…</p>
-            </div>
-          ) : hasLive ? (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <h2
-                    id="desk-matches-primary-heading"
-                    className="min-w-0 font-display text-xl font-black tracking-tight text-tf-app-fg sm:text-2xl"
-                  >
-                    Matchs en direct
-                  </h2>
-                  <span className="shrink-0 rounded-md bg-tf-cta px-1.5 py-0.5 text-[9px] font-black uppercase text-white shadow-sm">
-                    LIVE
-                  </span>
-                </div>
-                <Link to="/match" className={cn(hubPillLink(appearance, 'sm'), 'shrink-0')}>
-                  Voir tout
-                </Link>
-              </div>
-              {showMixedHeader ? (
-                <div className="flex min-w-0 flex-col gap-4">
-                  <div className="min-w-0 w-full">
-                    {featuredLiveMatch ? (
-                    <DesktopHubLiveStrip
-                      match={featuredLiveMatch}
-                      carousel={
-                        restLiveMatches.length > 1
-                          ? {
-                              count: restLiveMatches.length,
-                              index: deskLiveIndex,
-                              onSelect: setDeskLiveIndex,
-                            }
-                          : undefined
-                      }
-                    />
-                    ) : null}
-                  </div>
-                  <aside
-                    className={cn(
-                      'w-full min-w-0 rounded-tf-xl border px-3 py-3 shadow-sm sm:px-4 sm:py-3.5',
-                      L
-                        ? 'border-tf-dark/12 bg-gradient-to-br from-sky-50/50 to-white/80'
-                        : 'border-white/[0.09] bg-gradient-to-br from-white/[0.07] to-transparent shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]',
-                    )}
-                    aria-labelledby="desk-upcoming-secondary-heading"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3
-                        id="desk-upcoming-secondary-heading"
-                        className={cn(
-                          'text-[9px] font-black uppercase tracking-[0.16em] opacity-90',
-                          hubSectionCaps,
-                        )}
-                      >
-                        À venir
-                      </h3>
-                      <Link to="/match" className={cn(hubPillLink(appearance, 'sm'), 'shrink-0')}>
-                        Calendrier
-                      </Link>
-                    </div>
-                    <ul
-                      className="mt-3 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5"
-                      role="list"
-                    >
-                      {headerUpcomingPrimary.slice(0, 2).map((m) => (
-                        <li key={m.id} className="min-w-0">
-                          <HubStripUpcoming match={m} visualSize="hubCard" className="w-full" />
-                        </li>
-                      ))}
-                    </ul>
-                  </aside>
-                </div>
-              ) : featuredLiveMatch ? (
-                <DesktopHubLiveStrip
-                  match={featuredLiveMatch}
-                  carousel={
-                    restLiveMatches.length > 1
-                      ? {
-                          count: restLiveMatches.length,
-                          index: deskLiveIndex,
-                          onSelect: setDeskLiveIndex,
-                        }
-                      : undefined
-                  }
-                />
-              ) : null}
-              {restLiveMatches.length > 2 ? (
-                <p className={cn('text-[10px] font-bold', hubSecondary)}>
-                  +{restLiveMatches.length - 2} autre{restLiveMatches.length - 2 > 1 ? 's' : ''} en direct —{' '}
-                  <Link to="/match" className={cn(hubPillLink(appearance, 'xs'), 'align-middle')}>
-                    tout voir
-                  </Link>
-                </p>
-              ) : null}
-            </div>
-          ) : showUpcomingInHeader ? (
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2
-                  id="desk-matches-primary-heading"
-                  className="min-w-0 font-display text-lg font-black text-tf-app-fg sm:text-xl"
-                >
-                  Prochains matchs
-                </h2>
-                <Link to="/match" className={cn(hubPillLink(appearance, 'sm'), 'shrink-0')}>
-                  Voir tout
-                </Link>
-              </div>
-              {headerUpcomingPrimary[0] ? (
-                <MatchSpotlightCard
-                  match={headerUpcomingPrimary[0]}
-                  className="min-h-0 w-full min-w-0 max-w-3xl"
-                />
-              ) : null}
-              {headerUpcomingPrimary.length > 1 ? (
-                <div className="mx-auto grid w-full min-w-0 max-w-3xl auto-rows-auto grid-cols-1 items-start gap-4 sm:grid-cols-2 sm:gap-4">
-                  {headerUpcomingPrimary.slice(1).map((m) => (
-                    <MatchSpotlightCard key={m.id} match={m} density="grid" className="h-auto min-h-0 self-start" />
-                  ))}
-                </div>
-              ) : null}
-            </div>
           ) : (
             <div className="p-2 text-center sm:p-3">
               <h2 id="desk-matches-primary-heading" className="sr-only">
@@ -426,46 +284,6 @@ export function HomeDesktopExperience({
             <HomeDebateCarousel debates={moreDebates} />
           </div>
         </section>
-
-        <HomeLandingHub
-          appearance={appearance}
-          variant="contextRail"
-          className={cn(card)}
-          onCreateGroup={onCreateTribune}
-        />
-
-        <section aria-labelledby="desk-tribunes-heading" className="min-w-0">
-          <h2
-            id="desk-tribunes-heading"
-            className="font-display text-lg font-black leading-[1.15] tracking-tight text-tf-app-fg sm:text-xl lg:text-[1.35rem]"
-          >
-            En direct maintenant
-          </h2>
-          <p
-            className={cn(
-              'mt-2 max-w-[52ch] text-pretty text-sm font-semibold leading-relaxed sm:text-[0.9375rem]',
-              hubSecondary,
-            )}
-          >
-            Choisis ta tribune et rejoins la conversation.
-          </p>
-          <div className="mt-5 grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-2 2xl:grid-cols-4 2xl:gap-5">
-            {tribunes.map((g) => (
-              <TribuneShowcaseCard key={g.id} group={g} variant="grid" className="min-h-0 min-w-0" />
-            ))}
-          </div>
-        </section>
-
-        {centerContinuation ? (
-          <div
-            className={cn(
-              'space-y-8 border-t pt-8 md:space-y-10 md:pt-10',
-              L ? 'border-tf-dark/10' : 'border-white/10',
-            )}
-          >
-            {centerContinuation}
-          </div>
-        ) : null}
 
         </div>
 

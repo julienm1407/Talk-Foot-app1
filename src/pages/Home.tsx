@@ -1,11 +1,9 @@
 import { useMatches } from '../contexts/MatchesContext'
 import { useArticles } from '../contexts/ArticlesContext'
 import { useDebates } from '../contexts/DebatesContext'
-import { AdSlot } from '../components/ui/AdSlot'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSupporterGroups } from '../hooks/useSupporterGroups'
 import { CreateGroupModal } from '../components/group/CreateGroupModal'
-import { TrendingDebatesSection } from '../components/home/TrendingDebatesSection'
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveEncartSimulation } from '../hooks/useLiveEncartSimulation'
 import { cn } from '../utils/cn'
@@ -16,20 +14,15 @@ import { pickTalkFootHomeBoard, rememberTalkFootFeaturedIds } from '../utils/tal
 import { pickHomeDebatesOfTheDay } from '../utils/dailyDebateRotation'
 import { useSupporterTintMode } from '../hooks/useSupporterTintMode'
 import { ALL_CLUBS_BY_ID } from '../data/allClubsCatalog'
-import { FavoritesEncart } from '../components/fan/FavoritesEncart'
 import { HomeDesktopExperience } from '../components/home/HomeDesktopExperience'
-import { HomeFeedContinuation } from '../components/home/HomeFeedContinuation'
 import { HomeMobileExperience } from '../components/mobile/HomeMobileExperience'
 import { useAppearance } from '../contexts/AppearanceContext'
 import { useIsMobileTouchViewport } from '../hooks/useIsMobileTouchViewport'
-import { hubTrendsShell } from '../utils/hubSurface'
 import { getSportMonksTokenSource } from '../utils/apiTokens'
-import { HomeEditorialIntro } from '../components/ads/HomeEditorialIntro'
 import { useOptionalSeasonMode } from '../contexts/SeasonModeContext'
 import { CdmTodayMatches } from '../components/cdm/CdmTodayMatches'
 import { CdmNationsRail } from '../components/cdm/CdmNationsRail'
 import { FavoriteNationsHomeSection } from '../components/cdm/FavoriteNationsHomeSection'
-import { SiteLegalFooter } from '../components/legal/SiteLegalFooter'
 import { TF_FOCUS_VISIBLE } from '../theme/designSystem'
 import {
   sortLiveMatchesFavoriteFirst,
@@ -38,7 +31,7 @@ import {
 
 export function HomePage() {
   const navigate = useNavigate()
-  const { carouselMatches, matches, loading } = useMatches()
+  const { carouselMatches, matches, loading, hydrated } = useMatches()
   const { groups, createGroup, isJoined } = useSupporterGroups()
   const { articles: publishedArticles, loading: articlesLoading } = useArticles()
   const { debates, trendingDebates, loading: debatesLoading } = useDebates()
@@ -181,8 +174,6 @@ export function HomePage() {
   /** Sous le live : 2 lignes compactes rail, sans scroll horizontal */
   const upcomingUnderLiveStrip = useMemo(() => upcomingSortedForHome.slice(0, 2), [upcomingSortedForHome])
 
-  const trendsShell = hubTrendsShell(appearance)
-
   /**
    * Bloc CDM 2026 complémentaire : matchs du jour + rail nations.
    *
@@ -196,53 +187,6 @@ export function HomePage() {
       <CdmNationsRail variant="tile" title="Sélections CDM" hint="Drapeau + fiche pays" />
     </div>
   ) : null
-
-  const cdmTopBlockDesktop = isCdm ? (
-    <div className="space-y-4">
-      <FavoriteNationsHomeSection />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <CdmTodayMatches />
-        <CdmNationsRail variant="tile" title="Sélections CDM" hint="Drapeau + fiche pays" />
-      </div>
-    </div>
-  ) : null
-
-  const wideHomeBelowFold = (
-    <>
-      {cdmTopBlockDesktop}
-      <HomeEditorialIntro />
-      <section className={cn('w-full', trendsShell)} aria-label="Débats tendances">
-        <TrendingDebatesSection debates={trendingDebates} loading={debatesLoading} variant="band" />
-      </section>
-      {isCdm ? null : <FavoritesEncart className="w-full" />}
-      <div className="w-full space-y-6 sm:space-y-8">
-        <div className="tf-home-block rounded-[20px] p-3 sm:p-4 lg:rounded-2xl">
-          <AdSlot
-            compact
-            tone="navy"
-            brand="Matchday sponsor"
-            body="Sous le hub — fil d’actualité et conversations."
-            imageSeed="home-under-hero-desktop"
-            contentReady={!loading}
-          />
-        </div>
-        <HomeFeedContinuation
-          idPrefix="d-"
-          fullWidth
-          displayMatches={displayMatches}
-          heroLiveMatch={heroLiveMatch}
-          heroLiveSim={heroLiveSim}
-          personalizedNews={personalizedNews}
-          articlesLoading={articlesLoading}
-          supporterFocusUi={supporterFocusUi}
-          clubFocusLabel={clubFocusLabel}
-          team={team}
-          contentReady={!loading}
-        />
-        <SiteLegalFooter className="rounded-t-2xl" />
-      </div>
-    </>
-  )
 
   const smKeyBanner =
     getSportMonksTokenSource() === 'none' ? (
@@ -298,9 +242,8 @@ export function HomePage() {
             debateOfTheDay={homeDebateOfTheDay}
             moreDebates={moreHomeDebates}
             debatesLoading={debatesLoading && !homeDebateOfTheDay}
-            matchesLoading={loading}
+            matchesLoading={!hydrated || loading}
             onCreateTribune={() => setCreateOpen(true)}
-            centerContinuation={wideHomeBelowFold}
           />
           </div>
         </div>
@@ -310,7 +253,7 @@ export function HomePage() {
         <HomeMobileExperience
           appearance={appearance}
           isCdm={isCdm}
-          loading={loading}
+          loading={!hydrated || loading}
           heroLiveMatch={heroLiveMatch}
           matchOfTheDay={matchOfTheDay}
           clubMatch={clubMatch}

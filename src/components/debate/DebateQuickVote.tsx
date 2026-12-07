@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { cn } from '../../utils/cn'
 import { castDebateVote, readDebateVote, votePercents } from '../../utils/debateVotes'
+import { markGuestFirstAction } from '../../utils/guestFirstAction'
 
 export function DebateQuickVote({
   debateId,
@@ -25,7 +26,10 @@ export function DebateQuickVote({
           <button
             key={`${debateId}-${i}`}
             type="button"
-            onClick={() => setRec(castDebateVote(debateId, i, opts.length))}
+            onClick={() => {
+              markGuestFirstAction()
+              setRec(castDebateVote(debateId, i, opts.length))
+            }}
             className={cn(
               'rounded-xl border px-1.5 py-1.5 text-center font-black transition',
               compact ? 'text-[10px] leading-tight' : 'text-[11px] sm:text-xs',

@@ -25,6 +25,33 @@ function matchAt(kickoffAt: string, status: Match['status'] = 'upcoming'): Match
 }
 
 describe('featuredMatchNightDebate', () => {
+  it('éditorial Villa–PSG : Doué / Kvara, pas un prono vainqueur générique', () => {
+    const d = featuredMatchNightDebate(
+      {
+        id: 'avl-psg',
+        competition: { id: 'ucl', name: 'Ligue des champions', shortName: 'C1' },
+        home: {
+          id: 'avl',
+          name: 'Aston Villa',
+          shortName: 'Villa',
+          colors: { primary: '#670E36', secondary: '#95BFE5' },
+        },
+        away: {
+          id: 'psg',
+          name: 'Paris Saint-Germain',
+          shortName: 'PSG',
+          colors: { primary: '#004170', secondary: '#e30613' },
+        },
+        kickoffAt: '2026-12-10T20:00:00.000Z',
+        status: 'upcoming',
+      },
+      new Date('2026-12-07T12:00:00+01:00'),
+    )
+    assert.match(d.title, /Sans Doué ni Kvara/)
+    assert.deepEqual(d.choices, ['Oui facile', 'Ça va être dur', 'Non'])
+    assert.equal(d.excerpt, '')
+  })
+
   it('ne traite pas le domicile comme outsider et suit l’horaire d’après-midi', () => {
     const d = featuredMatchNightDebate(
       matchAt('2026-12-05T12:30:00.000Z'),

@@ -1,6 +1,7 @@
 import type { Debate } from '../data/debates'
 import { DEBATE_QUESTION_BANK } from '../data/debateQuestionBank'
 import type { Match } from '../types/match'
+import { teamIsClub } from './clubIdentity'
 import { hubTeamLabel } from './teamCardLabel'
 import { parisWallClock, toParisDayKey } from './dailyTokenBonus'
 import { matchCalendarDayKeyParis } from './time'
@@ -98,11 +99,6 @@ function whenForMatch(match: Match, now: Date): { when: string; whenCap: string 
   return { when: day, whenCap: day.charAt(0).toUpperCase() + day.slice(1) }
 }
 
-function competitionHint(match: Match): string {
-  const n = match.competition.name || match.competition.shortName
-  return n
-}
-
 type MatchAngle = { title: string; choices: [string, string] | [string, string, string] }
 
 /** Débat calé sur l’affiche — opinion (compo, joueur, tactique, enjeu), jamais le vainqueur. */
@@ -112,7 +108,23 @@ export function featuredMatchNightDebate(match: Match, now: Date = new Date()): 
   const { whenCap } = whenForMatch(match, now)
   const live = match.status === 'live'
   const finished = match.status === 'finished'
-  const comp = competitionHint(match)
+  const villaPsg =
+    (teamIsClub(match.home, 'avl') && teamIsClub(match.away, 'psg')) ||
+    (teamIsClub(match.home, 'psg') && teamIsClub(match.away, 'avl'))
+  if (villaPsg && !finished) {
+    return {
+      id: `d-motd-${match.id}`,
+      title: 'Sans Doué ni Kvara, le PSG peut-il faire mal à Villa Park ?',
+      excerpt: '',
+      accent: match.home.colors.primary || '#e11d48',
+      messagesCount: 0,
+      participantsCount: 0,
+      previewMessages: [],
+      featured: true,
+      choices: ['Oui facile', 'Ça va être dur', 'Non'],
+      matchId: match.id,
+    }
+  }
   const angles: MatchAngle[] = live
     ? [
         {
@@ -153,10 +165,6 @@ export function featuredMatchNightDebate(match: Match, now: Date = new Date()): 
             choices: ['Les ailes', 'Le milieu', 'Les duels'],
           },
           {
-            title: `L’enjeu n°1 de ${home} – ${away} ?`,
-            choices: ['Le plan de jeu', 'Les individualités', 'L’intensité'],
-          },
-          {
             title: `${home} face à ${away} : on aligne qui à gauche ?`,
             choices: ['Le titulaire', 'Le jeune', 'Un milieu décalé'],
           },
@@ -165,7 +173,7 @@ export function featuredMatchNightDebate(match: Match, now: Date = new Date()): 
   return {
     id: `d-motd-${match.id}`,
     title: pick.title,
-    excerpt: `${comp} · ${home} – ${away}. ${whenCap}. Prono à part.`,
+    excerpt: `${home} reçoit ${away} ${whenForMatch(match, now).when}.`,
     accent: match.home.colors.primary || '#e11d48',
     messagesCount: 0,
     participantsCount: 0,

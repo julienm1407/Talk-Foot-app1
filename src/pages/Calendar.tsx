@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMatches } from '../contexts/MatchesContext'
 import { MatchSpotlightCard } from '../components/match/MatchSpotlightCard'
@@ -101,16 +101,19 @@ function CalendarMatchRow({
   const timeLabel = live
     ? formatLiveMatchClock(match.minute, match.liveClockPaused, match.liveInSecondHalf) || 'Live'
     : formatKickoff(match.kickoffAt)
-  const score =
-    live || finished
-      ? `${match.score?.home ?? 0}–${match.score?.away ?? 0}`
-      : null
+  const homeScore = live || finished ? String(match.score?.home ?? 0) : ''
+  const awayScore = live || finished ? String(match.score?.away ?? 0) : ''
+  const nameCls = cn('min-w-0 flex-1 truncate text-[13px] font-black leading-tight', L ? 'text-tf-dark' : 'text-white')
+  const scoreCls = cn(
+    'w-6 shrink-0 text-right text-[13px] font-black tabular-nums',
+    live ? 'text-rose-500' : L ? 'text-tf-dark' : 'text-white',
+  )
 
   return (
     <Link
       to={`/channel/${match.id}`}
       className={cn(
-        'flex min-h-[3rem] items-center gap-2 rounded-xl border px-2.5 py-1.5 outline-none transition',
+        'flex min-h-[3.25rem] items-center gap-2 rounded-xl border px-2.5 py-1.5 outline-none transition',
         fav && (L ? 'border-sky-400/50 bg-sky-50' : 'border-sky-400/40 bg-sky-500/10'),
         !fav &&
           (L
@@ -121,40 +124,31 @@ function CalendarMatchRow({
     >
       <span
         className={cn(
-          'w-11 shrink-0 text-center text-[11px] font-black tabular-nums',
+          'w-11 shrink-0 self-center text-center text-[11px] font-black tabular-nums',
           live ? 'text-rose-500' : L ? 'text-tf-dark' : 'text-white',
         )}
       >
         {timeLabel}
       </span>
-      <MatchTeamCrest team={match.home} competitionId={match.competition.id} size={22} />
-      <span className={cn('min-w-0 flex-1 truncate text-[12px] font-black', L ? 'text-tf-dark' : 'text-white')}>
-        {hubTeamLabel(match.home)}
-        <span className="mx-1 font-semibold opacity-40">–</span>
-        {hubTeamLabel(match.away)}
-      </span>
-      <MatchTeamCrest team={match.away} competitionId={match.competition.id} size={22} />
-      {score ? (
-        <span
-          className={cn(
-            'w-10 shrink-0 text-right text-[12px] font-black tabular-nums',
-            live ? 'text-rose-500' : L ? 'text-tf-dark' : 'text-white',
-          )}
-        >
-          {score}
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <MatchTeamCrest team={match.home} competitionId={match.competition.id} size={20} />
+          <span className={nameCls}>{hubTeamLabel(match.home)}</span>
+          {homeScore ? <span className={scoreCls}>{homeScore}</span> : null}
         </span>
-      ) : (
-        <span className="w-10 shrink-0" />
-      )}
-      <span className="flex w-12 shrink-0 items-center justify-end gap-1">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <MatchTeamCrest team={match.away} competitionId={match.competition.id} size={20} />
+          <span className={nameCls}>{hubTeamLabel(match.away)}</span>
+          {awayScore ? <span className={scoreCls}>{awayScore}</span> : null}
+        </span>
+      </span>
+      <span className="flex w-11 shrink-0 flex-col items-end justify-center gap-0.5 self-center">
         {hot ? (
           <span className="tf-live-badge-dot inline-block h-1.5 w-1.5 rounded-full bg-rose-500" aria-hidden />
         ) : null}
-        {peopleLabel ? (
-          <span className={cn('text-[10px] font-bold', L ? 'text-tf-dark/60' : 'text-sky-200/80')}>
-            💬{peopleLabel}
-          </span>
-        ) : null}
+        <span className={cn('text-[11px] font-bold leading-none', L ? 'text-tf-dark/55' : 'text-sky-200/80')}>
+          {peopleLabel ? `💬 ${peopleLabel}` : '💬'}
+        </span>
       </span>
     </Link>
   )
@@ -167,7 +161,7 @@ export function CalendarPage() {
   const { supporterTintActive, team } = useSupporterTintMode()
   const season = useOptionalSeasonMode()
   const isCdm = season?.isCdm2026 ?? false
-  const { matches, loading, error: matchesError } = useMatches()
+  const { matches, loading, hydrated, error: matchesError } = useMatches()
   const { favoriteLeagueId, favoriteClubIds } = useFanPreferences()
   const [starredIds, setStarredIds] = useLocalStorageState<string[]>(
     'talkfoot.starredCompetitions.v1',
@@ -175,6 +169,8 @@ export function CalendarPage() {
     Array.isArray,
   )
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  const dayStripRef = useRef<HTMLDivElement>(null)
+  const todayChipRef = useRef<HTMLButtonElement>(null)
 
   const calendarWindow = useMemo(() => getFootballCalendarWindow(new Date()), [matches])
   const todayKey = matchCalendarDayKeyParis(new Date())
@@ -350,7 +346,15 @@ export function CalendarPage() {
     setStarredIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
   }
 
-  if (loading) {
+  useEffect(() => {
+    const chip = todayChipRef.current
+    const strip = dayStripRef.current
+    if (!chip || !strip) return
+    const left = chip.offsetLeft - strip.clientWidth / 2 + chip.offsetWidth / 2
+    strip.scrollTo({ left: Math.max(0, left), behavior: 'auto' })
+  }, [dayKeys, loading, hydrated])
+
+  if (loading || !hydrated) {
     return (
       <div className="flex min-h-[200px] items-center justify-center">
         <p className={cn('text-sm font-semibold', L ? 'text-tf-grey' : 'text-tf-app-muted')}>
@@ -364,7 +368,7 @@ export function CalendarPage() {
     <div className="mx-auto w-full max-w-tf-wide space-y-3 pb-10">
       <header className={cn('space-y-2 border-b pb-3', L ? 'border-tf-nav-match/25' : 'border-white/15')}>
         <h1 className="font-display text-tf-2xl font-black tracking-tight text-tf-app-fg">
-          {supporterTintActive && team ? `Match ${team.shortName}` : 'Match'}
+          {supporterTintActive && team ? `Matchs ${team.shortName}` : 'Matchs'}
         </h1>
         <HomeSiteSearch className="w-full max-w-xl" inputId="calendar-search" />
         {matchesError ? (
@@ -382,7 +386,8 @@ export function CalendarPage() {
             🔴 En direct{liveFeatured.length ? ` · ${liveFeatured.length}` : ''}
           </button>
           <div
-            className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:thin]"
+            ref={dayStripRef}
+            className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"
             aria-label="Jours"
           >
@@ -399,16 +404,22 @@ export function CalendarPage() {
                       : shortFmt.format(labelAnchor)
               const selected = !liveTab && dayKey === key
               const empty = (matchCountByDay.get(key) ?? 0) === 0
+              const isToday = key === todayKey
               return (
                 <button
                   key={key}
+                  ref={isToday ? todayChipRef : undefined}
                   type="button"
                   role="tab"
                   aria-selected={selected}
                   aria-disabled={empty}
                   className={cn(
-                    filterChip(selected),
-                    key === todayKey && 'uppercase',
+                    'shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition',
+                    isToday && selected
+                      ? 'bg-rose-600 text-white shadow-sm uppercase'
+                      : isToday
+                        ? 'border border-rose-500/70 bg-rose-500/15 text-rose-700 uppercase dark:text-rose-200'
+                        : filterChip(selected),
                     empty && 'opacity-40',
                   )}
                   onClick={() => selectDay(key)}
