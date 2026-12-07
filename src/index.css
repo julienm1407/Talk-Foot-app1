@@ -1533,6 +1533,49 @@ body::before {
   }
 }
 
+@keyframes tf-tribune-wave {
+  0% {
+    transform: translateY(18px);
+    opacity: 0.15;
+  }
+  45% {
+    transform: translateY(-4px);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(-22px);
+    opacity: 0;
+  }
+}
+
+@keyframes tf-tribune-chant {
+  0% {
+    transform: translateY(6px) scale(0.85);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-36px) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes tf-tribune-smoke {
+  0% {
+    opacity: 0.15;
+    transform: scale(0.7) translateY(12px);
+  }
+  28% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35) translateY(-18px);
+  }
+}
+
 @keyframes tf-phone-flash {
   0%,
   100% {

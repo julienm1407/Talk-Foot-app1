@@ -53,12 +53,31 @@ export function writeMatchTribuneZone(matchId: string, zone: MatchTribuneZone): 
 }
 
 /** Tribune live du match : mémorisée (parcage / ultras / neutres) pour y revenir. */
-export function useMatchTribune(matchId: string | undefined) {
-  const [tribune, setTribuneState] = useState<MatchTribuneZone>(() => readMatchTribuneZone(matchId))
+function resolveTribune(matchId: string | undefined, preferred?: MatchTribuneZone | null): MatchTribuneZone {
+  const stored = matchId ? readMatchTribuneZoneStore()[matchId] : undefined
+  if (
+    preferred &&
+    (preferred === 'home-ultras' || preferred === 'away-ultras') &&
+    stored &&
+    (stored === 'home-ultras' || stored === 'away-ultras') &&
+    stored !== preferred
+  ) {
+    return preferred
+  }
+  if (stored) return stored
+  return preferred ?? 'neutres'
+}
+
+export function useMatchTribune(matchId: string | undefined, preferred?: MatchTribuneZone | null) {
+  const [tribune, setTribuneState] = useState<MatchTribuneZone>(() => resolveTribune(matchId, preferred))
 
   useEffect(() => {
-    setTribuneState(readMatchTribuneZone(matchId))
-  }, [matchId])
+    const next = resolveTribune(matchId, preferred)
+    setTribuneState(next)
+    if (matchId && next !== 'neutres' && readMatchTribuneZoneStore()[matchId] !== next) {
+      writeMatchTribuneZone(matchId, next)
+    }
+  }, [matchId, preferred])
 
   const setTribune = useCallback(
     (id: MatchTribuneZone) => {

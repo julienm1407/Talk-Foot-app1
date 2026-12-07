@@ -3,13 +3,16 @@ import { ambiancePercents, autoTribuneCamp, tifoRichnessTier } from './liveTribu
 
 describe('autoTribuneCamp', () => {
   it('prend le club favori unique', () => {
-    expect(autoTribuneCamp('psg', 'avl', ['psg'])).toBe('home')
-    expect(autoTribuneCamp('psg', 'avl', ['avl'])).toBe('away')
+    expect(autoTribuneCamp({ id: 'avl' }, { id: 'psg' }, ['psg'])).toBe('away')
+    expect(autoTribuneCamp({ id: 'avl' }, { id: 'psg' }, ['avl'])).toBe('home')
+    expect(autoTribuneCamp({ id: '15', sportMonksTeamId: 15 }, { id: '591', sportMonksTeamId: 591 }, ['psg'])).toBe(
+      'away',
+    )
   })
 
   it('ne choisit pas si aucun favori ou les deux', () => {
-    expect(autoTribuneCamp('psg', 'avl', [])).toBeNull()
-    expect(autoTribuneCamp('psg', 'avl', ['psg', 'avl'])).toBeNull()
+    expect(autoTribuneCamp({ id: 'avl' }, { id: 'psg' }, [])).toBeNull()
+    expect(autoTribuneCamp({ id: 'avl' }, { id: 'psg' }, ['psg', 'avl'])).toBeNull()
   })
 })
 

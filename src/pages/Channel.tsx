@@ -153,6 +153,7 @@ import {
   isTalkFootMultiplexId,
   resolveTalkFootMultiplex,
 } from '../utils/talkFootMatchOfTheDay'
+import { autoTribuneCamp, tribuneCampToZone } from '../utils/liveTribuneCamp'
 import { EuropeMultiplexScoreboard } from '../components/channel/EuropeMultiplexScoreboard'
 import { ShareStoryActions } from '../components/share/ShareStoryActions'
 import { MatchRecapCard } from '../components/match/MatchRecapCard'
@@ -1577,7 +1578,9 @@ export function ChannelPage() {
     [match?.kickoffAt],
   )
   const isFeaturedMatch = Boolean(
-    (match?.id && isTalkFootFeaturedMatch(match.id, matches, favoriteClubIds)) || isMuxSalon,
+    (match?.id &&
+      isTalkFootFeaturedMatch(match.id, matches, favoriteClubIds, new Date(), match)) ||
+      isMuxSalon,
   )
   const europeMultiplex = useMemo(() => {
     if (!match?.id || !isTalkFootMultiplexId(match.id)) return null
@@ -1612,8 +1615,13 @@ export function ChannelPage() {
   const [guestPseudoOpen, setGuestPseudoOpen] = useState(false)
   const [exactScoreFocusNonce, setExactScoreFocusNonce] = useState(0)
   const [promptUsedTick, setPromptUsedTick] = useState(0)
+  const autoTribune = useMemo(
+    () => (match ? autoTribuneCamp(match.home, match.away, favoriteClubIds) : null),
+    [match, favoriteClubIds],
+  )
   const { tribune: selectedTribune, setTribune: setSelectedTribune } = useMatchTribune(
     match?.id ?? matchId,
+    autoTribune ? tribuneCampToZone(autoTribune) : null,
   )
   const [tifoCheerSide, setTifoCheerSide] = useState<'home' | 'away'>('home')
   const [flareColor, setFlareColor] = useState<FlareColor>('red')
@@ -3191,12 +3199,12 @@ export function ChannelPage() {
         : fullscreenAccentColor
   const tribuneOptions = useMemo(
     () => [
-      { id: 'home-ultras' as const, label: `Ultras ${homeName}`, vibe: 'Chants et ambiance chaude' },
-      { id: 'away-ultras' as const, label: `Parcage ${awayName}`, vibe: 'Bloc visiteurs' },
+      { id: 'home-ultras' as const, label: `Tribune ${tifoFxHomeLabel}`, vibe: 'Chants et ambiance chaude' },
+      { id: 'away-ultras' as const, label: `Tribune ${tifoFxAwayLabel}`, vibe: 'Bloc visiteurs' },
       { id: 'analystes' as const, label: 'Analystes', vibe: 'Debat tactique en direct' },
-      { id: 'neutres' as const, label: 'Neutres', vibe: 'Discussion chill' },
+      { id: 'neutres' as const, label: 'Neutre', vibe: 'Discussion chill' },
     ],
-    [homeName, awayName],
+    [tifoFxHomeLabel, tifoFxAwayLabel],
   )
   const channelTifoGroupId = useMemo(
     () => (match ? tifoGroupIdForMatchChannel(match, selectedTribune) : null),
@@ -5098,6 +5106,7 @@ export function ChannelPage() {
                   match={match}
                   displayName={authUser?.displayName ?? 'Fan'}
                   onCampChange={setSelectedTribune}
+                  fxEnabled={!chatLocked}
                 />
               </Card>
             </div>
@@ -5395,6 +5404,7 @@ export function ChannelPage() {
                     displayName={authUser?.displayName ?? 'Fan'}
                     onCampChange={setSelectedTribune}
                     compact
+                    fxEnabled={!chatLocked}
                   />
                 ) : null}
               </div>

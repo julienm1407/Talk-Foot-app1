@@ -60,7 +60,7 @@ export const teamColors: Record<string, [string, string]> = {
   mun: ['#dc2626', '#fbbf24'],
   tot: ['#111827', '#ffffff'],
   new: ['#1e3a8a', '#ffffff'],
-  avl: ['#7c3aed', '#ffffff'],
+  avl: ['#670E36', '#95BFE5'],
   whu: ['#7c3aed', '#1b1f3a'],
   bha: ['#0ea5e9', '#ffffff'],
   brentford: ['#fbbf24', '#dc2626'],

@@ -1,5 +1,6 @@
 import type { Match } from '../types/match'
 import { teams } from '../data/teams'
+import { teamIsClub } from './clubIdentity'
 import {
   EUROPE_MULTIPLEX_TITLES,
   HEADLINE_PAIRS,
@@ -33,7 +34,7 @@ function pairKey(a: string, b: string): string {
 }
 
 function hasClub(match: Match, clubId: string): boolean {
-  return match.home.id === clubId || match.away.id === clubId
+  return teamIsClub(match.home, clubId) || teamIsClub(match.away, clubId)
 }
 
 function isLigue1Club(id: string): boolean {
@@ -79,7 +80,8 @@ function proximityFactor(offset: number): number {
 
 function matchHasClubPair(match: Match, a: string, b: string): boolean {
   return (
-    (match.home.id === a && match.away.id === b) || (match.home.id === b && match.away.id === a)
+    (teamIsClub(match.home, a) && teamIsClub(match.away, b)) ||
+    (teamIsClub(match.home, b) && teamIsClub(match.away, a))
   )
 }
 
@@ -405,11 +407,16 @@ export function rememberTalkFootFeaturedIds(ids: Array<string | null | undefined
   const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))]
   try {
     if (unique.length) {
-      sessionStorage.setItem(FEATURED_MATCH_IDS_KEY, JSON.stringify(unique))
+      const payload = JSON.stringify(unique)
+      sessionStorage.setItem(FEATURED_MATCH_IDS_KEY, payload)
       sessionStorage.setItem(FEATURED_MATCH_STORAGE_KEY, unique[0]!)
+      localStorage.setItem(FEATURED_MATCH_IDS_KEY, payload)
+      localStorage.setItem(FEATURED_MATCH_STORAGE_KEY, unique[0]!)
     } else {
       sessionStorage.removeItem(FEATURED_MATCH_IDS_KEY)
       sessionStorage.removeItem(FEATURED_MATCH_STORAGE_KEY)
+      localStorage.removeItem(FEATURED_MATCH_IDS_KEY)
+      localStorage.removeItem(FEATURED_MATCH_STORAGE_KEY)
     }
   } catch {
     /* private mode */
@@ -433,18 +440,40 @@ export function readRememberedFeaturedTalkFootMatchId(): string | null {
   }
 }
 
+function parseFeaturedIds(raw: string | null): string[] {
+  if (!raw) return []
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    if (Array.isArray(parsed)) return parsed.filter((x): x is string => typeof x === 'string')
+  } catch {
+    /* ignore */
+  }
+  return []
+}
+
 function rememberedFeaturedIds(): string[] {
   try {
-    const raw = sessionStorage.getItem(FEATURED_MATCH_IDS_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw) as unknown
-      if (Array.isArray(parsed)) return parsed.filter((x): x is string => typeof x === 'string')
-    }
-    const one = sessionStorage.getItem(FEATURED_MATCH_STORAGE_KEY)
+    const fromSession = parseFeaturedIds(sessionStorage.getItem(FEATURED_MATCH_IDS_KEY))
+    if (fromSession.length) return fromSession
+    const fromLocal = parseFeaturedIds(localStorage.getItem(FEATURED_MATCH_IDS_KEY))
+    if (fromLocal.length) return fromLocal
+    const one =
+      sessionStorage.getItem(FEATURED_MATCH_STORAGE_KEY) ?? localStorage.getItem(FEATURED_MATCH_STORAGE_KEY)
     return one ? [one] : []
   } catch {
     return []
   }
+}
+
+function isEditorialForcedMatch(match: Match, now: Date): boolean {
+  const ed = readTalkFootEditorial()
+  const days = [matchCalendarDayKeyParis(now), matchCalendarDayKeyParis(match.kickoffAt)]
+  for (const d of [...new Set(days)]) {
+    if (ed.forceByDay[d] === match.id) return true
+    const pair = ed.forcePairByDay[d]
+    if (pair && matchHasClubPair(match, pair[0], pair[1])) return true
+  }
+  return false
 }
 
 /** Live, ou coup d’envoi aujourd’hui (calendrier Paris). */
@@ -458,7 +487,17 @@ export function isTalkFootFeaturedMatch(
   matches: Match[],
   favoriteClubIds: string[] = [],
   now: Date = new Date(),
+  self?: Match | null,
 ): boolean {
+  if (rememberedFeaturedIds().includes(matchId)) return true
+  const m = self ?? matches.find((x) => x.id === matchId) ?? null
+  if (m && isEditorialForcedMatch(m, now)) {
+    if (!rememberedFeaturedIds().includes(matchId)) {
+      rememberTalkFootFeaturedIds([matchId, ...rememberedFeaturedIds()])
+    }
+    return true
+  }
+  if (!matches.length) return false
   const board = pickTalkFootHomeBoard(matches, now, readTalkFootEditorial(), favoriteClubIds)
   if (board.featured?.id === matchId) return true
   if (board.clubMatch?.id === matchId) return true
@@ -466,5 +505,5 @@ export function isTalkFootFeaturedMatch(
   if (board.frenchInEurope.some((m) => m.id === matchId)) return true
   if (board.weekMatch?.id === matchId) return true
   if (board.multiplex?.id === matchId) return true
-  return rememberedFeaturedIds().includes(matchId)
+  return false
 }

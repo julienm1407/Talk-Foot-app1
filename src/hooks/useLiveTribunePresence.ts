@@ -15,7 +15,7 @@ export type TribuneFxBurst = {
 type CampCounts = { home: number; away: number; neutral: number }
 
 const FX_EVENT = 'tribune_fx'
-const AMBIANCE_WINDOW_MS = 90_000
+const AMBIANCE_WINDOW_MS = 120_000
 
 function channelName(matchId: string) {
   return `live_tribune:${matchId}`

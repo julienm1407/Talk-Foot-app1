@@ -498,3 +498,30 @@ describe('pickTalkFootHomeBoard', () => {
     expect(board.frenchInEurope.map((m) => m.id)).toEqual(['lens-bodo'])
   })
 })
+
+describe('isTalkFootFeaturedMatch', () => {
+  it('ouvre Villa–PSG dès le 1er rendu même avec ids SportMonks', () => {
+    const now = new Date('2026-12-07T10:30:00+01:00')
+    const m: Match = {
+      id: 'sm-avl-psg',
+      kickoffAt: '2026-12-08T21:00:00+01:00',
+      status: 'upcoming',
+      competition: { id: 'ucl', name: 'Ligue des champions', shortName: 'C1' },
+      home: {
+        id: '15',
+        name: 'Aston Villa',
+        shortName: 'Villa',
+        sportMonksTeamId: 15,
+        colors: { primary: '#670E36', secondary: '#95BFE5' },
+      },
+      away: {
+        id: '591',
+        name: 'Paris Saint-Germain',
+        shortName: 'PSG',
+        sportMonksTeamId: 591,
+        colors: { primary: '#1b1f3a', secondary: '#e11d48' },
+      },
+    }
+    expect(isTalkFootFeaturedMatch(m.id, [], ['psg'], now, m)).toBe(true)
+  })
+})

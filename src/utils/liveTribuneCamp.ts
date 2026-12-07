@@ -1,4 +1,13 @@
+import type { MatchTribuneZone } from '../types/chat'
+import { teamIsClub } from './clubIdentity'
+
 export type TribuneCamp = 'home' | 'away' | 'neutral'
+
+export function tribuneCampToZone(camp: TribuneCamp): MatchTribuneZone {
+  if (camp === 'home') return 'home-ultras'
+  if (camp === 'away') return 'away-ultras'
+  return 'neutres'
+}
 
 export type TribuneFxKind = 'clap' | 'smoke' | 'chant' | 'flash' | 'but'
 
@@ -9,15 +18,16 @@ export const TRIBUNE_BUT_WINDOW_MS = 60_000
 export const TIFO_TIER_STEPS = [5, 20, 50, 100, 500] as const
 
 export function autoTribuneCamp(
-  homeId: string,
-  awayId: string,
+  home: { id: string; sportMonksTeamId?: number },
+  away: { id: string; sportMonksTeamId?: number },
   favoriteClubIds: string[],
 ): TribuneCamp | null {
-  const fav = new Set(favoriteClubIds.filter(Boolean))
-  const home = fav.has(homeId)
-  const away = fav.has(awayId)
-  if (home && !away) return 'home'
-  if (away && !home) return 'away'
+  const fav = favoriteClubIds.filter(Boolean)
+  if (!fav.length) return null
+  const homeHit = fav.some((id) => teamIsClub(home, id))
+  const awayHit = fav.some((id) => teamIsClub(away, id))
+  if (homeHit && !awayHit) return 'home'
+  if (awayHit && !homeHit) return 'away'
   return null
 }
 
@@ -29,6 +39,11 @@ export function tifoRichnessTier(count: number): 0 | 1 | 2 | 3 | 4 | 5 {
   if (n >= 20) return 2
   if (n >= 5) return 1
   return 0
+}
+
+export function tifoTierThreshold(count: number): number {
+  const t = tifoRichnessTier(count)
+  return t === 0 ? 0 : TIFO_TIER_STEPS[t - 1]
 }
 
 type CampStore = Record<string, TribuneCamp>
