@@ -13,7 +13,7 @@ import { useFanPreferences } from '../contexts/FanPreferencesContext'
 import { sortGroupsByFanAffinity, filterDiscoverableGroups } from '../utils/groupAccess'
 import { filterNewsForFan } from '../utils/filterNews'
 import { pickTalkFootHomeBoard, rememberTalkFootFeaturedIds } from '../utils/talkFootMatchOfTheDay'
-import { pickHomeDebateOfTheDay } from '../utils/dailyDebateRotation'
+import { pickHomeDebatesOfTheDay } from '../utils/dailyDebateRotation'
 import { useSupporterTintMode } from '../hooks/useSupporterTintMode'
 import { ALL_CLUBS_BY_ID } from '../data/allClubsCatalog'
 import { FavoritesEncart } from '../components/fan/FavoritesEncart'
@@ -134,20 +134,25 @@ export function HomePage() {
     [displayMatchesFull, favoriteClubIds],
   )
   const matchOfTheDay = talkFootBoard.featured
-  const homeDebateOfTheDay = useMemo(
-    () => pickHomeDebateOfTheDay(debates, matchOfTheDay),
-    [debates, matchOfTheDay],
+  const clubMatch = talkFootBoard.clubMatch
+  const weekChocs = talkFootBoard.weekChocs
+  const homeDebates = useMemo(
+    () => pickHomeDebatesOfTheDay(debates, talkFootBoard),
+    [debates, talkFootBoard],
   )
-  const alsoTonight = talkFootBoard.alsoTonight
+  const homeDebateOfTheDay = homeDebates[0] ?? null
+  const alsoTonight = weekChocs.length ? weekChocs : talkFootBoard.alsoTonight
   const europeMultiplex = talkFootBoard.multiplex
 
   useEffect(() => {
     rememberTalkFootFeaturedIds([
       talkFootBoard.featured?.id,
+      talkFootBoard.clubMatch?.id,
+      ...talkFootBoard.weekChocs.map((m) => m.id),
       talkFootBoard.weekMatch?.id,
       talkFootBoard.multiplex?.id,
     ])
-  }, [talkFootBoard.featured?.id, talkFootBoard.weekMatch?.id, talkFootBoard.multiplex?.id])
+  }, [talkFootBoard])
 
   const heroLiveMatch = useMemo(() => {
     if (matchOfTheDay?.status === 'live') return matchOfTheDay
@@ -277,6 +282,7 @@ export function HomePage() {
             <HomeDesktopExperience
             liveMatches={hubLiveMatches}
             matchOfTheDay={matchOfTheDay}
+            clubMatch={clubMatch}
             alsoTonight={alsoTonight}
             europeMultiplex={europeMultiplex}
             upcomingMatches={displayMatchesFull}
@@ -302,6 +308,7 @@ export function HomePage() {
           loading={loading}
           heroLiveMatch={heroLiveMatch}
           matchOfTheDay={matchOfTheDay}
+          clubMatch={clubMatch}
           alsoTonight={alsoTonight}
           europeMultiplex={europeMultiplex}
           heroLiveSim={heroLiveSim}

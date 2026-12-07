@@ -19,7 +19,10 @@ export function TalkFootMatchAdminCard() {
   }, [tick])
   const today = matchCalendarDayKeyParis(new Date())
   const board = useMemo(() => pickTalkFootHomeBoard(matches, new Date(), editorial), [matches, editorial])
-  const todayMatches = matches.filter((m) => matchCalendarDayKeyParis(m.kickoffAt) === today)
+  const todayMatches = matches
+    .filter((m) => m.status !== 'finished')
+    .sort((a, b) => Date.parse(a.kickoffAt) - Date.parse(b.kickoffAt))
+    .slice(0, 40)
   const [pairDraft, setPairDraft] = useState('')
 
   const refresh = () => setTick((n) => n + 1)
@@ -35,7 +38,7 @@ export function TalkFootMatchAdminCard() {
         Aujourd’hui : {board.featured ? `${board.featured.home.shortName} – ${board.featured.away.shortName}` : 'aucun'}
       </p>
       <label className="mt-3 block text-[11px] font-black uppercase tracking-wide text-tf-app-muted">
-        Forcer le match du {today}
+        Forcer le gros bloc (matchs à venir)
       </label>
       <select
         className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold dark:border-slate-700 dark:bg-slate-900"

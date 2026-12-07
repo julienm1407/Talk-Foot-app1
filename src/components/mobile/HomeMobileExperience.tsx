@@ -46,6 +46,7 @@ export type HomeMobileExperienceProps = {
   loading: boolean
   heroLiveMatch: Match | null
   matchOfTheDay?: Match | null
+  clubMatch?: Match | null
   alsoTonight?: Match[]
   europeMultiplex?: TalkFootMultiplex | null
   heroLiveSim: LiveEncartSimulation | null
@@ -81,6 +82,7 @@ export function HomeMobileExperience({
   loading,
   heroLiveMatch,
   matchOfTheDay = null,
+  clubMatch = null,
   alsoTonight = [],
   europeMultiplex = null,
   heroLiveSim,
@@ -166,6 +168,14 @@ export function HomeMobileExperience({
   ) : matchOfTheDay || alsoTonight.length || europeMultiplex || liveNow.length ? (
     <div className="space-y-2">
       {matchOfTheDay ? <MatchTalkFootDuJour match={matchOfTheDay} /> : null}
+      {clubMatch && clubMatch.id !== matchOfTheDay?.id ? (
+        <div className={cn('min-w-0 border-t pt-2', L ? 'border-tf-dark/10' : 'border-white/10')}>
+          <h3 className="mb-1.5 px-0.5 text-[11px] font-black uppercase tracking-wider text-tf-app-fg">
+            Ton club
+          </h3>
+          <HubStripUpcoming match={clubMatch} visualSize="minimal" className="min-w-0" />
+        </div>
+      ) : null}
       {liveNow.length ? (
         <div className={cn('min-w-0 border-t pt-2', L ? 'border-tf-dark/10' : 'border-white/10')}>
           <h3 className="mb-1.5 px-0.5 text-[11px] font-black uppercase tracking-wider text-tf-app-fg">

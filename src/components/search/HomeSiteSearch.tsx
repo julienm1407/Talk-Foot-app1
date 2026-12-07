@@ -148,7 +148,7 @@ export const HomeSiteSearch = forwardRef<HomeSiteSearchHandle, HomeSiteSearchPro
           aria-controls={showPanel ? listId : undefined}
           aria-autocomplete="list"
           autoComplete="off"
-          placeholder="Rechercher match, club, ligue, compétition, débat, actu…"
+          placeholder="Chercher un club ou un match"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value)

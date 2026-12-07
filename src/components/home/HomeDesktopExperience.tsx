@@ -60,6 +60,7 @@ function DesktopHubLiveStrip({
 export function HomeDesktopExperience({
   liveMatches,
   matchOfTheDay = null,
+  clubMatch = null,
   alsoTonight = [],
   europeMultiplex = null,
   upcomingMatches,
@@ -77,6 +78,7 @@ export function HomeDesktopExperience({
 }: {
   liveMatches: Match[]
   matchOfTheDay?: Match | null
+  clubMatch?: Match | null
   alsoTonight?: Match[]
   europeMultiplex?: TalkFootMultiplex | null
   upcomingMatches: Match[]
@@ -236,6 +238,14 @@ export function HomeDesktopExperience({
           {matchOfTheDay || alsoTonight.length || europeMultiplex ? (
             <div className="space-y-3">
               {matchOfTheDay ? <MatchTalkFootDuJour match={matchOfTheDay} /> : null}
+              {clubMatch && clubMatch.id !== matchOfTheDay?.id ? (
+                <div>
+                  <h3 className="mb-1.5 text-[11px] font-black uppercase tracking-wider text-tf-app-fg">
+                    Ton club
+                  </h3>
+                  <HubStripUpcoming match={clubMatch} visualSize="minimal" className="min-w-0" />
+                </div>
+              ) : null}
               {restLiveMatches.slice(0, 3).map((m) => (
                 <DesktopHubLiveStrip key={m.id} match={m} />
               ))}

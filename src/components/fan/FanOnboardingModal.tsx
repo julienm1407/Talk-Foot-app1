@@ -18,7 +18,7 @@ import { getModalPortalRoot } from '../../utils/modalPortalRoot'
 
 const MAX_CLUBS = 3
 
-const LEAGUE_ORDER = ['ligue-1', 'epl', 'laliga', 'serie-a', 'bund'] as const
+const LEAGUE_ORDER = ['ligue-1', 'epl', 'laliga', 'serie-a', 'bund', 'ucl', 'cdf'] as const
 
 function toggleClubId(current: string[], id: string): string[] {
   if (current.includes(id)) return current.filter((x) => x !== id)
@@ -111,12 +111,12 @@ export function FanOnboardingModal() {
                 id="fan-onboard-title"
                 className="mt-1 font-display text-2xl font-black tracking-tight text-tf-dark"
               >
-                {step === 1 ? 'Ta ligue favorite' : 'Tes clubs favoris'}
+                {step === 1 ? 'Ton club ?' : 'Tes compétitions ?'}
               </h2>
               <p className="mt-1 text-sm font-semibold leading-snug text-slate-600">
                 {step === 1
-                  ? 'Choisis ta ligue principale pour personnaliser l’expérience.'
-                  : `Choisis jusqu’à ${MAX_CLUBS} clubs (optionnel).`}
+                  ? `Choisis jusqu’à ${MAX_CLUBS} clubs — accueil, notifications, ordre des matchs.`
+                  : 'Choisis ta compétition principale (Ligue 1, Ligue des champions, Coupe de France…).'}
               </p>
             </div>
           </div>
@@ -137,7 +137,7 @@ export function FanOnboardingModal() {
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
-          {step === 1 ? (
+          {step === 2 ? (
             <div className="grid gap-2.5 sm:grid-cols-2">
               {leagueList.map((L) => {
                 const selected = leagueId === L.id
@@ -290,7 +290,7 @@ export function FanOnboardingModal() {
 
         <div className="flex shrink-0 flex-col gap-3 border-t border-tf-grey-pastel/50 bg-tf-grey-pastel/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <span className="text-xs font-semibold text-slate-600">
-            Étape {step}/2 — ligue obligatoire, clubs libres
+            Étape {step}/2 — club puis compétitions
           </span>
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" className="min-h-11 rounded-2xl" onClick={closeOnboarding}>
@@ -305,7 +305,6 @@ export function FanOnboardingModal() {
               <Button
                 variant="primary"
                 className="min-h-11 rounded-2xl"
-                disabled={!leagueId}
                 onClick={() => setStep(2)}
               >
                 Suivant

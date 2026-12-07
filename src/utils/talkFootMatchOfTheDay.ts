@@ -68,39 +68,75 @@ function involvesFavorite(match: Match, favoriteClubIds: string[]): boolean {
   return favoriteClubIds.some((id) => hasClub(match, id))
 }
 
-function competitionPosterBonus(competitionId: string): number {
-  if (competitionId === 'ucl') return 360
-  if (competitionId === 'uel') return 220
-  if (competitionId === 'uecl') return 40
-  if (TOP_LEAGUE_IDS.has(competitionId)) return 120
+function competitionInterest(competitionId: string): number {
+  if (competitionId === 'ucl') return 30
+  if (competitionId === 'ligue-1') return 20
+  if (competitionId === 'epl' || competitionId === 'laliga') return 18
+  if (competitionId === 'serie-a' || competitionId === 'bund') return 15
+  if (competitionId === 'cdf') return 15
+  if (competitionId === 'uel') return 10
+  if (competitionId === 'uecl') return 4
+  if (TOP_LEAGUE_IDS.has(competitionId)) return 12
   return 0
 }
 
-/** Affiche : clubs de cœur >> gros choc >> PSG tout seul n’écrase plus la semaine. */
+function parisDayOffset(match: Match, now: Date): number {
+  const today = matchCalendarDayKeyParis(now)
+  const day = matchCalendarDayKeyParis(match.kickoffAt)
+  const a = Date.parse(`${today}T12:00:00+01:00`)
+  const b = Date.parse(`${day}T12:00:00+01:00`)
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 99
+  return Math.round((b - a) / 86_400_000)
+}
+
+function proximityFactor(offset: number): number {
+  if (offset <= 0) return 1.5
+  if (offset === 1) return 1
+  if (offset === 2) return 0.6
+  return 0
+}
+
+function matchHasClubPair(match: Match, a: string, b: string): boolean {
+  return (
+    (match.home.id === a && match.away.id === b) || (match.home.id === b && match.away.id === a)
+  )
+}
+
+function bothTopSix(match: Match, editorial: TalkFootEditorialResolved): boolean {
+  const top = new Set(editorial.top5Ids)
+  return top.has(match.home.id) && top.has(match.away.id)
+}
+
+/** Score d’intérêt (48 h) — compétition, derby, PSG, favori, proximité. */
 export function posterScore(
   match: Match,
   editorial: TalkFootEditorialResolved,
   favoriteClubIds: string[] = [],
+  now: Date = new Date(),
 ): number {
-  let s = 0
-  if (match.status === 'live') s += 8_000
-  if (involvesFavorite(match, favoriteClubIds)) s += 5_000
-  if (isHeadlinePair(match, editorial)) s += 800
-  if (isHeadlineClub(match.home.id)) s += 220
-  if (isHeadlineClub(match.away.id)) s += 220
-  s += competitionPosterBonus(match.competition.id)
-  if (isLigue1Choc(match, editorial)) s += 160
-  return s
+  if (match.status === 'live') return 8_000
+  let s = competitionInterest(match.competition.id)
+  if (isHeadlinePair(match, editorial) || isLigue1Choc(match, editorial)) s += 30
+  if (bothTopSix(match, editorial)) s += 15
+  if (isLigue1InUclUel(match) || (match.competition.id === 'uecl' && (isLigue1Club(match.home.id) || isLigue1Club(match.away.id)))) {
+    s += 15
+  }
+  if (hasClub(match, 'psg')) s += 25
+  if (involvesFavorite(match, favoriteClubIds)) s += 40
+  const factor = proximityFactor(parisDayOffset(match, now))
+  if (factor <= 0) return s
+  return s * factor
 }
 
 function bestByPoster(
   pool: Match[],
   editorial: TalkFootEditorialResolved,
   favoriteClubIds: string[],
+  now: Date,
 ): Match | null {
   if (!pool.length) return null
   return [...pool].sort((a, b) => {
-    const ds = posterScore(b, editorial, favoriteClubIds) - posterScore(a, editorial, favoriteClubIds)
+    const ds = posterScore(b, editorial, favoriteClubIds, now) - posterScore(a, editorial, favoriteClubIds, now)
     if (ds !== 0) return ds
     return rankLiveFirst(a, b)
   })[0] ?? null
@@ -126,8 +162,12 @@ export type TalkFootMultiplex = {
 
 export type TalkFootHomeBoard = {
   featured: Match | null
+  /** Prochain match PSG / club de cœur (même dans plusieurs jours). */
+  clubMatch: Match | null
   /** Meilleure affiche / club de cœur dans les 7 prochains jours — salon ouvert hors jour J. */
   weekMatch: Match | null
+  /** 3–5 chocs des 7 prochains jours (hors gros bloc). */
+  weekChocs: Match[]
   alsoTonight: Match[]
   multiplex: TalkFootMultiplex | null
 }
@@ -248,36 +288,50 @@ export function pickTalkFootHomeBoard(
 
   const forcedId = ed.forceByDay[today]
   const forced = forcedId ? matches.find((m) => m.id === forcedId) ?? null : null
+  const forcePair = ed.forcePairByDay[today]
+  const forcedPair = forcePair
+    ? matches.find((m) => m.status !== 'finished' && matchHasClubPair(m, forcePair[0], forcePair[1])) ??
+      null
+    : null
 
   const weekPool = matches.filter((m) => {
     if (m.status === 'finished') return false
     const k = matchCalendarDayKeyParis(m.kickoffAt)
     return k >= today && k <= weekEnd
   })
-  const favWeek = weekPool.filter((m) => involvesFavorite(m, favoriteClubIds))
-  const weekMatch =
-    bestByPoster(favWeek, ed, favoriteClubIds) ??
-    bestByPoster(weekPool, ed, favoriteClubIds)
+  const soonPool = weekPool.filter((m) => parisDayOffset(m, now) <= 2)
+  const favToday = dayMatches.filter(
+    (m) => m.status !== 'finished' && (hasClub(m, 'psg') || involvesFavorite(m, favoriteClubIds)),
+  )
 
-  const favToday = dayMatches.filter((m) => involvesFavorite(m, favoriteClubIds))
+  const weekMatch =
+    bestByPoster(weekPool.filter((m) => involvesFavorite(m, favoriteClubIds)), ed, favoriteClubIds, now) ??
+    bestByPoster(weekPool, ed, favoriteClubIds, now)
 
   /**
-   * Hero = club de cœur (aujourd’hui, sinon dans la semaine), sinon meilleure affiche
-   * de la semaine. Un Lille–Auxerre du samedi ne passe plus devant Chelsea–Liverpool
-   * ni devant un favori qui joue demain.
+   * Gros bloc = meilleur score dans les ~48 h (après-demain ×0,6).
+   * Le jour J d’un PSG / club de cœur, il prend le hero.
+   * Pas de compte à rebours à 6 jours (OL–OM dimanche ne passe pas le lundi).
    */
-  let featured: Match | null = forced
-  if (!featured) featured = bestByPoster(favToday, ed, favoriteClubIds)
-  if (!featured) featured = bestByPoster(favWeek, ed, favoriteClubIds)
-  if (!featured) featured = weekMatch
+  let featured: Match | null = forced ?? forcedPair
+  if (!featured) featured = bestByPoster(favToday, ed, favoriteClubIds, now)
+  if (!featured) featured = bestByPoster(soonPool, ed, favoriteClubIds, now)
 
-  const alsoTonight = [...dayMatches]
-    .sort((a, b) => posterScore(b, ed, favoriteClubIds) - posterScore(a, ed, favoriteClubIds))
-    .filter((m, i, arr) => arr.findIndex((x) => x.id === m.id) === i && m.id !== featured?.id)
-    .filter((m) => isLigue1Domestic(m) || isLigue1InUclUel(m) || isBigEuropeanClash(m) || isHeadlinePair(m, ed))
-    .slice(0, 2)
+  const clubAnchorIds = favoriteClubIds.length ? [...new Set(favoriteClubIds)] : ['psg']
+  const clubPool = [...weekPool]
+    .filter((m) => clubAnchorIds.some((id) => hasClub(m, id)))
+    .sort((a, b) => kickoffMs(a.kickoffAt) - kickoffMs(b.kickoffAt))
+  const clubMatch =
+    clubPool.find((m) => m.id !== featured?.id) ?? clubPool[0] ?? null
 
-  return { featured, weekMatch, alsoTonight, multiplex }
+  const weekChocs = [...weekPool]
+    .sort((a, b) => posterScore(b, ed, favoriteClubIds, now) - posterScore(a, ed, favoriteClubIds, now))
+    .filter((m) => m.id !== featured?.id && m.id !== clubMatch?.id)
+    .slice(0, 5)
+
+  const alsoTonight = weekChocs.slice(0, 2)
+
+  return { featured, clubMatch, weekMatch, weekChocs, alsoTonight, multiplex }
 }
 
 /** Un seul match épinglé (compat accueil / salon). */
@@ -352,6 +406,8 @@ export function isTalkFootFeaturedMatch(
 ): boolean {
   const board = pickTalkFootHomeBoard(matches, now, readTalkFootEditorial(), favoriteClubIds)
   if (board.featured?.id === matchId) return true
+  if (board.clubMatch?.id === matchId) return true
+  if (board.weekChocs.some((m) => m.id === matchId)) return true
   if (board.weekMatch?.id === matchId) return true
   if (board.multiplex?.id === matchId) return true
   return rememberedFeaturedIds().includes(matchId)

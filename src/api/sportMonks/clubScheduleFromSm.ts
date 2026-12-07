@@ -68,7 +68,9 @@ export type TeamScheduleFixtureRow = {
 export function formatScheduleRoundLabel(roundName: string | undefined): string {
   if (roundName == null || !String(roundName).trim()) return '—'
   const t = String(roundName).trim()
-  if (/^\d{1,2}$/.test(t)) return `J${t}`
+  if (/^\d{1,2}$/.test(t)) return `${t}e journée`
+  const regular = t.match(/regular\s*season\s*[·\-]?\s*(\d{1,2})/i)
+  if (regular?.[1]) return `${regular[1]}e journée`
   return t
 }
 

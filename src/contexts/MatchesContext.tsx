@@ -37,12 +37,13 @@ import {
   readMatchesSessionCache,
   writeMatchesSessionCache,
 } from '../utils/matchesSessionCache'
+import { mergeCoupeDeFrance32es } from '../data/cdf32esFixtures'
 
 /** Appels `leagues/date` par vague pour compléter le calendrier (surtout matchs à venir). */
 const LEAGUES_DATE_BATCH = 10
 /** Aligné sur `getFootballCalendarWindow` : même étendue que `fixtures/between`. */
 const LEAGUES_DATE_FULL_BACK = 7
-const LEAGUES_DATE_FULL_FORWARD = 10
+const LEAGUES_DATE_FULL_FORWARD = 16
 /** Pendant un live, on rafraîchit plus souvent pour propager score/buts sans F5. */
 const LIVE_SILENT_POLL_MS = 20_000
 
@@ -179,9 +180,10 @@ export function MatchesProvider({ children }: { children: React.ReactNode }) {
          * compléter avec `leagues/date` en arrière-plan (~17 jours, plusieurs appels).
          */
         const applyMatchList = (baseList: Match[]) => {
-          if (baseList.length > 0) {
-            setMatches(baseList)
-            writeMatchesSessionCache(baseList)
+          const withCdf = mergeCoupeDeFrance32es(baseList)
+          if (withCdf.length > 0) {
+            setMatches(withCdf)
+            writeMatchesSessionCache(withCdf)
             setError(null)
           } else if (silent) {
             /* poll silencieux : ne pas vider une liste déjà correcte */
@@ -269,7 +271,7 @@ export function MatchesProvider({ children }: { children: React.ReactNode }) {
       return
     }
 
-    setMatches([])
+    setMatches(mergeCoupeDeFrance32es([]))
     setError(NO_SM_TOKEN_MESSAGE_FR)
     setLoading(false)
   }, [cdmSeasonActive])

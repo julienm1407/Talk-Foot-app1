@@ -19,9 +19,11 @@ import { MatchResultScore } from './MatchResultScore'
 import { SalonAudienceFooter } from './SalonAudienceFooter'
 import { MatchClubHit } from './MatchClubHit'
 import { MatchFavoriteButton } from '../fan/MatchFavoriteButton'
+import { formatCompetitionRoundLabel } from '../../utils/competitionRoundLabel'
 
 function fixtureMetaLine(match: Match): string | null {
-  const bits = [match.stageName, match.roundName, match.venueName].filter(Boolean)
+  const round = formatCompetitionRoundLabel(match.competition.id, match.roundName, match.competition.name)
+  const bits = [round, match.venueName].filter(Boolean)
   return bits.length ? bits.join(' · ') : null
 }
 

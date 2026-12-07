@@ -7,7 +7,13 @@ import { HubStripFinished } from '../match/HubMatchEncart'
 import { HubEncartTopAccent } from '../ui/HubEncartTopAccent'
 import { useAppearance } from '../../contexts/AppearanceContext'
 
-export function CeSoirAussiStrip({ matches }: { matches: Match[] }) {
+export function CeSoirAussiStrip({
+  matches,
+  title = 'Les chocs de la semaine',
+}: {
+  matches: Match[]
+  title?: string
+}) {
   const { appearance } = useAppearance()
   const L = appearance === 'light'
   if (!matches.length) return null
@@ -15,7 +21,7 @@ export function CeSoirAussiStrip({ matches }: { matches: Match[] }) {
     <div className={cn('min-w-0 border-t pt-2', L ? 'border-tf-dark/10' : 'border-white/10')}>
       <HubEncartTopAccent appearance={appearance} preset="upcoming" className="mb-2" />
       <div className="mb-1.5 flex items-center justify-between gap-2 px-0.5">
-        <h3 className="text-[11px] font-black uppercase tracking-wider text-tf-app-fg">Ce soir aussi</h3>
+        <h3 className="text-[11px] font-black uppercase tracking-wider text-tf-app-fg">{title}</h3>
         <Link to="/match" className={cn(TF_FOCUS_VISIBLE, 'text-[11px] font-black text-sky-400 hover:underline')}>
           Calendrier
         </Link>

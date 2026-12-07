@@ -60,6 +60,7 @@ import { resolveArticleExcerpt } from '../utils/articleExcerpt'
 import { normalizeArticleListHtml } from '../utils/normalizeArticleListHtml'
 import { TF_FOCUS_VISIBLE } from '../theme/designSystem'
 import { TalkFootMatchAdminCard } from '../components/admin/TalkFootMatchAdminCard'
+import { HomeDebateAdminCard } from '../components/admin/HomeDebateAdminCard'
 
 type FormState = {
   id?: string
@@ -1253,6 +1254,7 @@ export function AdminPage() {
             <>
               {editorialStatusBanner}
               <TalkFootMatchAdminCard />
+              <HomeDebateAdminCard />
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
                 {articleListPanel}
                 {articleEditorPanel}

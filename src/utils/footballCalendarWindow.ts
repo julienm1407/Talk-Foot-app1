@@ -10,7 +10,7 @@ import {
  * de matchs à venir (Big 5 + C1 / C3 / C4). Recalculée chaque jour à partir de « aujourd’hui ».
  */
 export const PARIS_SM_WINDOW_DAYS_PAST = 7
-export const PARIS_SM_WINDOW_DAYS_FUTURE = 10
+export const PARIS_SM_WINDOW_DAYS_FUTURE = 16
 
 /** Fin du calendrier CDM (historique) — uniquement si `cdmExtended: true` est passé explicitement. */
 export const CDM2026_CALENDAR_END_DAY = '2026-07-31'

@@ -26,7 +26,7 @@ import {
 import { pickDailyDebateOfTheDay, pickDailyTrendingDebates } from '../utils/dailyDebateRotation'
 import { toParisDayKey } from '../utils/dailyTokenBonus'
 
-const TRENDING_TOP_N = 8
+const TRENDING_TOP_N = 2
 const REFRESH_INTERVAL_MS = 45_000
 
 type DebatesContextValue = {

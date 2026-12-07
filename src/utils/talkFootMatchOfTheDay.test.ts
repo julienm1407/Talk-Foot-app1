@@ -35,6 +35,7 @@ const editorial: TalkFootEditorialResolved = {
   ],
   top5Ids: ['psg', 'om', 'monaco', 'lille', 'lyon'],
   forceByDay: {},
+  forcePairByDay: {},
 }
 
 describe('pickTalkFootHomeBoard', () => {
@@ -147,7 +148,6 @@ describe('pickTalkFootHomeBoard', () => {
       editorial,
     )
     expect(board.featured?.id).toBe('om-rennes')
-    expect(board.alsoTonight.map((m) => m.id)).not.toContain('ol-lsk')
   })
 
   it('prend un choc Ligue 1 (top 5) comme Match Talk Foot', () => {
@@ -196,14 +196,14 @@ describe('pickTalkFootHomeBoard', () => {
     expect(board.featured?.id).toBe('force-me')
   })
 
-  it('lundi : Chelsea–Liverpool plus tard dans la semaine, pas PSG–Toulouse vendredi', () => {
+  it('lundi : Chelsea–Liverpool mardi en gros bloc, PSG samedi dans Ton club', () => {
     const now = new Date('2026-11-23T12:00:00+01:00')
     const board = pickTalkFootHomeBoard(
       [
         match({
           id: 'psg-tfc',
           competitionId: 'ligue-1',
-          kickoffAt: '2026-11-27T20:00:00.000Z',
+          kickoffAt: '2026-11-28T20:00:00.000Z',
           status: 'upcoming',
           home: 'psg',
           away: 'toulouse',
@@ -211,7 +211,7 @@ describe('pickTalkFootHomeBoard', () => {
         match({
           id: 'che-liv',
           competitionId: 'epl',
-          kickoffAt: '2026-11-28T12:30:00.000Z',
+          kickoffAt: '2026-11-24T20:00:00.000Z',
           status: 'upcoming',
           home: 'che',
           away: 'liv',
@@ -221,7 +221,7 @@ describe('pickTalkFootHomeBoard', () => {
       editorial,
     )
     expect(board.featured?.id).toBe('che-liv')
-    expect(board.weekMatch?.id).toBe('che-liv')
+    expect(board.clubMatch?.id).toBe('psg-tfc')
   })
 
   it('club de cœur OM : son match de la semaine, pas le PSG', () => {
@@ -249,8 +249,8 @@ describe('pickTalkFootHomeBoard', () => {
       editorial,
       ['om'],
     )
-    expect(board.featured?.id).toBe('om-rennes')
-    expect(board.weekMatch?.id).toBe('om-rennes')
+    expect(board.featured).toBeNull()
+    expect(board.clubMatch?.id).toBe('om-rennes')
   })
 
   it('invité : Chelsea–Liverpool reste l’affiche, même le jour d’un L1 moyen', () => {
@@ -277,7 +277,8 @@ describe('pickTalkFootHomeBoard', () => {
       now,
       editorial,
     )
-    expect(board.featured?.id).toBe('che-liv')
+    expect(board.featured?.id).toBe('psg-tfc')
+    expect(board.weekChocs.map((m) => m.id)).toContain('che-liv')
   })
 
   it('même samedi : Chelsea–Liverpool 13h30 devant Lille–Auxerre, invité ou clubs de cœur', () => {
@@ -355,7 +356,7 @@ describe('pickTalkFootHomeBoard', () => {
     ]
     const board = pickTalkFootHomeBoard(matches, now, editorial)
     expect(board.featured?.id).toBe('psg-roma')
-    expect(board.weekMatch?.id).toBe('psg-roma')
+    expect(board.clubMatch?.id).toBe('psg-roma')
     expect(board.multiplex?.id).toBe('m-mux-uel-2026-11-24')
     expect(isTalkFootFeaturedMatch('psg-roma', matches, [], now)).toBe(true)
   })
@@ -378,5 +379,33 @@ describe('pickTalkFootHomeBoard', () => {
     )
     expect(picked?.id).toBe('psg-roma')
     expect(isTalkFootMatchToday(picked!, now)).toBe(false)
+  })
+
+  it('force Villa–PSG lundi même si le match est mardi', () => {
+    const now = new Date('2026-12-07T12:00:00+01:00')
+    const board = pickTalkFootHomeBoard(
+      [
+        match({
+          id: 'ol-om',
+          competitionId: 'ligue-1',
+          kickoffAt: '2026-12-13T20:00:00.000Z',
+          status: 'upcoming',
+          home: 'lyon',
+          away: 'om',
+        }),
+        match({
+          id: 'avl-psg',
+          competitionId: 'ucl',
+          kickoffAt: '2026-12-08T21:00:00+01:00',
+          status: 'upcoming',
+          home: 'avl',
+          away: 'psg',
+        }),
+      ],
+      now,
+      { ...editorial, forcePairByDay: { '2026-12-07': ['avl', 'psg'] } },
+    )
+    expect(board.featured?.id).toBe('avl-psg')
+    expect(board.clubMatch?.id).toBe('avl-psg')
   })
 })

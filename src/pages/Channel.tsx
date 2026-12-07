@@ -4372,7 +4372,9 @@ export function ChannelPage() {
                       Tchat verrouillé
                     </p>
                     <p className="mt-1 text-[11px] font-semibold text-sky-200/80">
-                      Ouverture le matin du match (minuit, heure de Paris)
+                      {isFeaturedMatch
+                        ? 'Ouverture 48 h avant le coup d’envoi'
+                        : 'Ouverture minuit le jour du match (heure de Paris)'}
                     </p>
                     <p className="mt-2 text-2xl font-black text-cyan-200">{chatCountdownText ?? '00:00'}</p>
                   </div>

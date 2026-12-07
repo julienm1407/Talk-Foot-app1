@@ -13,16 +13,21 @@ import {
 } from '../utils/footballCalendarWindow'
 import {
   MATCH_DISPLAY_TIME_ZONE,
+  addParisCalendarDays,
   matchCalendarDayKeyParis,
   parisCalendarDayAfter,
   startOfParisCalendarDayMs,
 } from '../utils/time'
 import { useAppearance } from '../contexts/AppearanceContext'
+import { HomeSiteSearch } from '../components/search/HomeSiteSearch'
+import { competitionFullName } from '../utils/competitionRoundLabel'
+import { pickTalkFootHomeBoard } from '../utils/talkFootMatchOfTheDay'
+import { useFanPreferences } from '../contexts/FanPreferencesContext'
 import { useOptionalSeasonMode } from '../contexts/SeasonModeContext'
 import { useSupporterTintMode } from '../hooks/useSupporterTintMode'
 
 /** Matchs mis en avant sous « À la une » (hors live) — prochains coup d’envoi. */
-const CALENDAR_ALAUNE_MAX = 8
+const CALENDAR_ALAUNE_MAX = 3
 
 type ParisDayGroup = { key: string; label: string; ts: number; matches: Match[] }
 
@@ -51,8 +56,45 @@ function groupMatchesByParisDay(matches: Match[], order: 'asc' | 'desc'): ParisD
   return rows
 }
 
+const COMP_IMPORTANCE = ['ucl', 'ligue-1', 'epl', 'laliga', 'serie-a', 'bund', 'cdf', 'uel', 'uecl']
+
+function groupMatchesByCompetition(
+  matches: Match[],
+  favoriteLeagueId: string | null,
+  favoriteClubIds: string[],
+): Array<{ id: string; name: string; matches: Match[] }> {
+  const map = new Map<string, Match[]>()
+  for (const m of matches) {
+    const id = m.competition.id
+    const arr = map.get(id)
+    if (arr) arr.push(m)
+    else map.set(id, [m])
+  }
+  const clubComps = new Set(
+    matches.filter((m) => favoriteClubIds.includes(m.home.id) || favoriteClubIds.includes(m.away.id)).map(
+      (m) => m.competition.id,
+    ),
+  )
+  return [...map.entries()]
+    .map(([id, list]) => ({
+      id,
+      name: competitionFullName(id, list[0]?.competition.name),
+      matches: list,
+    }))
+    .sort((a, b) => {
+      const favA = a.id === favoriteLeagueId ? 0 : 1
+      const favB = b.id === favoriteLeagueId ? 0 : 1
+      if (favA !== favB) return favA - favB
+      const cA = clubComps.has(a.id) ? 0 : 1
+      const cB = clubComps.has(b.id) ? 0 : 1
+      if (cA !== cB) return cA - cB
+      const iA = COMP_IMPORTANCE.indexOf(a.id)
+      const iB = COMP_IMPORTANCE.indexOf(b.id)
+      return (iA < 0 ? 99 : iA) - (iB < 0 ? 99 : iB)
+    })
+}
+
 export function CalendarPage() {
-  const now = Date.now()
   const [searchParams] = useSearchParams()
   const { appearance } = useAppearance()
   const L = appearance === 'light'
@@ -61,6 +103,7 @@ export function CalendarPage() {
   const isCdm = season?.isCdm2026 ?? false
 
   const { matches, loading, error: matchesError } = useMatches()
+  const { favoriteLeagueId, favoriteClubIds } = useFanPreferences()
 
   const hasSportMonksMatches = useMemo(
     () => matches.some((m) => m.provider === 'sportmonks'),
@@ -106,9 +149,9 @@ export function CalendarPage() {
   }, [sorted])
 
   const [competitionId, setCompetitionId] = useState<string>('all')
-  const [dayKey, setDayKey] = useState<string>('all')
+  const [dayKey, setDayKey] = useState<string>(() => matchCalendarDayKeyParis(new Date()))
   /** Vue principale : accès direct aux résultats sans défiler les à venir. */
-  const [primaryTab, setPrimaryTab] = useState<'upcoming' | 'past'>('upcoming')
+  const [primaryTab, setPrimaryTab] = useState<'upcoming' | 'past' | 'live'>('upcoming')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const resultsSectionRef = useRef<HTMLDivElement>(null)
 
@@ -132,14 +175,17 @@ export function CalendarPage() {
   const upcomingSpotlightMatches = useMemo(() => {
     if (isCdm) return [] as Match[]
     if (liveFeatured.length > 0) return [] as Match[]
-    const upcomingOnly = poolFiltered
-      .filter((m) => m.status === 'upcoming')
-      .sort((a, b) => +new Date(a.kickoffAt) - +new Date(b.kickoffAt))
-    if (!upcomingOnly.length) return []
-    const anchorIdx = upcomingOnly.findIndex((m) => +new Date(m.kickoffAt) >= now - 60_000)
-    const start = anchorIdx >= 0 ? anchorIdx : 0
-    return upcomingOnly.slice(start, start + CALENDAR_ALAUNE_MAX)
-  }, [isCdm, liveFeatured.length, poolFiltered, now])
+    const board = pickTalkFootHomeBoard(poolFiltered, new Date(), undefined, favoriteClubIds)
+    const picked = [board.featured, board.clubMatch, ...board.weekChocs].filter(
+      (m): m is Match => Boolean(m) && m.status === 'upcoming',
+    )
+    const uniq: Match[] = []
+    for (const m of picked) {
+      if (!uniq.some((x) => x.id === m.id)) uniq.push(m)
+      if (uniq.length >= CALENDAR_ALAUNE_MAX) break
+    }
+    return uniq
+  }, [isCdm, liveFeatured.length, poolFiltered, favoriteClubIds])
 
   const excludedIds = useMemo(() => {
     const s = new Set<string>()
@@ -182,6 +228,7 @@ export function CalendarPage() {
 
   const dayChips = useMemo(() => {
     const todayKey = matchCalendarDayKeyParis(new Date())
+    const yesterdayKey = addParisCalendarDays(todayKey, -1)
     const tomorrowKey = parisCalendarDayAfter(todayKey)
     const shortFmt = new Intl.DateTimeFormat('fr-FR', {
       timeZone: MATCH_DISPLAY_TIME_ZONE,
@@ -189,6 +236,15 @@ export function CalendarPage() {
       day: 'numeric',
     })
     const merged = new Map<string, { key: string; label: string; ts: number; count: number }>()
+    for (const key of [yesterdayKey, todayKey, tomorrowKey]) {
+      const [gy, gm, gd] = key.split('-').map(Number)
+      merged.set(key, {
+        key,
+        label: key,
+        ts: Date.UTC(gy, gm - 1, gd, 12, 0, 0),
+        count: 0,
+      })
+    }
     for (const g of groupedUpcoming) {
       merged.set(g.key, { key: g.key, label: g.label, ts: g.ts, count: g.matches.length })
     }
@@ -204,11 +260,13 @@ export function CalendarPage() {
       const [gy, gm, gd] = row.key.split('-').map(Number)
       const labelAnchor = new Date(Date.UTC(gy, gm - 1, gd, 12, 0, 0))
       const label =
-        row.key === todayKey
-          ? "Aujourd'hui"
-          : row.key === tomorrowKey
-            ? 'Demain'
-            : shortFmt.format(labelAnchor)
+        row.key === yesterdayKey
+          ? 'Hier'
+          : row.key === todayKey
+            ? 'Aujourd’hui'
+            : row.key === tomorrowKey
+              ? 'Demain'
+              : shortFmt.format(labelAnchor)
       return { key: row.key, label, count: row.count }
     })
   }, [groupedPast, groupedUpcoming, primaryTab])
@@ -320,7 +378,7 @@ export function CalendarPage() {
             }
             aria-pressed={selected}
           >
-            {c.shortName}
+            {competitionFullName(c.id, c.name)}
           </button>
         )
       })}
@@ -388,6 +446,7 @@ export function CalendarPage() {
         <h1 className="font-display text-tf-2xl font-black tracking-tight text-tf-app-fg sm:text-tf-display">
           {supporterTintActive && team ? `Match ${team.shortName}` : 'Match'}
         </h1>
+        <HomeSiteSearch className="w-full max-w-xl" inputId="calendar-search" />
         <div className="space-y-tf-2">
           {dataSourceBanner}
           {apiErrorBanner}
@@ -544,6 +603,15 @@ export function CalendarPage() {
                 <button
                   type="button"
                   role="tab"
+                  aria-selected={primaryTab === 'live'}
+                  onClick={() => setPrimaryTab('live')}
+                  className={tabBtn(primaryTab === 'live')}
+                >
+                  🔴 En direct{liveFeatured.length ? ` · ${liveFeatured.length}` : ''}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
                   aria-selected={primaryTab === 'upcoming'}
                   onClick={() => setPrimaryTab('upcoming')}
                   className={tabBtn(primaryTab === 'upcoming')}
@@ -606,7 +674,7 @@ export function CalendarPage() {
                       )}
                       aria-pressed={selected}
                     >
-                      {c.shortName}
+                      {competitionFullName(c.id, c.name)}
                     </button>
                   )
                 })}
@@ -681,7 +749,7 @@ export function CalendarPage() {
                     }
                     aria-pressed={selected}
                   >
-                    {c.shortName}
+                    {competitionFullName(c.id, c.name)}
                   </button>
                 )
               })}
@@ -858,9 +926,18 @@ export function CalendarPage() {
                       >
                         {g.label}
                       </h3>
-                      <div className="grid grid-cols-2 gap-tf-3 md:gap-tf-5">
-                        {g.matches.map((m) => (
-                          <MatchSpotlightCard key={m.id} match={m} density="grid" className="h-full min-w-0" />
+                      <div className="space-y-tf-4">
+                        {groupMatchesByCompetition(g.matches, favoriteLeagueId, favoriteClubIds).map((block) => (
+                          <div key={block.id}>
+                            <h4 className="mb-2 text-[11px] font-black uppercase tracking-wider text-tf-app-muted">
+                              {block.name}
+                            </h4>
+                            <div className="grid grid-cols-2 gap-tf-3 md:gap-tf-5">
+                              {block.matches.map((m) => (
+                                <MatchSpotlightCard key={m.id} match={m} density="grid" className="h-full min-w-0" />
+                              ))}
+                            </div>
+                          </div>
                         ))}
                       </div>
                     </div>

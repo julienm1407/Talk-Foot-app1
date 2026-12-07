@@ -26,7 +26,10 @@ function matchAt(kickoffAt: string, status: Match['status'] = 'upcoming'): Match
 
 describe('featuredMatchNightDebate', () => {
   it('ne traite pas le domicile comme outsider et suit l’horaire d’après-midi', () => {
-    const d = featuredMatchNightDebate(matchAt('2026-12-05T12:30:00.000Z'))
+    const d = featuredMatchNightDebate(
+      matchAt('2026-12-05T12:30:00.000Z'),
+      new Date('2026-12-05T10:00:00.000Z'),
+    )
     assert.match(d.title, /Chelsea/)
     assert.match(d.title, /Liverpool/)
     assert.equal(/peut-il battre/i.test(d.title), false)
@@ -34,9 +37,18 @@ describe('featuredMatchNightDebate', () => {
     assert.match(`${d.title} ${d.excerpt}`.toLowerCase(), /après-midi|reçoit/)
   })
 
-  it('garde ce soir pour un coup d’envoi tardif', () => {
-    const d = featuredMatchNightDebate(matchAt('2026-12-05T20:00:00.000Z'))
+  it('garde ce soir pour un coup d’envoi tardif le jour J', () => {
+    const d = featuredMatchNightDebate(matchAt('2026-12-05T20:00:00.000Z'), new Date('2026-12-05T12:00:00.000Z'))
     assert.match(`${d.title} ${d.excerpt}`.toLowerCase(), /soir/)
+  })
+
+  it('dit demain, pas ce soir, si le match est le lendemain', () => {
+    const d = featuredMatchNightDebate(
+      matchAt('2026-12-08T20:00:00.000Z'),
+      new Date('2026-12-07T12:00:00+01:00'),
+    )
+    assert.match(`${d.title} ${d.excerpt}`.toLowerCase(), /demain/)
+    assert.equal(/ce soir/i.test(`${d.title} ${d.excerpt}`), false)
   })
 })
 

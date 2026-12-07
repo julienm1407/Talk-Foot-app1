@@ -36,5 +36,16 @@ export function filterNewsForFan(
     const tb = b.item.publishedAt ? new Date(b.item.publishedAt).getTime() : 0
     return tb - ta
   })
-  return boosted.map((x) => x.item)
+  const sevenDays = 7 * 24 * 60 * 60 * 1000
+  const now = Date.now()
+  return boosted
+    .map((x) => x.item)
+    .filter((n) => {
+      if (n.publishedAt) {
+        const t = Date.parse(n.publishedAt)
+        if (Number.isFinite(t)) return now - t <= sevenDays
+      }
+      if (typeof n.minutesAgo === 'number') return n.minutesAgo <= 7 * 24 * 60
+      return true
+    })
 }

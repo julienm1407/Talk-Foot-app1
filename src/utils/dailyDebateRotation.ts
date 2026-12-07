@@ -2,8 +2,9 @@ import type { Debate } from '../data/debates'
 import type { Match } from '../types/match'
 import { hubTeamLabel } from './teamCardLabel'
 import { parisWallClock, toParisDayKey } from './dailyTokenBonus'
+import { matchCalendarDayKeyParis } from './time'
+import { readHomeDebateOverride } from './debateEditorialStore'
 
-/** Hash déterministe (FNV-1a) — même entrée → même index pour la journée. */
 function dailySeed(input: string): number {
   let h = 2166136261
   for (let i = 0; i < input.length; i++) {
@@ -13,7 +14,6 @@ function dailySeed(input: string): number {
   return h >>> 0
 }
 
-/** Débat mis en avant — rotation parmi le classement activité, renouvelé chaque jour (Paris). */
 export function pickDailyDebateOfTheDay(
   ranked: Debate[],
   dayKey = toParisDayKey(),
@@ -38,56 +38,78 @@ export function debateIsAboutMatch(d: Debate, match: Match): boolean {
   return sideKeys(match.home).some((k) => blob.includes(k)) && sideKeys(match.away).some((k) => blob.includes(k))
 }
 
-type KickoffSlot = 'live' | 'morning' | 'afternoon' | 'lateAfternoon' | 'evening'
-
-function kickoffSlot(match: Match): KickoffSlot {
-  if (match.status === 'live') return 'live'
-  const hour = parisWallClock(new Date(match.kickoffAt)).hour
-  if (hour < 12) return 'morning'
-  if (hour < 17) return 'afternoon'
-  if (hour < 19) return 'lateAfternoon'
-  return 'evening'
+function parisDayOffset(match: Match, now: Date): number {
+  const today = matchCalendarDayKeyParis(now)
+  const day = matchCalendarDayKeyParis(match.kickoffAt)
+  const a = Date.parse(`${today}T12:00:00+01:00`)
+  const b = Date.parse(`${day}T12:00:00+01:00`)
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 99
+  return Math.round((b - a) / 86_400_000)
 }
 
-function kickoffCopy(slot: KickoffSlot): { when: string; whenCap: string; choc: string } {
-  if (slot === 'live') {
-    return { when: 'là', whenCap: 'Là', choc: 'Le match en cours' }
-  }
-  if (slot === 'morning') {
-    return { when: 'ce matin', whenCap: 'Ce matin', choc: 'L’affiche de ce matin' }
-  }
-  if (slot === 'afternoon') {
-    return { when: 'cet après-midi', whenCap: 'Cet après-midi', choc: 'Le choc de cet après-midi' }
-  }
-  if (slot === 'lateAfternoon') {
-    return {
-      when: 'en fin d’après-midi',
-      whenCap: 'En fin d’après-midi',
-      choc: 'L’affiche de fin d’après-midi',
-    }
-  }
-  return { when: 'ce soir', whenCap: 'Ce soir', choc: 'Le choc du soir' }
+function weekdayFr(iso: string): string {
+  const w = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', timeZone: 'Europe/Paris' }).format(
+    new Date(iso),
+  )
+  return w
 }
 
-/** Débat calé sur le match mis en avant — horaire réel, sans outsider inventé. */
-export function featuredMatchNightDebate(match: Match): Debate {
+function whenForMatch(match: Match, now: Date): { when: string; whenCap: string } {
+  if (match.status === 'live') return { when: 'là', whenCap: 'Là' }
+  const offset = parisDayOffset(match, now)
+  if (offset <= 0) {
+    const hour = parisWallClock(new Date(match.kickoffAt)).hour
+    if (hour < 12) return { when: 'ce matin', whenCap: 'Ce matin' }
+    if (hour < 17) return { when: 'cet après-midi', whenCap: 'Cet après-midi' }
+    if (hour < 19) return { when: 'en fin d’après-midi', whenCap: 'En fin d’après-midi' }
+    return { when: 'ce soir', whenCap: 'Ce soir' }
+  }
+  if (offset === 1) return { when: 'demain', whenCap: 'Demain' }
+  const day = weekdayFr(match.kickoffAt)
+  if (offset <= 6 && (day === 'samedi' || day === 'dimanche')) {
+    return { when: 'ce week-end', whenCap: 'Ce week-end' }
+  }
+  return { when: day, whenCap: day.charAt(0).toUpperCase() + day.slice(1) }
+}
+
+function competitionHint(match: Match): string {
+  const n = match.competition.name || match.competition.shortName
+  return n
+}
+
+/** Débat calé sur l’affiche — moment réel, types variés, sans fait inventé. */
+export function featuredMatchNightDebate(match: Match, now: Date = new Date()): Debate {
   const home = hubTeamLabel(match.home)
   const away = hubTeamLabel(match.away)
-  const { when, whenCap, choc } = kickoffCopy(kickoffSlot(match))
+  const { when, whenCap } = whenForMatch(match, now)
   const live = match.status === 'live'
+  const finished = match.status === 'finished'
+  const comp = competitionHint(match)
   const angles = live
-    ? [`${home} – ${away} : qui tient le match ?`, `En ce moment : ${home} ou ${away} ?`]
-    : [
-        `${home} – ${away} : qui gagne ${when} ?`,
-        `${home} à domicile face à ${away} : qui l’emporte ${when} ?`,
-        `Affiche ${home} – ${away} ${when} : ton vainqueur ?`,
-        `${whenCap}, c’est ${home} ou ${away} ?`,
+    ? [
+        `${home} – ${away} : qui tient le match ?`,
+        `En ce moment : ${home} ou ${away} ?`,
+        `L’homme du match côté ${home} ou ${away} ?`,
       ]
-  const title = angles[dailySeed(`motd-debate:${match.id}`) % angles.length] ?? angles[0]!
+    : finished
+      ? [
+          `${home} – ${away} : l’homme du match ?`,
+          `Le coach a-t-il eu raison sur ${home} – ${away} ?`,
+          `${home} – ${away} : le tournant du match ?`,
+        ]
+      : [
+          `${home} – ${away} : qui gagne ${when} ?`,
+          `${home} peut-il gagner face à ${away} ${when} ?`,
+          `Quel onze pour ${home} face à ${away} ?`,
+          `${home} ou ${away} : qui a le plus d’arguments en ${comp} ?`,
+          `${whenCap}, ${home} reçoit ${away} : ton vainqueur ?`,
+          `Ton onze de légende pour ${home} ?`,
+        ]
+  const title = angles[dailySeed(`motd-debate:${match.id}:${matchCalendarDayKeyParis(now)}`) % angles.length] ?? angles[0]!
   return {
     id: `d-motd-${match.id}`,
     title,
-    excerpt: `${choc} : ${home} reçoit ${away}. Qui l’emporte ?`,
+    excerpt: `${comp} · ${home} – ${away}. ${whenCap}.`,
     accent: match.home.colors.primary || '#e11d48',
     messagesCount: 0,
     participantsCount: 0,
@@ -96,19 +118,61 @@ export function featuredMatchNightDebate(match: Match): Debate {
   }
 }
 
+function adminPinnedDebate(): Debate | null {
+  const o = typeof window === 'undefined' ? null : readHomeDebateOverride()
+  if (!o?.pinned || !o.title) return null
+  return {
+    id: 'd-admin-pin',
+    title: o.title,
+    excerpt: o.excerpt || 'Débat du jour',
+    accent: '#e11d48',
+    messagesCount: 0,
+    participantsCount: 0,
+    previewMessages: [],
+    featured: true,
+  }
+}
+
+export function pickHomeDebatesOfTheDay(
+  ranked: Debate[],
+  board: { featured?: Match | null; clubMatch?: Match | null; weekChocs?: Match[] },
+  dayKey = toParisDayKey(),
+  now: Date = new Date(),
+): Debate[] {
+  const out: Debate[] = []
+  const pinned = adminPinnedDebate()
+  if (pinned) out.push(pinned)
+  const matches: Match[] = []
+  if (board.featured && (board.featured.status === 'upcoming' || board.featured.status === 'live')) {
+    matches.push(board.featured)
+  }
+  if (board.clubMatch && board.clubMatch.id !== board.featured?.id) matches.push(board.clubMatch)
+  for (const m of board.weekChocs ?? []) {
+    if (m.id === board.featured?.id || m.id === board.clubMatch?.id) continue
+    matches.push(m)
+  }
+  for (const m of matches) {
+    if (out.length >= 3) break
+    const d = featuredMatchNightDebate(m, now)
+    if (out.some((x) => x.id === d.id)) continue
+    out.push(d)
+  }
+  if (!out.length) {
+    const fallback = pickDailyDebateOfTheDay(ranked, dayKey)
+    if (fallback) out.push(fallback)
+  }
+  return out.slice(0, 3)
+}
+
 /** Match du jour : débat généré sur cette affiche, sinon rotation du catalogue. */
 export function pickHomeDebateOfTheDay(
   ranked: Debate[],
   featuredMatch: Match | null | undefined,
   dayKey = toParisDayKey(),
 ): Debate | null {
-  if (featuredMatch && (featuredMatch.status === 'upcoming' || featuredMatch.status === 'live')) {
-    return featuredMatchNightDebate(featuredMatch)
-  }
-  return pickDailyDebateOfTheDay(ranked, dayKey)
+  return pickHomeDebatesOfTheDay(ranked, { featured: featuredMatch ?? null }, dayKey)[0] ?? null
 }
 
-/** Top débats affichés sur l’accueil — fenêtre glissante décalée chaque jour. */
 export function pickDailyTrendingDebates(
   ranked: Debate[],
   debateOfTheDay: Debate | null,

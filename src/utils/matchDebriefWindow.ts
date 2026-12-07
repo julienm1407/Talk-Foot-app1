@@ -5,9 +5,13 @@ import { matchCalendarDayKeyParis, startOfParisCalendarDayMs } from './time'
 /** Fenêtre tchat débrief après le coup de sifflet final (écriture). */
 export const POST_MATCH_DEBRIEF_MS = 3 * 60 * 60 * 1000
 
-/** Ouverture lecture + écriture : minuit Paris du jour de match (sauf match mis en avant). */
+/** Gros matchs (hero, chocs, PSG / club de cœur) : tchat 48 h avant le coup d’envoi. */
+export const FEATURED_CHAT_OPEN_BEFORE_MS = 48 * 60 * 60 * 1000
+
+/** Ouverture : 48 h avant si gros match, sinon minuit Paris du jour J. Même règle pour tous. */
 export function matchChatOpensAtMs(kickoffIso: string, featured = false): number {
-  if (featured) return 0
+  const kick = Date.parse(kickoffIso)
+  if (featured && Number.isFinite(kick)) return kick - FEATURED_CHAT_OPEN_BEFORE_MS
   return startOfParisCalendarDayMs(matchCalendarDayKeyParis(kickoffIso))
 }
 

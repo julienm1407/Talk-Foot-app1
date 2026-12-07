@@ -48,9 +48,15 @@ export const HEADLINE_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['che', 'palace'],
   ['ars', 'tot'],
   ['ars', 'che'],
+  ['liv', 'everton'],
   ['inter', 'juve'],
   ['milan', 'inter'],
-  ['bayern', 'dortmund'],
+  ['roma', 'lazio'],
+  ['bayern', 'bvb'],
+  ['psg', 'om'],
+  ['om', 'lyon'],
+  ['lille', 'lens'],
+  ['nice', 'monaco'],
 ]
 
 /** Derbys / Classique — ordre indifférent. */
@@ -75,6 +81,12 @@ export type EuropeCompetitionId = (typeof EUROPE_COMPETITION_IDS)[number]
  * Ex. `{ '2026-11-25': 'm-sm-19715542' }`
  */
 export const TALKFOOT_FORCE_BY_DAY: Record<string, string> = {}
+
+/** Forcer une affiche par clubs (ids internes) si l’id SM n’est pas encore connu. */
+export const TALKFOOT_FORCE_PAIR_BY_DAY: Record<string, readonly [string, string]> = {
+  '2026-12-07': ['avl', 'psg'],
+  '2026-12-08': ['avl', 'psg'],
+}
 
 export const EUROPE_MULTIPLEX_TITLES: Record<EuropeCompetitionId, string> = {
   ucl: 'Multiplex Ligue des champions',
