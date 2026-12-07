@@ -408,4 +408,95 @@ describe('pickTalkFootHomeBoard', () => {
     expect(board.featured?.id).toBe('avl-psg')
     expect(board.clubMatch?.id).toBe('avl-psg')
   })
+
+  it('semaine C1 : classer par intérêt, pas Viking–Feyenoord devant Arsenal–Real', () => {
+    const now = new Date('2026-12-07T12:00:00+01:00')
+    const board = pickTalkFootHomeBoard(
+      [
+        match({
+          id: 'avl-psg',
+          competitionId: 'ucl',
+          kickoffAt: '2026-12-08T21:00:00+01:00',
+          status: 'upcoming',
+          home: 'avl',
+          away: 'psg',
+        }),
+        match({
+          id: 'ol-om',
+          competitionId: 'ligue-1',
+          kickoffAt: '2026-12-13T20:00:00.000Z',
+          status: 'upcoming',
+          home: 'lyon',
+          away: 'om',
+        }),
+        match({
+          id: 'viking-fey',
+          competitionId: 'uel',
+          kickoffAt: '2026-12-09T18:45:00.000Z',
+          status: 'upcoming',
+          home: 'viking',
+          away: 'feyenoord',
+        }),
+        match({
+          id: 'vil-sabah',
+          competitionId: 'ucl',
+          kickoffAt: '2026-12-09T18:45:00.000Z',
+          status: 'upcoming',
+          home: 'villarreal',
+          away: 'sabah',
+        }),
+        match({
+          id: 'ars-rma',
+          competitionId: 'ucl',
+          kickoffAt: '2026-12-10T21:00:00+01:00',
+          status: 'upcoming',
+          home: 'ars',
+          away: 'rma',
+        }),
+        match({
+          id: 'fcb-mci',
+          competitionId: 'ucl',
+          kickoffAt: '2026-12-10T21:00:00+01:00',
+          status: 'upcoming',
+          home: 'fcb',
+          away: 'mci',
+        }),
+        match({
+          id: 'bvb-inter',
+          competitionId: 'ucl',
+          kickoffAt: '2026-12-09T21:00:00+01:00',
+          status: 'upcoming',
+          home: 'bvb',
+          away: 'inter',
+        }),
+        match({
+          id: 'liv-porto',
+          competitionId: 'ucl',
+          kickoffAt: '2026-12-09T21:00:00+01:00',
+          status: 'upcoming',
+          home: 'liv',
+          away: 'porto',
+        }),
+        match({
+          id: 'lens-bodo',
+          competitionId: 'uel',
+          kickoffAt: '2026-12-10T21:00:00+01:00',
+          status: 'upcoming',
+          home: 'lens',
+          away: 'bodo',
+        }),
+      ],
+      now,
+      { ...editorial, forcePairByDay: { '2026-12-07': ['avl', 'psg'] } },
+    )
+    const ids = board.weekChocs.map((m) => m.id)
+    expect(ids).toContain('ars-rma')
+    expect(ids).toContain('fcb-mci')
+    expect(ids).toContain('bvb-inter')
+    expect(ids).toContain('liv-porto')
+    expect(ids).toContain('lens-bodo')
+    expect(ids).not.toContain('viking-fey')
+    expect(ids).not.toContain('vil-sabah')
+    expect(ids.indexOf('ars-rma')).toBeLessThan(ids.indexOf('lens-bodo'))
+  })
 })

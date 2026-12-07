@@ -360,9 +360,6 @@ export function HubStripUpcoming({
             <span className="mx-1 font-semibold opacity-50">–</span>
             {hubTeamLabel(match.away)}
           </p>
-          <p className={cn('truncate text-[9px] font-bold', L ? 'text-tf-dark/55' : 'text-sky-200/72')}>
-            {match.competition.shortName}
-          </p>
         </div>
         <div className="shrink-0 text-right">
           <p
@@ -418,7 +415,7 @@ export function HubStripUpcoming({
             {hubTeamLabel(match.away)}
           </p>
           <p className={cn('truncate text-[10px] font-semibold', L ? 'text-tf-dark/55' : 'text-sky-200/70')}>
-            {match.competition.shortName}
+            {formatHubDayLabel(match.kickoffAt)}
           </p>
         </div>
         <div className="shrink-0 text-right">

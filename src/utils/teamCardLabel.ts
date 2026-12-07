@@ -4,9 +4,10 @@ const CLUB_PREFIX =
   /^(1\.\s*)?(fc|afc|cf|ac|as|sc|ssc|ud|cd|rc|us|ogc|vfl|vfb|tsv|sv|bk|if|sk)\s+/i
 
 const NAME_ALIASES: { test: RegExp; label: string }[] = [
+  { test: /\bbarça\b|\bbarcelona\b|\bfc\s+barcelona\b/i, label: 'Barça' },
   { test: /\bbayern\b/i, label: 'Bayern' },
-  { test: /\b(manchester\s+united|man\s+united)\b/i, label: 'Man. United' },
-  { test: /\b(manchester\s+city|man\s+city)\b/i, label: 'Man. City' },
+  { test: /\b(manchester\s+united|man\s+united|man\.\s*united)\b/i, label: 'Man United' },
+  { test: /\b(manchester\s+city|man\s+city|man\.\s*city)\b/i, label: 'Man City' },
   { test: /\bparis\s+saint[- ]germain|\bparis\s+sg\b/i, label: 'PSG' },
   { test: /\breal\s+madrid\b/i, label: 'Real Madrid' },
   { test: /\batl[eé]tico(\s+madrid)?\b/i, label: 'Atlético' },
@@ -66,7 +67,17 @@ export function shortNameFromApiTeamName(apiName: string): string {
   return name.slice(0, 3).toUpperCase()
 }
 
-export function hubTeamLabel(team: { name?: string; shortName?: string }): string {
+const CARD_LABEL_BY_ID: Record<string, string> = {
+  fcb: 'Barça',
+  mci: 'Man City',
+  mun: 'Man United',
+  rma: 'Real',
+  bvb: 'Dortmund',
+  dortmund: 'Dortmund',
+}
+
+export function hubTeamLabel(team: { id?: string; name?: string; shortName?: string }): string {
+  if (team.id && CARD_LABEL_BY_ID[team.id]) return CARD_LABEL_BY_ID[team.id]
   const name = localizeClubDisplayName(team.name ?? '')
   const short = collapseSpaces(team.shortName ?? '')
   if (name && name.length <= 18) return name

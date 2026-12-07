@@ -31,7 +31,11 @@ export const HEADLINE_CLUB_IDS = [
   'roma',
   'bayern',
   'dortmund',
+  'bvb',
   'leverkusen',
+  'porto',
+  'benfica',
+  'sporting',
 ] as const
 
 export const HEADLINE_PAIRS: ReadonlyArray<readonly [string, string]> = [

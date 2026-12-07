@@ -6,6 +6,7 @@ import { MatchTeamCrest } from '../brand/MatchTeamCrest'
 import { cn } from '../../utils/cn'
 import { formatKickoff } from '../../utils/time'
 import { themeForCompetition } from '../../data/competitionThemes'
+import { competitionFullName } from '../../utils/competitionRoundLabel'
 import { isWorldCupCompetitionId } from '../../utils/seasonMode'
 import {
   resolveSpotlightMatchColors,
@@ -139,11 +140,11 @@ export function MatchSpotlightCard({
                     comp.labelText,
                   )}
                 >
-                  {match.competition.shortName}
+                  {competitionFullName(match.competition.id, match.competition.name)}
                 </span>
               ) : (
                 <span className="rounded-lg bg-white/90 px-2 py-1 text-[10px] font-black text-tf-dark">
-                  {match.competition.shortName}
+                  {competitionFullName(match.competition.id, match.competition.name)}
                 </span>
               )}
             </div>
@@ -305,7 +306,7 @@ export function MatchSpotlightCard({
                   grid ? 'px-1.5 py-0.5 text-[8px] md:px-2 md:py-1 md:text-[10px]' : 'px-2 py-1 text-[10px]',
                 )}
               >
-                ★ {match.competition.shortName}
+                ★ {competitionFullName(match.competition.id, match.competition.name)}
               </span>
             ) : comp ? (
               <span
@@ -315,11 +316,11 @@ export function MatchSpotlightCard({
                   comp.labelText,
                 )}
               >
-                {match.competition.shortName}
+                {competitionFullName(match.competition.id, match.competition.name)}
               </span>
             ) : (
               <span className="rounded-lg bg-white/90 px-2 py-1 text-[10px] font-black text-tf-dark">
-                {match.competition.shortName}
+                {competitionFullName(match.competition.id, match.competition.name)}
               </span>
             )}
           </div>

@@ -2,6 +2,7 @@ import type { Match } from '../types/match'
 import { teams } from '../data/teams'
 import {
   EUROPE_MULTIPLEX_TITLES,
+  HEADLINE_CLUB_IDS,
   HEADLINE_PAIRS,
   type EuropeCompetitionId,
 } from '../data/talkFootEditorial'
@@ -10,6 +11,9 @@ import { addParisCalendarDays, matchCalendarDayKeyParis } from './time'
 
 const LIGUE1_IDS = new Set((teams['ligue-1'] ?? []).map((t) => t.id))
 const TOP_LEAGUE_IDS = new Set(['ligue-1', 'epl', 'laliga', 'serie-a', 'bund'])
+const FAME_CLUB_IDS = new Set<string>(HEADLINE_CLUB_IDS)
+const FAME_NAME =
+  /\b(psg|paris saint|marseille|\bom\b|\bol\b|lyon|lens|lille|monaco|real madrid|barcelona|barça|atl[eé]tico|manchester city|man city|arsenal|liverpool|chelsea|manchester united|man united|tottenham|bayern|dortmund|leverkusen|inter|milan|juventus|napoli|roma|benfica|porto|sporting)\b/i
 
 function kickoffMs(iso: string): number {
   const n = Date.parse(iso)
@@ -93,6 +97,39 @@ function bothTopSix(match: Match, editorial: TalkFootEditorialResolved): boolean
   return top.has(match.home.id) && top.has(match.away.id)
 }
 
+function isFamousClub(team: Match['home']): boolean {
+  if (FAME_CLUB_IDS.has(team.id)) return true
+  return FAME_NAME.test(`${team.name} ${team.shortName}`)
+}
+
+function fameBonus(match: Match): number {
+  return (isFamousClub(match.home) ? 20 : 0) + (isFamousClub(match.away) ? 20 : 0)
+}
+
+function frenchInEurope(match: Match): boolean {
+  return (
+    isLigue1InUclUel(match) ||
+    (match.competition.id === 'uecl' && (isLigue1Club(match.home.id) || isLigue1Club(match.away.id)))
+  )
+}
+
+/** Score d’affiche sans proximité — classer les chocs de la semaine. */
+export function weekInterestScore(
+  match: Match,
+  editorial: TalkFootEditorialResolved,
+  favoriteClubIds: string[] = [],
+): number {
+  if (match.status === 'live') return 8_000
+  let s = competitionInterest(match.competition.id)
+  if (isHeadlinePair(match, editorial) || isLigue1Choc(match, editorial)) s += 30
+  if (bothTopSix(match, editorial)) s += 15
+  if (frenchInEurope(match)) s += 15
+  if (hasClub(match, 'psg')) s += 25
+  if (involvesFavorite(match, favoriteClubIds)) s += 40
+  s += fameBonus(match)
+  return s
+}
+
 /** Score d’intérêt (48 h) — compétition, derby, PSG, favori, proximité. */
 export function posterScore(
   match: Match,
@@ -100,15 +137,8 @@ export function posterScore(
   favoriteClubIds: string[] = [],
   now: Date = new Date(),
 ): number {
-  if (match.status === 'live') return 8_000
-  let s = competitionInterest(match.competition.id)
-  if (isHeadlinePair(match, editorial) || isLigue1Choc(match, editorial)) s += 30
-  if (bothTopSix(match, editorial)) s += 15
-  if (isLigue1InUclUel(match) || (match.competition.id === 'uecl' && (isLigue1Club(match.home.id) || isLigue1Club(match.away.id)))) {
-    s += 15
-  }
-  if (hasClub(match, 'psg')) s += 25
-  if (involvesFavorite(match, favoriteClubIds)) s += 40
+  const s = weekInterestScore(match, editorial, favoriteClubIds)
+  if (match.status === 'live') return s
   const factor = proximityFactor(parisDayOffset(match, now))
   if (factor <= 0) return s
   return s * factor
@@ -260,6 +290,56 @@ export function multiplexSyntheticMatch(mux: TalkFootMultiplex, now: Date = new 
   }
 }
 
+function pickWeekChocs(
+  weekPool: Match[],
+  featuredId: string | undefined,
+  clubMatchId: string | undefined,
+  editorial: TalkFootEditorialResolved,
+  favoriteClubIds: string[],
+): Match[] {
+  const rest = weekPool.filter((m) => m.id !== featuredId && m.id !== clubMatchId)
+  const byScore = (a: Match, b: Match) => {
+    const ds = weekInterestScore(b, editorial, favoriteClubIds) - weekInterestScore(a, editorial, favoriteClubIds)
+    if (ds !== 0) return ds
+    return kickoffMs(a.kickoffAt) - kickoffMs(b.kickoffAt)
+  }
+  const uclWeek = weekPool.some((m) => m.competition.id === 'ucl')
+  if (!uclWeek) return [...rest].sort(byScore).slice(0, 5)
+
+  const frenchEurope = rest
+    .filter(
+      (m) =>
+        (m.competition.id === 'ucl' || m.competition.id === 'uel') &&
+        (isLigue1Club(m.home.id) || isLigue1Club(m.away.id)),
+    )
+    .sort(byScore)
+  const otherUcl = rest
+    .filter(
+      (m) =>
+        m.competition.id === 'ucl' &&
+        !isLigue1Club(m.home.id) &&
+        !isLigue1Club(m.away.id),
+    )
+    .sort(byScore)
+
+  const picked: Match[] = []
+  const seen = new Set<string>()
+  const push = (m: Match) => {
+    if (seen.has(m.id) || picked.length >= 5) return
+    seen.add(m.id)
+    picked.push(m)
+  }
+  for (const m of frenchEurope) push(m)
+  for (const m of otherUcl) push(m)
+  if (picked.filter((m) => m.competition.id === 'ucl').length < 3) {
+    for (const m of otherUcl) push(m)
+  }
+  if (picked.length < 5) {
+    for (const m of [...rest].sort(byScore)) push(m)
+  }
+  return [...picked].sort(byScore).slice(0, 5)
+}
+
 export function pickTalkFootHomeBoard(
   matches: Match[],
   now: Date = new Date(),
@@ -310,10 +390,7 @@ export function pickTalkFootHomeBoard(
   const clubMatch =
     clubPool.find((m) => m.id !== featured?.id) ?? clubPool[0] ?? null
 
-  const weekChocs = [...weekPool]
-    .sort((a, b) => posterScore(b, ed, favoriteClubIds, now) - posterScore(a, ed, favoriteClubIds, now))
-    .filter((m) => m.id !== featured?.id && m.id !== clubMatch?.id)
-    .slice(0, 5)
+  const weekChocs = pickWeekChocs(weekPool, featured?.id, clubMatch?.id, ed, favoriteClubIds)
 
   const alsoTonight = weekChocs.slice(0, 2)
 

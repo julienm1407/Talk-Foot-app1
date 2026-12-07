@@ -104,7 +104,7 @@ const MatchesContext = createContext<MatchesContextValue | null>(null)
 export function MatchesProvider({ children }: { children: React.ReactNode }) {
   const season = useOptionalSeasonMode()
   const cdmSeasonActive = season?.isCdm2026 === true
-  const cachedOnMount = useMemo(() => readMatchesSessionCache(), [])
+  const cachedOnMount = useMemo(() => mergeCoupeDeFrance32es(readMatchesSessionCache()), [])
   const [matches, setMatches] = useState<Match[]>(() => cachedOnMount)
   const [loading, setLoading] = useState(() => cachedOnMount.length === 0)
   const [error, setError] = useState<string | null>(null)
