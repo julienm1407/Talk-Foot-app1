@@ -2,11 +2,8 @@ import { officialTeamColors } from '../../utils/clubIdentity'
 import { formatSocialCount } from '../../utils/socialCountDisplay'
 import { hubTeamLabel } from '../../utils/teamCardLabel'
 import { cn } from '../../utils/cn'
-import {
-  ambiancePercents,
-  tifoTierThreshold,
-  type TribuneCamp,
-} from '../../utils/liveTribuneCamp'
+import { tifoTierThreshold, type TribuneCamp } from '../../utils/liveTribuneCamp'
+import type { TribuneAmbianceState } from '../../utils/tribuneAmbiance'
 import type { Match } from '../../types/match'
 import type { TribuneFxBurst } from '../../hooks/useLiveTribunePresence'
 
@@ -28,17 +25,20 @@ export function ChatAmbianceStrip({
   camp: TribuneCamp | null
   onPickCamp: (camp: TribuneCamp) => void
   counts: { home: number; away: number; neutral: number }
-  ambiance: { home: number; away: number }
+  ambiance: TribuneAmbianceState
   pinnedTifo: { name: string; palier: number } | null
 }) {
   const homeShort = clubShort(match.home)
   const awayShort = clubShort(match.away)
   const hp = officialTeamColors(match.home).primary
   const ap = officialTeamColors(match.away).primary
-  const amp = ambiancePercents(ambiance.home, ambiance.away)
+  const homePct = ambiance.displayHomePct
+  const awayPct = ambiance.displayAwayPct
+  const showPct = homePct != null && awayPct != null && !ambiance.crowdTooSmall
   const homeN = formatSocialCount(counts.home)
   const awayN = formatSocialCount(counts.away)
   const neuN = formatSocialCount(counts.neutral)
+  const matchShow = ambiance.matchHomePct != null && ambiance.matchAwayPct != null
 
   return (
     <div className="mb-1.5 shrink-0 space-y-1">
@@ -66,26 +66,44 @@ export function ChatAmbianceStrip({
         ))}
       </div>
       <div className="flex items-center gap-2">
-        <span className="shrink-0 text-[9px] font-black uppercase tracking-wide text-sky-100/70">Ambiance</span>
-        <div className="flex h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10">
-          {camp === 'away' ? (
-            <>
-              <div className="h-full" style={{ width: `${amp.away}%`, background: ap }} />
-              <div className="h-full" style={{ width: `${amp.home}%`, background: hp }} />
-            </>
-          ) : (
-            <>
-              <div className="h-full" style={{ width: `${amp.home}%`, background: hp }} />
-              <div className="h-full" style={{ width: `${amp.away}%`, background: ap }} />
-            </>
-          )}
-        </div>
-        <span className="shrink-0 text-[10px] font-bold text-white/80">
-          {camp === 'away'
-            ? `${awayShort} ${amp.away} % · ${amp.home} % ${homeShort}`
-            : `${homeShort} ${amp.home} % · ${amp.away} % ${awayShort}`}
+        <span className="shrink-0 text-[9px] font-black uppercase tracking-wide text-sky-100/70">
+          Ambiance en direct
         </span>
+        {showPct ? (
+          <>
+            <div className="flex h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10">
+              {camp === 'away' ? (
+                <>
+                  <div className="h-full" style={{ width: `${awayPct}%`, background: ap }} />
+                  <div className="h-full" style={{ width: `${homePct}%`, background: hp }} />
+                </>
+              ) : (
+                <>
+                  <div className="h-full" style={{ width: `${homePct}%`, background: hp }} />
+                  <div className="h-full" style={{ width: `${awayPct}%`, background: ap }} />
+                </>
+              )}
+            </div>
+            <span className="shrink-0 text-[10px] font-bold text-white/80">
+              {camp === 'away'
+                ? `${awayShort} ${awayPct} % · ${homePct} % ${homeShort}`
+                : `${homeShort} ${homePct} % · ${awayPct} % ${awayShort}`}
+            </span>
+          </>
+        ) : (
+          <p className="min-w-0 flex-1 truncate text-[10px] font-semibold text-white/55">
+            Ambiance : pas encore assez de monde
+          </p>
+        )}
       </div>
+      {matchShow ? (
+        <p className="truncate text-[9px] font-semibold text-white/45">
+          Ambiance du match{' '}
+          {camp === 'away'
+            ? `${awayShort} ${ambiance.matchAwayPct} % · ${ambiance.matchHomePct} % ${homeShort}`
+            : `${homeShort} ${ambiance.matchHomePct} % · ${ambiance.matchAwayPct} % ${awayShort}`}
+        </p>
+      ) : null}
       {pinnedTifo ? (
         <p className="truncate rounded-md bg-black/35 px-2 py-0.5 text-center text-[10px] font-black text-white">
           🎉 Tifo {pinnedTifo.name} · palier {pinnedTifo.palier}

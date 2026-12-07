@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
 import { getSupabaseBrowserClient } from '../lib/supabase/client'
 import { ensureSupabaseChatSession } from '../lib/supabase/ensureSession'
 import { isSupabaseConfigured } from '../lib/supabase/isEnabled'
+import { postgresChangesEqFilter } from '../lib/supabase/realtimeEqFilter'
 import { syncRealtimeAuth } from '../lib/supabase/syncRealtimeAuth'
+import { fetchMatchTribuneAmbiance, recordMatchTribuneFx } from '../lib/supabase/tribuneAmbiance'
+import {
+  EMPTY_TRIBUNE_AMBIANCE,
+  snapshotFromRow,
+  type TribuneAmbianceState,
+} from '../utils/tribuneAmbiance'
 import type { TribuneCamp, TribuneFxKind } from '../utils/liveTribuneCamp'
 
 export type TribuneFxBurst = {
@@ -15,7 +23,28 @@ export type TribuneFxBurst = {
 type CampCounts = { home: number; away: number; neutral: number }
 
 const FX_EVENT = 'tribune_fx'
-const AMBIANCE_WINDOW_MS = 120_000
+const REFRESH_MS = 15_000
+const SNAP_KEY = 'tf-tribune-ambiance-v1'
+
+function readCachedAmbiance(matchId: string): TribuneAmbianceState | null {
+  try {
+    const raw = sessionStorage.getItem(`${SNAP_KEY}:${matchId}`)
+    if (!raw) return null
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object') return null
+    return parsed as TribuneAmbianceState
+  } catch {
+    return null
+  }
+}
+
+function writeCachedAmbiance(matchId: string, snap: TribuneAmbianceState): void {
+  try {
+    sessionStorage.setItem(`${SNAP_KEY}:${matchId}`, JSON.stringify(snap))
+  } catch {
+    /* private mode */
+  }
+}
 
 function channelName(matchId: string) {
   return `live_tribune:${matchId}`
@@ -45,37 +74,61 @@ export function useLiveTribunePresence(opts: {
   const { matchId, camp, displayName, enabled } = opts
   const [counts, setCounts] = useState<CampCounts>(emptyCounts())
   const [burst, setBurst] = useState<TribuneFxBurst | null>(null)
-  const [ambiance, setAmbiance] = useState({ home: 0, away: 0 })
+  const [ambiance, setAmbiance] = useState<TribuneAmbianceState>(EMPTY_TRIBUNE_AMBIANCE)
   const [butCries, setButCries] = useState({ home: 0, away: 0 })
-  const ambianceRef = useRef<{ camp: 'home' | 'away'; at: number }[]>([])
   const channelRef = useRef<ReturnType<NonNullable<ReturnType<typeof getSupabaseBrowserClient>>['channel']> | null>(
     null,
   )
   const readyRef = useRef(false)
+  const matchIdRef = useRef(matchId)
+  matchIdRef.current = matchId
 
-  const bumpAmbiance = useCallback((side: TribuneCamp, at: number) => {
-    if (side !== 'home' && side !== 'away') return
-    const now = at
-    ambianceRef.current = [...ambianceRef.current.filter((x) => now - x.at < AMBIANCE_WINDOW_MS), { camp: side, at: now }]
-    const home = ambianceRef.current.filter((x) => x.camp === 'home').length
-    const away = ambianceRef.current.filter((x) => x.camp === 'away').length
-    setAmbiance({ home, away })
+  const applyBurst = useCallback((fx: TribuneFxBurst) => {
+    setBurst(fx)
+    if (fx.kind === 'but' && (fx.camp === 'home' || fx.camp === 'away')) {
+      const side: 'home' | 'away' = fx.camp
+      setButCries((prev) => ({ ...prev, [side]: prev[side] + 1 }))
+    }
+    window.setTimeout(() => {
+      setBurst((cur) => (cur?.id === fx.id ? null : cur))
+    }, 2200)
   }, [])
 
-  const applyBurst = useCallback(
-    (fx: TribuneFxBurst) => {
-      setBurst(fx)
-      bumpAmbiance(fx.camp, fx.at)
-      if (fx.kind === 'but' && (fx.camp === 'home' || fx.camp === 'away')) {
-        const side: 'home' | 'away' = fx.camp
-        setButCries((prev) => ({ ...prev, [side]: prev[side] + 1 }))
-      }
-      window.setTimeout(() => {
-        setBurst((cur) => (cur?.id === fx.id ? null : cur))
-      }, 2200)
-    },
-    [bumpAmbiance],
-  )
+  const applySnapshot = useCallback((next: TribuneAmbianceState, persistMatchId?: string) => {
+    setAmbiance(next)
+    if (persistMatchId) writeCachedAmbiance(persistMatchId, next)
+    setButCries((prev) => ({
+      home: Math.max(prev.home, next.liveButHome),
+      away: Math.max(prev.away, next.liveButAway),
+    }))
+  }, [])
+
+  useEffect(() => {
+    if (!matchId || !isSupabaseConfigured()) {
+      setAmbiance(EMPTY_TRIBUNE_AMBIANCE)
+      return
+    }
+    const sb = getSupabaseBrowserClient()
+    if (!sb) return
+    const cached = readCachedAmbiance(matchId)
+    if (cached) applySnapshot(cached)
+    else setAmbiance(EMPTY_TRIBUNE_AMBIANCE)
+    let cancelled = false
+    const loadSnapshot = async () => {
+      const session = await ensureSupabaseChatSession(sb)
+      if (!session || cancelled) return
+      const snap = await fetchMatchTribuneAmbiance(sb, matchId)
+      if (!cancelled && snap) applySnapshot(snap, matchId)
+    }
+    void loadSnapshot()
+    const tick = window.setInterval(() => {
+      void loadSnapshot()
+    }, REFRESH_MS)
+    return () => {
+      cancelled = true
+      window.clearInterval(tick)
+    }
+  }, [matchId, applySnapshot])
 
   useEffect(() => {
     if (!enabled || !matchId || !camp || !isSupabaseConfigured()) {
@@ -97,6 +150,8 @@ export function useLiveTribunePresence(opts: {
       const session = await ensureSupabaseChatSession(sb)
       if (!session || cancelled) return
       await syncRealtimeAuth(sb)
+      if (cancelled) return
+
       const topic = channelName(matchId)
       for (const existing of sb.getChannels()) {
         const t = existing.topic ?? ''
@@ -104,6 +159,7 @@ export function useLiveTribunePresence(opts: {
           void sb.removeChannel(existing)
         }
       }
+      const matchFilter = postgresChangesEqFilter('match_id', matchId)
       const ch = sb.channel(topic, {
         config: { presence: { key: session.user.id }, broadcast: { self: false } },
       })
@@ -117,6 +173,20 @@ export function useLiveTribunePresence(opts: {
         if (!p?.id || !p.kind || !p.camp) return
         applyBurst({ id: p.id, kind: p.kind, camp: p.camp, at: p.at ?? Date.now() })
       })
+      ch.on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'match_tribune_ambiance',
+          filter: matchFilter,
+        },
+        (payload: RealtimePostgresChangesPayload<Record<string, unknown>>) => {
+          if (matchIdRef.current !== matchId) return
+          const row = payload.new as Record<string, unknown> | undefined
+          if (row && typeof row === 'object') applySnapshot(snapshotFromRow(row), matchId)
+        },
+      )
       await ch.subscribe(async (status) => {
         if (status !== 'SUBSCRIBED' || cancelled) return
         readyRef.current = true
@@ -135,11 +205,17 @@ export function useLiveTribunePresence(opts: {
         if (client) void client.removeChannel(ch)
       }
     }
-  }, [enabled, matchId, camp, displayName, applyBurst])
+  }, [enabled, matchId, camp, displayName, applyBurst, applySnapshot])
 
   const publishFx = useCallback(
     async (kind: TribuneFxKind) => {
-      if (!camp || camp === 'neutral' && kind === 'but') return false
+      if (!camp || !matchId) return false
+      if (camp === 'neutral' && kind === 'but') return false
+      const sb = getSupabaseBrowserClient()
+      if (!sb || !isSupabaseConfigured()) return false
+      const recorded = await recordMatchTribuneFx(sb, matchId, camp, kind)
+      if (recorded.ambiance) applySnapshot(recorded.ambiance, matchId)
+      if (!recorded.ok) return false
       const fx: TribuneFxBurst = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         kind,
@@ -157,11 +233,10 @@ export function useLiveTribunePresence(opts: {
       }
       return true
     },
-    [applyBurst, camp],
+    [applyBurst, applySnapshot, camp, matchId],
   )
 
-  const displayCounts =
-    camp && counts[camp] === 0 ? { ...counts, [camp]: 1 } : counts
+  const displayCounts = camp && counts[camp] === 0 ? { ...counts, [camp]: 1 } : counts
 
   return { counts: displayCounts, burst, ambiance, butCries, publishFx }
 }

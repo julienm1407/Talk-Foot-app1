@@ -9,7 +9,6 @@ import { nativeShareStory } from '../../utils/shareStoryCard'
 import { renderTribuneSouvenir } from '../../utils/renderTribuneSouvenir'
 import { officialTeamColors } from '../../utils/clubIdentity'
 import {
-  ambiancePercents,
   autoTribuneCamp,
   readLiveTribuneCamp,
   tifoRichnessTier,
@@ -125,7 +124,9 @@ export function MatchLiveTribune({
   const cooling = now < cooldownUntil
   const live = match.status === 'live'
   const butOpen = live && goalSide != null && now < goalUntil && camp === goalSide
-  const amp = ambiancePercents(ambiance.home, ambiance.away)
+  const showPct = !ambiance.crowdTooSmall && ambiance.displayHomePct != null && ambiance.displayAwayPct != null
+  const homePct = ambiance.displayHomePct ?? 0
+  const awayPct = ambiance.displayAwayPct ?? 0
   const myCount = camp ? counts[camp] : 0
   const butLabel = goalSide ? formatSocialCount(butCries[goalSide]) : null
 
@@ -145,7 +146,7 @@ export function MatchLiveTribune({
         match,
         camp,
         campCount: myCount,
-        ambiancePercent: camp === 'away' ? amp.away : amp.home,
+        ambiancePercent: camp === 'away' ? awayPct : homePct,
       })
       const vs = `${homeName}–${awayName}`
       const out = await nativeShareStory({
@@ -277,25 +278,27 @@ export function MatchLiveTribune({
 
       <div>
         <div className="mb-1 flex items-center justify-between text-[10px] font-black uppercase tracking-wide text-tf-app-muted">
-          <span>Ambiance</span>
+          <span>Ambiance en direct</span>
           <span className="normal-case tracking-normal text-white/70">
-            {camp === 'away'
-              ? `${awayShort} ${amp.away} % · ${amp.home} % ${homeShort}`
-              : `${homeShort} ${amp.home} % · ${amp.away} % ${awayShort}`}
+            {showPct
+              ? camp === 'away'
+                ? `${awayShort} ${awayPct} % · ${homePct} % ${homeShort}`
+                : `${homeShort} ${homePct} % · ${awayPct} % ${awayShort}`
+              : 'pas encore assez de monde'}
           </span>
         </div>
         <div className="flex h-2.5 overflow-hidden rounded-full bg-white/10">
-          {camp === 'away' ? (
+          {showPct && camp === 'away' ? (
             <>
-              <div className="h-full" style={{ width: `${amp.away}%`, background: ap }} />
-              <div className="h-full" style={{ width: `${amp.home}%`, background: hp }} />
+              <div className="h-full" style={{ width: `${awayPct}%`, background: ap }} />
+              <div className="h-full" style={{ width: `${homePct}%`, background: hp }} />
             </>
-          ) : (
+          ) : showPct ? (
             <>
-              <div className="h-full" style={{ width: `${amp.home}%`, background: hp }} />
-              <div className="h-full" style={{ width: `${amp.away}%`, background: ap }} />
+              <div className="h-full" style={{ width: `${homePct}%`, background: hp }} />
+              <div className="h-full" style={{ width: `${awayPct}%`, background: ap }} />
             </>
-          )}
+          ) : null}
         </div>
       </div>
 

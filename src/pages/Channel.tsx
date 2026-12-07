@@ -154,7 +154,6 @@ import {
   resolveTalkFootMultiplex,
 } from '../utils/talkFootMatchOfTheDay'
 import {
-  ambiancePercents,
   autoTribuneCamp,
   readLiveTribuneCamp,
   tifoTierThreshold,
@@ -1636,12 +1635,20 @@ export function ChannelPage() {
   useEffect(() => {
     if (!match?.id) return
     writeTribuneMatchSnap(match.id, {
-      homeFx: tribuneAmbiance.home,
-      awayFx: tribuneAmbiance.away,
+      homeFx: tribuneAmbiance.displayHomePct ?? tribuneAmbiance.matchHome,
+      awayFx: tribuneAmbiance.displayAwayPct ?? tribuneAmbiance.matchAway,
       homeCount: tribuneCounts.home,
       awayCount: tribuneCounts.away,
     })
-  }, [match?.id, tribuneAmbiance.home, tribuneAmbiance.away, tribuneCounts.home, tribuneCounts.away])
+  }, [
+    match?.id,
+    tribuneAmbiance.displayHomePct,
+    tribuneAmbiance.displayAwayPct,
+    tribuneAmbiance.matchHome,
+    tribuneAmbiance.matchAway,
+    tribuneCounts.home,
+    tribuneCounts.away,
+  ])
   useEffect(() => {
     const h = match?.score?.home ?? 0
     const a = match?.score?.away ?? 0
@@ -1827,15 +1834,17 @@ export function ChannelPage() {
       text: m.text,
       likes: m.likes ?? 0,
     }))
-    const amp = ambiancePercents(tribuneAmbiance.home, tribuneAmbiance.away)
     const camp = liveCamp ?? readLiveTribuneCamp(match.id)
     const campLabel =
       camp === 'away' ? match.away.shortName : camp === 'home' ? match.home.shortName : match.home.shortName
-    const pct = camp === 'away' ? amp.away : amp.home
+    const pct = camp === 'away' ? tribuneAmbiance.matchAwayPct : tribuneAmbiance.matchHomePct
     const n = camp === 'away' ? tribuneCounts.away : tribuneCounts.home
     const nLabel = formatSocialCount(n)
     const palier = tifoTierThreshold(n)
-    const parts = [`Ambiance ${campLabel} ${pct} %`]
+    const parts =
+      pct == null
+        ? ['Ambiance : pas encore assez de monde']
+        : [`Ambiance du match ${campLabel} ${pct} %`]
     if (nLabel) parts.push(`${nLabel} supporters`)
     if (palier > 0) parts.push(`Tifo palier ${palier}`)
     return {
@@ -1853,8 +1862,8 @@ export function ChannelPage() {
     bestReplayMessages,
     smTimelineHighlights,
     authUser?.displayName,
-    tribuneAmbiance.home,
-    tribuneAmbiance.away,
+    tribuneAmbiance.matchHomePct,
+    tribuneAmbiance.matchAwayPct,
     tribuneCounts.home,
     tribuneCounts.away,
     liveCamp,
