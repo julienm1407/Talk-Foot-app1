@@ -2013,7 +2013,7 @@ export function ChannelPage() {
 
   useEffect(() => {
     if (searchParams.get('paris') !== '1' || !match) return
-    setMobilePanel('paris')
+    setChannelView('pronos')
     const scrollTimer = window.setTimeout(() => {
       betCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
     }, 150)
@@ -2148,7 +2148,7 @@ export function ChannelPage() {
       }
     }
     if (id === 'exact_score') {
-      setMobilePanel('paris')
+      setChannelView('pronos')
       setExactScoreFocusNonce((n) => n + 1)
       return
     }
