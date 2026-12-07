@@ -65,6 +65,9 @@ export function MatchRecapCard({
         {match.home.shortName} {h}–{a} {match.away.shortName}
       </p>
       {scorersLine ? <p className="mt-1 text-xs font-semibold text-tf-app-muted">{scorersLine}</p> : null}
+      {recap.ambiance?.line ? (
+        <p className="mt-2 text-sm font-bold text-tf-app-fg">{recap.ambiance.line}</p>
+      ) : null}
       {bestBettorName ? (
         <p className="mt-2 text-sm font-bold text-tf-app-fg">Meilleur pronostiqueur : {bestBettorName}</p>
       ) : null}

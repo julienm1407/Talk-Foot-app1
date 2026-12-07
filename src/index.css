@@ -3153,9 +3153,9 @@ body::before {
   overflow: visible;
 }
 
-/* Live : au-dessus de Match / Compo / Paris / Stade (BottomNav absente). */
+/* Live : au-dessus de Match / Compo / Pronos (BottomNav absente). */
 .tf-chat-compose-mobile-shell--channel {
-  /* Au-dessus de Match / Compo / Paris / Stade + barre système Android. */
+  /* Au-dessus de Match / Compo / Pronos + barre système Android. */
   bottom: calc(var(--tf-sys-bottom-inset, 0px) + 4.85rem) !important;
   z-index: 2147482510 !important;
   /* Le padding safe-area du shell ne doit pas laisser voir le terrain à travers. */

@@ -13,12 +13,17 @@ export type MatchRecapTopMessage = {
   likes: number
 }
 
+export type MatchRecapAmbiance = {
+  line: string
+}
+
 export type MatchRecapModel = {
   match: Match
   scorers: MatchRecapScorer[]
   bestBettorName: string | null
   topMessages: MatchRecapTopMessage[]
   correctPronos: number
+  ambiance?: MatchRecapAmbiance | null
 }
 
 export function scorersFromHighlights(highlights: Highlight[]): MatchRecapScorer[] {

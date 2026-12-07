@@ -24,7 +24,7 @@ export function MobileChatComposerDock({
   className?: string
   gridRowClassName?: string
   ariaLabel?: string
-  /** `channel` : au-dessus des onglets Match / Compo / Paris / Stade (pas de BottomNav). */
+  /** `channel` : au-dessus des onglets Match / Compo / Pronos (pas de BottomNav). */
   variant?: 'nav' | 'channel'
 }) {
   const mobileTouch = useIsMobileTouchViewport()

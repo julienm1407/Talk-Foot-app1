@@ -9,6 +9,54 @@ export function tribuneCampToZone(camp: TribuneCamp): MatchTribuneZone {
   return 'neutres'
 }
 
+export function zoneToTribuneCamp(zone: MatchTribuneZone): TribuneCamp {
+  if (zone === 'home-ultras') return 'home'
+  if (zone === 'away-ultras') return 'away'
+  return 'neutral'
+}
+
+export type TribuneMatchSnap = {
+  homeFx: number
+  awayFx: number
+  homeCount: number
+  awayCount: number
+}
+
+const SNAP_KEY = 'talkfoot.tribuneSnap.v1'
+
+export function readTribuneMatchSnap(matchId: string | undefined): TribuneMatchSnap | null {
+  if (!matchId) return null
+  try {
+    const raw = sessionStorage.getItem(SNAP_KEY)
+    if (!raw) return null
+    const p: unknown = JSON.parse(raw)
+    if (!p || typeof p !== 'object' || Array.isArray(p)) return null
+    const v = (p as Record<string, unknown>)[matchId]
+    if (!v || typeof v !== 'object') return null
+    const s = v as TribuneMatchSnap
+    if (typeof s.homeFx !== 'number') return null
+    return s
+  } catch {
+    return null
+  }
+}
+
+export function writeTribuneMatchSnap(matchId: string, snap: TribuneMatchSnap): void {
+  try {
+    let prev: Record<string, TribuneMatchSnap> = {}
+    const raw = sessionStorage.getItem(SNAP_KEY)
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        prev = parsed as Record<string, TribuneMatchSnap>
+      }
+    }
+    sessionStorage.setItem(SNAP_KEY, JSON.stringify({ ...prev, [matchId]: snap }))
+  } catch {
+    /* private mode */
+  }
+}
+
 export type TribuneFxKind = 'clap' | 'smoke' | 'chant' | 'flash' | 'but'
 
 const CAMP_STORE_KEY = 'talkfoot.liveTribuneCamp.v1'

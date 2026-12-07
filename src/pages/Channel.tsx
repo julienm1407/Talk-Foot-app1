@@ -24,7 +24,7 @@ import {
 import { extractCoachesFromSmFixture } from '../api/sportMonks/extractCoachesFromSmFixture'
 import { useSportMonksFixtureLiveStats } from '../hooks/useSportMonksFixtureLiveStats'
 import { BetWidget } from '../components/bet/BetWidget'
-import { MatchLiveTribune } from '../components/channel/MatchLiveTribune'
+import { ChatAmbianceStrip, ChatFxBurstLayer, pinnedTifoForCamp } from '../components/channel/ChatLiveFx'
 import { MatchFavoriteButton } from '../components/fan/MatchFavoriteButton'
 import { MatchHeadToHeadPanel } from '../components/channel/MatchHeadToHeadPanel'
 import { MatchHighlights } from '../components/channel/MatchHighlights'
@@ -153,7 +153,23 @@ import {
   isTalkFootMultiplexId,
   resolveTalkFootMultiplex,
 } from '../utils/talkFootMatchOfTheDay'
-import { autoTribuneCamp, tribuneCampToZone } from '../utils/liveTribuneCamp'
+import {
+  ambiancePercents,
+  autoTribuneCamp,
+  readLiveTribuneCamp,
+  tifoTierThreshold,
+  tribuneCampToZone,
+  TRIBUNE_BUT_WINDOW_MS,
+  TRIBUNE_FX_COOLDOWN_MS,
+  writeLiveTribuneCamp,
+  writeTribuneMatchSnap,
+  zoneToTribuneCamp,
+  type TribuneCamp,
+  type TribuneFxKind,
+} from '../utils/liveTribuneCamp'
+import { useLiveTribunePresence } from '../hooks/useLiveTribunePresence'
+import { formatSocialCount } from '../utils/socialCountDisplay'
+import { officialTeamColors } from '../utils/clubIdentity'
 import { EuropeMultiplexScoreboard } from '../components/channel/EuropeMultiplexScoreboard'
 import { ShareStoryActions } from '../components/share/ShareStoryActions'
 import { MatchRecapCard } from '../components/match/MatchRecapCard'
@@ -212,13 +228,6 @@ type PaidFxLayer = {
 
 const PAID_FX_LAYER_MS = 4200
 const MAX_PAID_FX_LAYERS = 16
-
-const FLARE_COLOR_OPTIONS: { id: FlareColor; label: string; swatch: string }[] = [
-  { id: 'red', label: 'Rouge', swatch: '#ef4444' },
-  { id: 'blue', label: 'Bleu', swatch: '#3b82f6' },
-  { id: 'green', label: 'Vert', swatch: '#22c55e' },
-  { id: 'yellow', label: 'Jaune', swatch: '#eab308' },
-]
 
 const FLARE_COLOR_LABELS: Record<FlareColor, string> = {
   red: 'rouge',
@@ -815,13 +824,6 @@ function liveChatVisibleInTribune(msg: ChatMessageItem, zone: MatchTribuneZone):
   return msg.matchTribune === zone
 }
 
-function paidAnimationToReactionType(id: PaidAnimation['id']): ReactionType {
-  if (id === 'fumigene') return 'flare'
-  if (id === 'ola') return 'confetti'
-  if (id === 'tifo-geant') return 'goal'
-  return 'rage'
-}
-
 function reactionTypeToPaidFx(
   type: ReactionType,
   opts?: { tifoSide?: 'home' | 'away'; flareColor?: FlareColor },
@@ -1082,7 +1084,6 @@ export function ChannelPage() {
             : 'border-[#4f7ea8] bg-[#0e2a45] text-sky-100',
     )
   const chSheetTitle = L ? 'text-[#023458]' : 'text-sky-100'
-  const chSheetSubtitle = L ? 'text-[#4d6f8d]' : 'text-sky-200/80'
   const chSideInset =
     'rounded-lg border border-[#4a7faa]/55 bg-[#0c2d4a] text-center text-xs font-semibold leading-snug text-sky-100'
   const chSideSelect =
@@ -1119,15 +1120,6 @@ export function ChannelPage() {
   const chFxPanelShell = L
     ? 'rounded-xl border border-slate-200 bg-white shadow-xl'
     : 'rounded-xl bg-[#102945] shadow-xl'
-  const chFxSectionLabel = L ? 'text-[#3a5872]' : 'text-sky-200/70'
-  const chFxMuted = L ? 'text-[#3d5670]' : 'text-sky-200/85'
-  const chFxTitle = L ? 'text-[#023458]' : 'text-sky-100/85'
-  const chFxPanelBtn = L
-    ? 'rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-left transition hover:border-sky-300/60 hover:bg-sky-50'
-    : 'rounded-md border border-[#4b6f90] bg-[#0b2741] px-2 py-1.5 text-left transition hover:border-orange-400/60'
-  const chFxCloseBtn = L
-    ? 'rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-[#023458]'
-    : 'rounded border border-[#5f81a1] px-1.5 py-0.5 text-[10px] font-bold text-sky-100'
   const navigate = useNavigate()
   const { matchId } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -1183,9 +1175,6 @@ export function ChannelPage() {
   const awayName = match?.away.name ?? match?.away.shortName ?? 'Nantes'
   const homeFullName = match?.home.name ?? homeName
   const awayFullName = match?.away.name ?? awayName
-  /** Libellés courts pour les boutons FX tifo (évite la troncature sur mobile). */
-  const tifoFxHomeLabel = match?.home.shortName ?? homeName
-  const tifoFxAwayLabel = match?.away.shortName ?? awayName
   const initialHomeScore = match?.score?.home ?? 0
   const initialAwayScore = match?.score?.away ?? 0
   const [clockScore, setClockScore] = useState({ home: initialHomeScore, away: initialAwayScore })
@@ -1240,8 +1229,7 @@ export function ChannelPage() {
   const isFinished = status === 'finished'
   const showMobileChannelChrome = useIsMobileTouchViewport()
   const [standingsModalOpen, setStandingsModalOpen] = useState(false)
-  const [tribuneModalOpen, setTribuneModalOpen] = useState(false)
-  const [mobilePanel, setMobilePanel] = useState<'match' | 'paris' | 'tribune' | null>(null)
+  const [mobilePanel, setMobilePanel] = useState<'match' | 'paris' | null>(null)
   const [mobileMatchTab, setMobileMatchTab] = useState<ChannelMatchTab>('stats')
   const [desktopFeedTab, setDesktopFeedTab] = useState<'stats' | 'tat' | 'actions' | 'classement'>('actions')
   const { starters, bench, formations, lineupSource, lineupFixture } = useSportMonksFixtureLineups(
@@ -1623,8 +1611,75 @@ export function ChannelPage() {
     match?.id ?? matchId,
     autoTribune ? tribuneCampToZone(autoTribune) : null,
   )
-  const [tifoCheerSide, setTifoCheerSide] = useState<'home' | 'away'>('home')
-  const [flareColor, setFlareColor] = useState<FlareColor>('red')
+  const liveCamp: TribuneCamp | null = match
+    ? zoneToTribuneCamp(selectedTribune)
+    : null
+  const pickLiveCamp = (next: TribuneCamp) => {
+    if (!match?.id) return
+    writeLiveTribuneCamp(match.id, next)
+    setSelectedTribune(tribuneCampToZone(next))
+  }
+  const { counts: tribuneCounts, burst: tribuneBurst, ambiance: tribuneAmbiance, butCries, publishFx } =
+    useLiveTribunePresence({
+      matchId: match?.id,
+      camp: liveCamp,
+      displayName: authUser?.displayName ?? 'Fan',
+      enabled: Boolean(match?.id && liveCamp && !chatLocked),
+    })
+  const [fxCooldownUntil, setFxCooldownUntil] = useState(0)
+  const [goalSide, setGoalSide] = useState<'home' | 'away' | null>(null)
+  const [goalUntil, setGoalUntil] = useState(0)
+  const [kickoffTifoOn, setKickoffTifoOn] = useState(false)
+  const scoreFxRef = useRef({ home: match?.score?.home ?? 0, away: match?.score?.away ?? 0 })
+  const kickoffTifoShownRef = useRef(false)
+  const pinnedTifo = match ? pinnedTifoForCamp(liveCamp, match, tribuneCounts) : null
+  useEffect(() => {
+    if (!match?.id) return
+    writeTribuneMatchSnap(match.id, {
+      homeFx: tribuneAmbiance.home,
+      awayFx: tribuneAmbiance.away,
+      homeCount: tribuneCounts.home,
+      awayCount: tribuneCounts.away,
+    })
+  }, [match?.id, tribuneAmbiance.home, tribuneAmbiance.away, tribuneCounts.home, tribuneCounts.away])
+  useEffect(() => {
+    const h = match?.score?.home ?? 0
+    const a = match?.score?.away ?? 0
+    const prev = scoreFxRef.current
+    if (h > prev.home) {
+      setGoalSide('home')
+      setGoalUntil(Date.now() + TRIBUNE_BUT_WINDOW_MS)
+    } else if (a > prev.away) {
+      setGoalSide('away')
+      setGoalUntil(Date.now() + TRIBUNE_BUT_WINDOW_MS)
+    }
+    scoreFxRef.current = { home: h, away: a }
+  }, [match?.score?.home, match?.score?.away])
+  useEffect(() => {
+    if (status !== 'live' || !match || kickoffTifoShownRef.current) return
+    const kick = Date.parse(match.kickoffAt)
+    if (!Number.isFinite(kick)) return
+    if (nowMs - kick < 0 || nowMs - kick > 4 * 60_000) return
+    if (liveCamp !== 'home' && liveCamp !== 'away') return
+    const tifo = pinnedTifoForCamp(liveCamp, match, tribuneCounts)
+    if (!tifo) return
+    kickoffTifoShownRef.current = true
+    setKickoffTifoOn(true)
+    const hide = window.setTimeout(() => setKickoffTifoOn(false), 4500)
+    return () => window.clearTimeout(hide)
+  }, [status, match, nowMs, liveCamp, tribuneCounts])
+  const fxCooling = nowMs < fxCooldownUntil
+  const butOpen =
+    status === 'live' &&
+    goalSide != null &&
+    nowMs < goalUntil &&
+    liveCamp === goalSide
+  const tapChatFx = async (kind: TribuneFxKind) => {
+    if (!liveCamp || fxCooling || isFinished || chatLocked) return
+    if (kind === 'but' && !butOpen) return
+    setFxCooldownUntil(Date.now() + TRIBUNE_FX_COOLDOWN_MS)
+    await publishFx(kind)
+  }
   const channelDesktopGrid = showMobileChannelChrome ? CHANNEL_TOUCH_GRID : CHANNEL_DESKTOP_GRID
   const betCardRef = useRef<HTMLDivElement | null>(null)
   const [animationsOpen, setAnimationsOpen] = useState(false)
@@ -1633,7 +1688,6 @@ export function ChannelPage() {
     if (isFinished) setAnimationsOpen(false)
   }, [isFinished])
   const [paidFxLayers, setPaidFxLayers] = useState<PaidFxLayer[]>([])
-  const [stadiumFxTotal, setStadiumFxTotal] = useState(0)
   const seenReactionIdsRef = useRef(new Set<string>())
   const lastLocalFxAtRef = useRef(0)
   const paidFxQueueRef = useRef<{ fx: ActivePaidFx; seed: number }[]>([])
@@ -1653,11 +1707,7 @@ export function ChannelPage() {
     }, PAID_FX_LAYER_MS)
   }, [])
 
-  const [campFx, setCampFx] = useState({ home: 0, away: 0 })
   const pushPaidFxLayer = useCallback((fx: ActivePaidFx, seed = Date.now()) => {
-    setStadiumFxTotal((n) => n + 1)
-    const side = fx.tifoSide === 'away' ? 'away' : 'home'
-    setCampFx((c) => ({ ...c, [side]: c[side] + 1 }))
     paidFxQueueRef.current.push({ fx, seed })
     if (paidFxQueueRef.current.length > MAX_PAID_FX_LAYERS) {
       paidFxQueueRef.current = paidFxQueueRef.current.slice(-MAX_PAID_FX_LAYERS)
@@ -1777,14 +1827,38 @@ export function ChannelPage() {
       text: m.text,
       likes: m.likes ?? 0,
     }))
+    const amp = ambiancePercents(tribuneAmbiance.home, tribuneAmbiance.away)
+    const camp = liveCamp ?? readLiveTribuneCamp(match.id)
+    const campLabel =
+      camp === 'away' ? match.away.shortName : camp === 'home' ? match.home.shortName : match.home.shortName
+    const pct = camp === 'away' ? amp.away : amp.home
+    const n = camp === 'away' ? tribuneCounts.away : tribuneCounts.home
+    const nLabel = formatSocialCount(n)
+    const palier = tifoTierThreshold(n)
+    const parts = [`Ambiance ${campLabel} ${pct} %`]
+    if (nLabel) parts.push(`${nLabel} supporters`)
+    if (palier > 0) parts.push(`Tifo palier ${palier}`)
     return {
       match,
       scorers: scorersFromHighlights(smTimelineHighlights),
       bestBettorName: bestOwn && authUser?.displayName ? authUser.displayName : null,
       topMessages,
       correctPronos: won.length,
+      ambiance: { line: parts.join(' · ') },
     }
-  }, [match, isFinished, betting.matchBets, bestReplayMessages, smTimelineHighlights, authUser?.displayName])
+  }, [
+    match,
+    isFinished,
+    betting.matchBets,
+    bestReplayMessages,
+    smTimelineHighlights,
+    authUser?.displayName,
+    tribuneAmbiance.home,
+    tribuneAmbiance.away,
+    tribuneCounts.home,
+    tribuneCounts.away,
+    liveCamp,
+  ])
 
   const chatAuthorKeys = useMemo(() => {
     const keys = new Set<string>()
@@ -1935,12 +2009,11 @@ export function ChannelPage() {
     selfProfile.modularAvatar,
     tier,
   ])
-  const { publishReaction } = useLiveMatchReactionsSync({
+  useLiveMatchReactionsSync({
     matchId: match?.id ?? '',
     enabled: Boolean(match?.id),
     onHydrate: (events) => {
       for (const e of events) seenReactionIdsRef.current.add(e.id)
-      setStadiumFxTotal((prev) => Math.max(prev, events.length))
     },
     onLiveInsert: (event) => {
       const isOwnFxEcho =
@@ -1990,8 +2063,6 @@ export function ChannelPage() {
   }, [match?.id, status])
   useEffect(() => {
     seenReactionIdsRef.current = new Set()
-    setStadiumFxTotal(0)
-    setCampFx({ home: 0, away: 0 })
   }, [match?.id])
   const onSend = async (e: FormEvent) => {
     e.preventDefault()
@@ -3177,10 +3248,10 @@ export function ChannelPage() {
       }
     }
   }, [homeLineupNames.length, awayLineupNames.length])
-  const homeColor = match?.home.colors.primary ?? '#2f8fff'
-  const awayColor = match?.away.colors.primary ?? '#ff3b3b'
-  const homeSecondaryColor = match?.home.colors.secondary ?? homeColor
-  const awaySecondaryColor = match?.away.colors.secondary ?? awayColor
+  const homeColor = match ? officialTeamColors(match.home).primary : '#2f8fff'
+  const awayColor = match ? officialTeamColors(match.away).primary : '#ff3b3b'
+  const homeSecondaryColor = match ? officialTeamColors(match.home).secondary : homeColor
+  const awaySecondaryColor = match ? officialTeamColors(match.away).secondary : awayColor
   const homeToneColor = `color-mix(in srgb, ${homeColor} 72%, ${homeSecondaryColor} 28%)`
   const awayToneColor = `color-mix(in srgb, ${awayColor} 72%, ${awaySecondaryColor} 28%)`
   const fullscreenAccentColor =
@@ -3197,15 +3268,6 @@ export function ChannelPage() {
       : fullscreenEvent?.kind === 'disallowed'
         ? '#f43f5e'
         : fullscreenAccentColor
-  const tribuneOptions = useMemo(
-    () => [
-      { id: 'home-ultras' as const, label: `Tribune ${tifoFxHomeLabel}`, vibe: 'Chants et ambiance chaude' },
-      { id: 'away-ultras' as const, label: `Tribune ${tifoFxAwayLabel}`, vibe: 'Bloc visiteurs' },
-      { id: 'analystes' as const, label: 'Analystes', vibe: 'Debat tactique en direct' },
-      { id: 'neutres' as const, label: 'Neutre', vibe: 'Discussion chill' },
-    ],
-    [tifoFxHomeLabel, tifoFxAwayLabel],
-  )
   const channelTifoGroupId = useMemo(
     () => (match ? tifoGroupIdForMatchChannel(match, selectedTribune) : null),
     [match, selectedTribune],
@@ -3279,73 +3341,11 @@ export function ChannelPage() {
     const awayTint = Math.round(Math.min(44, (1 - homeRatio) * 58))
     return { homeTint, awayTint }
   }, [livePitchPressure])
-  const paidAnimations = useMemo<PaidAnimation[]>(
-    () => [
-      { id: 'fumigene', label: 'Fumigène', cost: 20, emoji: '💨' },
-      { id: 'ola', label: 'Confettis', cost: 12, emoji: '🎊' },
-      { id: 'tifo-geant', label: 'Tifo géant', cost: 35, emoji: '🏴' },
-      { id: 'stroboscope', label: 'Flash téléphones', cost: 18, emoji: '📱' },
-    ],
-    [],
-  )
-  const fxActiveCount = stadiumFxTotal
   const liveSalonStats = useLiveMatchSalonStats(match?.id)
   const viewersDisplay =
     liveSalonStats != null
       ? liveSalonStats.participantsCount.toLocaleString('fr-FR')
       : '0'
-
-  const triggerPaidAnimation = async (
-    anim: PaidAnimation,
-    opts?: { tifoSide?: 'home' | 'away'; flareColor?: FlareColor },
-  ) => {
-    if (isFinished) return
-    setAnimationsOpen(false)
-    setLivePanelOpen(false)
-    lastLocalFxAtRef.current = Date.now()
-    const res = betting.spendTokens(anim.cost, `chat_animation:${anim.id}`)
-    if (!res.ok) {
-      setAnimationNotice('Pas assez de jetons pour lancer cette animation.')
-      window.setTimeout(() => setAnimationNotice(null), 2200)
-      return
-    }
-    const tifoSide = opts?.tifoSide ?? tifoCheerSide
-    const flareColorChosen =
-      anim.id === 'fumigene' ? opts?.flareColor ?? flareColor : undefined
-    const fxSeed = Date.now() + Math.random()
-    pushPaidFxLayer(
-      {
-        id: anim.id,
-        label:
-          anim.id === 'fumigene' && flareColorChosen
-            ? `Fumigène ${FLARE_COLOR_LABELS[flareColorChosen]}`
-            : anim.label,
-        tifoSide,
-        ...(flareColorChosen ? { flareColor: flareColorChosen } : {}),
-      },
-      fxSeed,
-    )
-    setAnimationNotice(`${anim.emoji} ${anim.label} activee`)
-    window.setTimeout(() => setAnimationNotice(null), 1600)
-
-    if (!match?.id) return
-
-    const tifoSideForSync = opts?.tifoSide ?? tifoCheerSide
-    const flareColorForSync =
-      anim.id === 'fumigene' ? opts?.flareColor ?? flareColor : undefined
-    const sent = await publishReaction(
-      paidAnimationToReactionType(anim.id),
-      tifoSideForSync || flareColorForSync
-        ? { ...(tifoSideForSync ? { tifoSide: tifoSideForSync } : {}), ...(flareColorForSync ? { flareColor: flareColorForSync } : {}) }
-        : undefined,
-    )
-    if (sent.ok && sent.event) {
-      seenReactionIdsRef.current.add(sent.event.id)
-    } else if (!sent.ok) {
-      setAnimationNotice('Animation locale OK · synchro tribune indisponible.')
-      window.setTimeout(() => setAnimationNotice(null), 2200)
-    }
-  }
 
   const startLiveBroadcast = async () => {
     if (!mayStreamSalon) {
@@ -3514,44 +3514,6 @@ export function ChannelPage() {
         {showMobileChannelChrome && status !== 'finished' ? (
           <div className="absolute right-1 top-1 z-30">
             <MatchFavoriteButton matchId={match.id} compact light={L} />
-          </div>
-        ) : null}
-        {showMobileChannelChrome && (status === 'live' || isFinished) && !europeMultiplex ? (
-          (() => {
-            const total = campFx.home + campFx.away
-            const homePct = total > 0 ? Math.round((campFx.home / total) * 100) : 50
-            const awayPct = 100 - homePct
-            return (
-              <div
-                className="mb-1 h-1 overflow-hidden rounded-full"
-                title={`Ambiance ${match.home.shortName} ${homePct}% – ${match.away.shortName} ${awayPct}%`}
-              >
-                <div className="flex h-full w-full">
-                  <div className="h-full" style={{ width: `${homePct}%`, background: homeColor }} />
-                  <div className="h-full" style={{ width: `${awayPct}%`, background: awayColor }} />
-                </div>
-              </div>
-            )
-          })()
-        ) : null}
-        {(status === 'live' || isFinished) && !europeMultiplex && !showMobileChannelChrome ? (
-          <div className="mb-2 space-y-1">
-            {(() => {
-              const total = campFx.home + campFx.away
-              const homePct = total > 0 ? Math.round((campFx.home / total) * 100) : 50
-              const awayPct = 100 - homePct
-              return (
-                <div>
-                    <p className="mb-0.5 text-[10px] font-black uppercase tracking-wide text-sky-100">
-                      Ambiance tribune : {match.home.shortName} {homePct}% – {match.away.shortName} {awayPct}%
-                    </p>
-                  <div className={`flex h-1.5 overflow-hidden rounded-full ${L ? 'bg-slate-200' : 'bg-[#0a1a2d]'}`}>
-                    <div className="h-full transition-[width] duration-500" style={{ width: `${homePct}%`, background: homeColor }} />
-                    <div className="h-full transition-[width] duration-500" style={{ width: `${awayPct}%`, background: awayColor }} />
-                  </div>
-                </div>
-              )
-            })()}
           </div>
         ) : null}
         {match && !europeMultiplex && !showMobileChannelChrome ? (
@@ -4015,24 +3977,6 @@ export function ChannelPage() {
                   Rejoindre le live
                 </button>
               </Card>
-
-              <Card className="tf-card-tribune shrink-0 !p-2.5">
-                <div className="flex items-center gap-2">
-                  <div className="min-w-0 flex-1">
-                    <SectionTitle>Tribune</SectionTitle>
-                    <p className="mt-1 truncate text-xs font-bold text-white">
-                      {tribuneOptions.find((t) => t.id === selectedTribune)?.label ?? 'Neutres'}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setTribuneModalOpen(true)}
-                    className="shrink-0 rounded-lg border border-[#00d1b6]/55 bg-[#18d3b8] px-3 py-2 text-xs font-extrabold text-[#06242a] transition hover:bg-[#2be0c6]"
-                  >
-                    Carte du stade
-                  </button>
-                </div>
-              </Card>
             </>
           ) : (
             <>
@@ -4154,54 +4098,6 @@ export function ChannelPage() {
               Rejoindre le live
             </button>
           </Card>
-
-              <Card className="tf-card-tribune shrink-0 md:flex md:flex-1 md:flex-col !p-3.5">
-            <SectionTitle>Tribune supporters</SectionTitle>
-                <div className="tf-tribune-canvas relative mt-1.5 h-[68px] overflow-hidden rounded-lg border border-[#3b7fb1]/45 bg-[#050d17] md:h-auto md:min-h-[88px] md:flex-1">
-              <div
-                className="tf-tribune-canvas-bg absolute inset-0"
-                style={{
-                  background: `
-                    radial-gradient(ellipse 120% 70% at 50% -10%, rgba(255,255,255,0.14), transparent 46%),
-                    radial-gradient(circle at 12% 32%, ${homeColor}55, transparent 35%),
-                    radial-gradient(circle at 88% 32%, ${awayColor}55, transparent 35%),
-                    linear-gradient(180deg, #0c1a2a 0%, #07111c 55%, #040911 100%)
-                  `,
-                }}
-              />
-              <div className="tf-tribune-overlay absolute inset-[4%] rounded-[16px] border border-white/10 bg-gradient-to-b from-white/[0.06] to-transparent" />
-              <div className="tf-tribune-ring absolute left-1/2 top-[52%] h-[58px] w-[88%] -translate-x-1/2 -translate-y-1/2 rounded-[999px] border border-white/12" />
-              <div className="tf-tribune-ring absolute left-1/2 top-[52%] h-[44px] w-[74%] -translate-x-1/2 -translate-y-1/2 rounded-[999px] border border-white/10" />
-              <div
-                className="absolute left-1/2 top-[52%] h-[30px] w-[48%] -translate-x-1/2 -translate-y-1/2 rounded-[999px] border border-cyan-200/35"
-                style={{
-                  background: `linear-gradient(125deg, color-mix(in srgb, ${homeColor} 26%, #0a3b5e) 0%, #0b4b73 45%, color-mix(in srgb, ${awayColor} 24%, #0a3b5e) 100%)`,
-                }}
-              />
-              <div className="tf-tribune-ring absolute left-1/2 top-[52%] h-[30px] w-px -translate-x-1/2 -translate-y-1/2 bg-white/25" />
-              <div className="tf-tribune-ring absolute left-1/2 top-[52%] h-[8px] w-[8px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/30" />
-                  <div className="tf-tribune-label absolute left-[7%] top-1/2 -translate-y-1/2 text-[10px] font-black uppercase tracking-wide text-white/90">
-                    Virage
-                  </div>
-                  <div className="tf-tribune-label absolute right-[7%] top-1/2 -translate-y-1/2 text-[10px] font-black uppercase tracking-wide text-white/90">
-                    Parcage
-                  </div>
-                  <div className="tf-tribune-footer absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent pb-1 pt-4 text-center text-[9px] font-black uppercase tracking-[0.2em] text-white/85">
-                Plan stade
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setTribuneModalOpen(true)}
-                  className="mt-2 w-full rounded-lg border border-[#00d1b6]/55 bg-[#18d3b8] px-3 py-2.5 text-xs font-extrabold text-[#06242a] shadow-sm transition hover:bg-[#2be0c6]"
-            >
-              Ouvrir la carte du stade
-            </button>
-                <p className="mt-1.5 text-[11px] font-semibold leading-snug text-sky-100/90">
-              Tribune actuelle · {tribuneOptions.find((t) => t.id === selectedTribune)?.label ?? 'Aucune'}
-                  {status === 'live' ? ' · messages filtrés par zone' : ''}
-            </p>
-          </Card>
             </>
           )}
         </div>
@@ -4241,6 +4137,16 @@ export function ChannelPage() {
             <div className="relative z-10 flex min-h-0 flex-1 flex-col">
             <div className="pointer-events-none absolute -left-4 -right-4 -top-4 h-1" style={{ background: `linear-gradient(90deg, ${homeToneColor}, ${awayToneColor})` }} />
             <SectionTitle className="hidden md:inline-flex">Chat live</SectionTitle>
+            {match && !isMuxSalon && !chatLocked ? (
+              <ChatAmbianceStrip
+                match={match}
+                camp={liveCamp}
+                onPickCamp={pickLiveCamp}
+                counts={tribuneCounts}
+                ambiance={tribuneAmbiance}
+                pinnedTifo={kickoffTifoOn ? null : pinnedTifo}
+              />
+            ) : null}
             {showMobileChannelChrome && match && status !== 'finished' && !europeMultiplex ? (
               <div className="mt-0.5 flex shrink-0 items-center gap-1">
                 {status === 'live' &&
@@ -4337,15 +4243,10 @@ export function ChannelPage() {
                   </span>
                 ))}
               </div>
-              <div className="hidden grid-cols-2 gap-1 md:grid">
+              <div className="hidden grid-cols-1 gap-1 md:grid">
                 <div className="tf-live-soft-surface rounded-md bg-[#12273d]/80 px-2 py-1">
                   <p className="text-[10px] font-semibold leading-none text-sky-100/75">
                     Viewers <span className="ml-1 text-xs font-bold text-white">{viewersDisplay}</span>
-                  </p>
-                </div>
-                <div className="tf-live-soft-surface rounded-md bg-[#12273d]/80 px-2 py-1">
-                  <p className="text-[10px] font-semibold leading-none text-sky-100/75">
-                    FX tribune <span className="ml-1 text-xs font-bold text-white">{fxActiveCount}</span>
                   </p>
                 </div>
               </div>
@@ -4359,11 +4260,20 @@ export function ChannelPage() {
             )}
             <ChannelPrivateSalonGate matchId={match?.id} light={L}>
             <ChatPanelErrorBoundary light={L}>
+            <div className="relative min-h-0 flex-1">
+            {match && !isMuxSalon ? (
+              <ChatFxBurstLayer
+                match={match}
+                burst={tribuneBurst}
+                kickoffTifo={kickoffTifoOn ? pinnedTifo : null}
+                goalSide={goalSide && nowMs < goalUntil ? goalSide : null}
+              />
+            ) : null}
             <div
               ref={chatScrollRef}
               className={cn(
-                'tf-chat-scroll space-y-1.5 overflow-y-auto rounded-lg bg-[#071525] p-1.5 shadow-[inset_0_0_0_1px_rgba(148,184,214,0.18)]',
-                'min-h-0 flex-1 h-auto max-md:max-h-none md:min-h-[240px] md:h-[min(58vh,560px)]',
+                'tf-chat-scroll relative z-[1] space-y-1.5 overflow-y-auto rounded-lg bg-[#071525] p-1.5 shadow-[inset_0_0_0_1px_rgba(148,184,214,0.18)]',
+                'min-h-0 h-full max-md:max-h-none md:min-h-[240px] md:h-[min(58vh,560px)]',
               )}
             >
               {chatLocked ? (
@@ -4494,6 +4404,22 @@ export function ChannelPage() {
                 </>
               )}
             </div>
+            </div>
+            {butOpen ? (
+              <button
+                type="button"
+                onClick={() => void tapChatFx('but')}
+                disabled={fxCooling}
+                className="tf-live-goal-burst mt-1.5 w-full rounded-xl bg-gradient-to-b from-amber-400 to-orange-600 py-2.5 text-base font-black text-white shadow-lg disabled:opacity-60"
+              >
+                BUUUT !
+              </button>
+            ) : null}
+            {goalSide && nowMs < goalUntil && formatSocialCount(butCries[goalSide]) ? (
+              <p className="mt-1 text-center text-[11px] font-bold text-amber-200">
+                {formatSocialCount(butCries[goalSide])} supporters ont crié BUUUT
+              </p>
+            ) : null}
             {animationNotice ? (
               <div
                 className="pointer-events-none mt-1.5 rounded-lg border border-[#8b7bff]/45 bg-[#0a1f35]/92 px-2 py-1.5 text-center text-[11px] font-semibold leading-snug text-[#ece8ff] shadow-[0_8px_24px_rgba(2,12,28,0.35)] backdrop-blur-sm motion-safe:animate-[tf-fx-toast-in_220ms_ease-out]"
@@ -4592,130 +4518,32 @@ export function ChannelPage() {
                 {liveBroadcastActive ? 'LIVE ON' : 'LIVE'}
               </button>
               ) : null}
-              {animationsOpen ? (
+              {animationsOpen && !isFinished && !chatLocked ? (
                 <div
-                  className={`z-[100] flex max-h-[min(70dvh,30rem)] flex-col overflow-y-auto overflow-x-hidden overscroll-contain p-2 shadow-2xl max-md:absolute max-md:inset-x-0 max-md:bottom-full max-md:mb-2 max-md:max-h-[min(60dvh,28rem)] max-md:rounded-xl md:absolute md:bottom-[calc(100%+8px)] md:left-1/2 md:max-h-[min(calc(100dvh-8rem),34rem)] md:w-[min(22rem,calc(100vw-1rem))] md:-translate-x-1/2 ${chFxPanelShell}`}
+                  className={`z-[100] grid grid-cols-4 gap-1.5 p-2 shadow-2xl max-md:absolute max-md:inset-x-0 max-md:bottom-full max-md:mb-2 max-md:rounded-xl md:absolute md:bottom-[calc(100%+8px)] md:left-1/2 md:w-[min(22rem,calc(100vw-1rem))] md:-translate-x-1/2 ${chFxPanelShell}`}
                 >
-                  <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2 px-0.5">
-                    <p className={`text-[10px] font-bold uppercase tracking-wide ${chFxTitle}`}>Animations</p>
-                    <button type="button" onClick={() => setAnimationsOpen(false)} className={chFxCloseBtn}>
-                      X
-                    </button>
-                  </div>
-                  <p className={`mb-1.5 shrink-0 px-0.5 text-[10px] font-semibold ${chFxMuted}`}>
-                    Jetons:{' '}
-                    <span className={L ? 'font-bold text-violet-700' : 'font-bold text-violet-200'}>
-                      {betting.wallet.tokens}
-                    </span>
-                  </p>
-                  <p className={`mb-0.5 shrink-0 px-0.5 text-[9px] font-bold uppercase tracking-wide ${chFxSectionLabel}`}>
-                    Pyro · fumigènes
-                  </p>
-                  <div className="grid shrink-0 grid-cols-4 gap-1">
-                    {FLARE_COLOR_OPTIONS.map((opt) => (
+                  {(
+                    [
+                      ['clap', '👏', 'Applaudir'],
+                      ['smoke', '🔥', 'Fumigène'],
+                      ['chant', '📣', 'Chant'],
+                      ['flash', '📱', 'Flash'],
+                    ] as const
+                  ).map(([kind, emoji, label]) => (
                     <button
-                        key={opt.id}
+                      key={kind}
                       type="button"
-                        title={`Fumigène ${opt.label}`}
-                        onClick={() => {
-                          setFlareColor(opt.id)
-                          void triggerPaidAnimation(paidAnimations[0], { flareColor: opt.id })
-                        }}
-                        className={cn(
-                          'flex min-h-[2.75rem] flex-col items-center justify-center rounded-md border px-1 py-1.5 text-center transition',
-                          flareColor === opt.id
-                            ? L
-                              ? 'border-orange-500/70 bg-orange-50 text-orange-950'
-                              : 'border-orange-400/70 bg-orange-500/20 text-orange-50'
-                            : L
-                              ? 'border-slate-200 bg-slate-50 text-[#1a3a52] hover:border-orange-300'
-                              : 'border-[#4b6f90] bg-[#0b2741] text-sky-200 hover:border-orange-400/50',
-                        )}
-                      >
-                        <span
-                          className="mb-0.5 block size-3.5 rounded-full border border-white/25 shadow-sm"
-                          style={{ backgroundColor: opt.swatch }}
-                          aria-hidden
-                        />
-                        <span className="text-[9px] font-bold leading-tight">{opt.label}</span>
-                    </button>
-                    ))}
-                  </div>
-                  <p className={`mt-1 shrink-0 px-0.5 text-[10px] ${chFxSectionLabel}`}>
-                    {paidAnimations[0].emoji} {paidAnimations[0].label} · {paidAnimations[0].cost} jetons
-                  </p>
-                  <p className={`mb-0.5 mt-2 shrink-0 px-0.5 text-[9px] font-bold uppercase tracking-wide ${chFxSectionLabel}`}>
-                    Confettis
-                  </p>
-                      <button
-                        type="button"
-                    onClick={() => void triggerPaidAnimation(paidAnimations[1])}
-                    className={`${chFxPanelBtn} w-full shrink-0`}
-                      >
-                        <p className="text-[11px] font-bold text-sky-50">
-                      {paidAnimations[1].emoji} {paidAnimations[1].label}
-                        </p>
-                    <p className={`mt-0.5 text-[10px] ${chFxSectionLabel}`}>{paidAnimations[1].cost} jetons</p>
-                      </button>
-                  <p className={`mb-0.5 mt-2 shrink-0 px-0.5 text-[9px] font-bold uppercase tracking-wide ${chFxSectionLabel}`}>
-                    Tifo géant
-                  </p>
-                  <div className="mt-1 flex shrink-0 gap-1.5">
-                    <button
-                      type="button"
-                      title={homeFullName}
-                      onClick={() => {
-                        setTifoCheerSide('home')
-                        void triggerPaidAnimation(paidAnimations[2], { tifoSide: 'home' })
-                      }}
-                      className={`min-h-[2.75rem] min-w-0 flex-1 rounded-md border px-1.5 py-1.5 text-center text-[10px] font-bold leading-snug ${
-                        tifoCheerSide === 'home'
-                          ? L
-                            ? 'border-emerald-600/50 bg-emerald-100 text-emerald-950'
-                            : 'border-emerald-300/80 bg-emerald-500/25 text-emerald-50'
-                          : L
-                            ? 'border-slate-200 bg-slate-50 text-[#1a3a52]'
-                            : 'border-[#4b6f90] bg-[#0b2741] text-sky-200'
-                      }`}
+                      disabled={fxCooling || !liveCamp}
+                      onClick={() => void tapChatFx(kind)}
+                      className="flex min-h-[3.6rem] flex-col items-center justify-center rounded-xl border border-white/15 bg-[#0b1728] text-[10px] font-black text-white disabled:opacity-45"
                     >
-                      <span className="block break-words">Tifo · {tifoFxHomeLabel}</span>
+                      <span className="text-xl leading-none">{emoji}</span>
+                      <span className="mt-1">{label}</span>
                     </button>
-                    <button
-                      type="button"
-                      title={awayFullName}
-                      onClick={() => {
-                        setTifoCheerSide('away')
-                        void triggerPaidAnimation(paidAnimations[2], { tifoSide: 'away' })
-                      }}
-                      className={`min-h-[2.75rem] min-w-0 flex-1 rounded-md border px-1.5 py-1.5 text-center text-[10px] font-bold leading-snug ${
-                        tifoCheerSide === 'away'
-                          ? L
-                            ? 'border-rose-600/50 bg-rose-100 text-rose-950'
-                            : 'border-rose-300/80 bg-rose-500/25 text-rose-50'
-                          : L
-                            ? 'border-slate-200 bg-slate-50 text-[#1a3a52]'
-                            : 'border-[#4b6f90] bg-[#0b2741] text-sky-200'
-                      }`}
-                    >
-                      <span className="block break-words">Tifo · {tifoFxAwayLabel}</span>
-                    </button>
-                  </div>
-                  <p className={`mb-0.5 mt-2 shrink-0 px-0.5 text-[9px] font-bold uppercase tracking-wide ${chFxSectionLabel}`}>
-                    Flashs tribune
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => void triggerPaidAnimation(paidAnimations[3])}
-                    className={`${chFxPanelBtn} shrink-0`}
-                  >
-                    <p className="text-[11px] font-bold text-sky-50">
-                      {paidAnimations[3].emoji} {paidAnimations[3].label}
-                    </p>
-                    <p className={`mt-0.5 text-[10px] ${chFxSectionLabel}`}>{paidAnimations[3].cost} jetons</p>
-                  </button>
+                  ))}
                 </div>
               ) : null}
-              {isFinished ? null : (
+              {isFinished || chatLocked ? null : (
               <button
                 type="button"
                 onClick={() => setAnimationsOpen((v) => !v)}
@@ -4724,7 +4552,7 @@ export function ChannelPage() {
                     ? 'border-[#8b7bff] bg-[#8b7bff]/18 text-[#ece8ff]'
                     : 'border-[#3a6690] bg-[#0a1f35] text-sky-100 hover:border-sky-300/70'
                 }`}
-                title="Animations payantes"
+                title="Ambiance tribune"
               >
                 FX
               </button>
@@ -5099,18 +4927,6 @@ export function ChannelPage() {
           </Card>
           </div>
 
-          {match && !isMuxSalon ? (
-            <div id="tf-channel-tifo" className="scroll-mt-4 shrink-0">
-              <Card className="tf-card-tribune !p-2.5">
-                <MatchLiveTribune
-                  match={match}
-                  displayName={authUser?.displayName ?? 'Fan'}
-                  onCampChange={setSelectedTribune}
-                  fxEnabled={!chatLocked}
-                />
-              </Card>
-            </div>
-          ) : null}
         </div>
       </main>
 
@@ -5152,15 +4968,6 @@ export function ChannelPage() {
                   onClick={() => setMobilePanel('paris')}
                 >
           Pronos
-        </button>
-                <button
-                  type="button"
-                  className={chDockBtn(mobilePanel === 'tribune')}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => setMobilePanel('tribune')}
-                  aria-label="Stade — ma tribune"
-                >
-                  Stade
         </button>
       </div>
 
@@ -5211,15 +5018,8 @@ export function ChannelPage() {
                       ? mobileMatchTab === 'compo'
                         ? 'Composition'
                         : 'Match'
-                      : mobilePanel === 'paris'
-                        ? 'Pronos'
-                        : 'Ma tribune'}
+                      : 'Pronos'}
                   </p>
-                  {mobilePanel === 'tribune' ? (
-                    <p className={cn('mt-0.5 text-[10px] font-semibold leading-snug', chSheetSubtitle)}>
-                      Un tap pour vivre le virage
-                    </p>
-                  ) : null}
               </div>
               {mobilePanel === 'match' ? (
                 <div className="mt-2 flex gap-1 overflow-x-auto pb-0.5 [scrollbar-width:thin]">
@@ -5396,19 +5196,6 @@ export function ChannelPage() {
                 )}
               </div>
             ) : null}
-            {mobilePanel === 'tribune' ? (
-              <div className="space-y-2.5">
-                {match ? (
-                  <MatchLiveTribune
-                    match={match}
-                    displayName={authUser?.displayName ?? 'Fan'}
-                    onCampChange={setSelectedTribune}
-                    compact
-                    fxEnabled={!chatLocked}
-                  />
-                ) : null}
-              </div>
-            ) : null}
             </div>
                   </div>
                 </div>
@@ -5469,128 +5256,6 @@ export function ChannelPage() {
         }}
       />
 
-      {tribuneModalOpen ? (
-        <div
-          className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4"
-          data-no-swipe="true"
-          data-tf-modal="true"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Choix de tribune"
-        >
-          <button
-            type="button"
-            className={L ? 'absolute inset-0 bg-slate-900/35 backdrop-blur-[2px]' : 'absolute inset-0 bg-slate-900/60 backdrop-blur-[2px]'}
-            onClick={() => setTribuneModalOpen(false)}
-            aria-label="Fermer la carte du stade"
-          />
-          <div
-            className={`relative z-10 w-full max-w-xl rounded-2xl border p-4 shadow-2xl ${
-              L ? 'border-slate-200 bg-white' : 'border-[#5d7cff]/45 bg-[#0c2b48]'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className={cn('text-sm font-bold', L ? 'text-[#023458]' : 'text-sky-100')}>
-                Carte des tribunes
-              </h3>
-              <button
-                type="button"
-                onClick={() => setTribuneModalOpen(false)}
-                className={chSheetCloseBtn}
-                aria-label="Fermer la carte du stade"
-              >
-                ×
-              </button>
-            </div>
-            <p className={cn('mt-1 text-[11px]', L ? 'text-[#3d5670]' : 'text-sky-200/80')}>
-              Sélectionne ta zone pour vivre le match dans le groupe qui te correspond.
-              {chatClosedAfterMatch
-                ? ' Le match est terminé : consultation seule, sans changement de tribune.'
-                : chatDebriefOpen
-                  ? ` Débrief : tu peux encore écrire ~${debriefMinutesLeft} min.`
-                  : ''}
-            </p>
-
-            <div className="relative mt-3 h-[220px] overflow-hidden rounded-xl border border-[#2a5a84] bg-[#061524]">
-              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(125,211,252,0.1),transparent_55%)]" />
-              <div className="absolute left-1/2 top-1/2 h-[196px] w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-[999px] border border-sky-200/20 bg-gradient-to-b from-[#12324f] to-[#0a2238]" />
-              <div className="absolute left-1/2 top-1/2 h-[168px] w-[84%] -translate-x-1/2 -translate-y-1/2 rounded-[999px] border border-sky-200/15 bg-gradient-to-b from-[#0f2e49] to-[#0a2136]" />
-              <div className="absolute left-1/2 top-1/2 h-[142px] w-[74%] -translate-x-1/2 -translate-y-1/2 rounded-[999px] border border-sky-200/20 bg-[#0c2740]" />
-              <div className="absolute left-1/2 top-1/2 h-[112px] w-[56%] -translate-x-1/2 -translate-y-1/2 rounded-[999px] border border-emerald-200/30 bg-gradient-to-b from-[#0f5b3d] to-[#0a3f2b]" />
-
-              <div className="absolute left-1/2 top-[11%] h-[124px] w-px -translate-x-1/2 bg-sky-100/15" />
-              <div className="absolute bottom-[11%] left-1/2 h-[124px] w-px -translate-x-1/2 bg-sky-100/15" />
-              <div className="absolute left-[11%] top-1/2 h-px w-[124px] -translate-y-1/2 bg-sky-100/15" />
-              <div className="absolute right-[11%] top-1/2 h-px w-[124px] -translate-y-1/2 bg-sky-100/15" />
-
-              <div className="absolute left-1/2 top-1/2 h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/30" />
-              <div className="absolute left-1/2 top-1/2 h-[70px] w-px -translate-x-1/2 -translate-y-1/2 bg-white/20" />
-              <div className="absolute left-1/2 top-1/2 h-px w-[98px] -translate-x-1/2 -translate-y-1/2 bg-white/20" />
-
-              {tribuneOptions.map((opt, i) => (
-                <button
-                  key={`stadium-${opt.id}`}
-                  type="button"
-                  onClick={() => {
-                    if (!chatClosedAfterMatch) setSelectedTribune(opt.id)
-                  }}
-                  disabled={chatClosedAfterMatch}
-                  className={cn(
-                    'absolute border text-[10px] font-black transition-all duration-300 [text-shadow:0_1px_3px_rgba(0,0,0,0.75)]',
-                    i === 0
-                      ? 'left-[14%] right-[14%] top-[5%] h-[17%] rounded-b-[1.2rem] rounded-t-md'
-                      : i === 1
-                        ? 'left-[14%] right-[14%] bottom-[5%] h-[17%] rounded-t-[1.2rem] rounded-b-md'
-                        : i === 2
-                          ? 'left-[4%] top-[24%] bottom-[24%] w-[13%] rounded-r-[1.2rem] rounded-l-md'
-                          : 'right-[4%] top-[24%] bottom-[24%] w-[13%] rounded-l-[1.2rem] rounded-r-md',
-                    selectedTribune === opt.id
-                      ? 'border-sky-100 bg-sky-500/45 text-white shadow-[0_0_18px_rgba(125,211,252,0.45),inset_0_1px_0_rgba(255,255,255,0.2)] ring-1 ring-sky-200/55'
-                      : 'border-white/40 bg-black/40 text-white hover:border-sky-200/80 hover:bg-sky-900/50',
-                    chatClosedAfterMatch && 'cursor-not-allowed opacity-55',
-                  )}
-                >
-                  <span className="flex h-full w-full items-center justify-center px-1 text-center leading-tight tracking-tight">
-                    {opt.label}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            <div
-              className={cn(
-                'mt-3 rounded-lg border px-3 py-2',
-                L ? 'border-slate-200/90 bg-slate-50' : 'border-[#3a6690]/50 bg-[#0e253d]/85',
-              )}
-            >
-              <p className={cn('text-xs font-bold', L ? 'text-[#023458]' : 'text-sky-100')}>
-                {tribuneOptions.find((t) => t.id === selectedTribune)?.label}
-              </p>
-              <p className={cn('mt-0.5 text-[11px]', L ? 'text-[#3d5670]' : 'text-sky-200/75')}>
-                {tribuneOptions.find((t) => t.id === selectedTribune)?.vibe}
-              </p>
-            </div>
-
-            {isFinished ? (
-              <p
-                className={`mt-3 rounded-lg border px-3 py-2 text-center text-xs font-semibold ${
-                  L ? 'border-slate-200 bg-slate-100 text-[#2a4f68]' : 'border-[#3a6690]/60 bg-[#0a1f35]/90 text-sky-200/90'
-                }`}
-              >
-                Match terminé — tu ne peux plus changer de tribune pour ce live.
-              </p>
-            ) : (
-            <button
-              type="button"
-              onClick={() => setTribuneModalOpen(false)}
-              className="mt-3 w-full rounded-lg border border-[#00d1b6]/55 bg-[#18d3b8] px-3 py-2 text-xs font-bold text-[#06242a] transition hover:bg-[#2be0c6]"
-            >
-              Rejoindre cette tribune
-            </button>
-            )}
-          </div>
-        </div>
-      ) : null}
       {typeof document !== 'undefined' && showLiveChat && paidFxLayers.length > 0
         ? createPortal(
             <div className="tf-paid-fx-portal-layer tf-paid-fx-portal" aria-hidden>
