@@ -358,7 +358,7 @@ export function pickTalkFootHomeBoard(
   })
   const soonPool = weekPool.filter((m) => parisDayOffset(m, now) <= 2)
   const favToday = dayMatches.filter(
-    (m) => m.status !== 'finished' && (hasClub(m, 'psg') || involvesFavorite(m, favoriteClubIds)),
+    (m) => m.status !== 'finished' && involvesFavorite(m, favoriteClubIds),
   )
 
   const weekMatch =
@@ -374,7 +374,7 @@ export function pickTalkFootHomeBoard(
   if (!featured) featured = bestByPoster(favToday, ed, favoriteClubIds, now)
   if (!featured) featured = bestByPoster(soonPool, ed, favoriteClubIds, now)
 
-  const clubAnchorIds = favoriteClubIds.length ? [...new Set(favoriteClubIds)] : ['psg']
+  const clubAnchorIds = [...new Set(favoriteClubIds)]
   const clubPool = [...weekPool]
     .filter((m) => clubAnchorIds.some((id) => hasClub(m, id)))
     .sort((a, b) => kickoffMs(a.kickoffAt) - kickoffMs(b.kickoffAt))

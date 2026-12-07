@@ -2,6 +2,8 @@ export type FanPreferencesStoredShape = {
   favoriteLeagueId?: string | null
   favoriteClubId?: string | null
   favoriteClubIds?: string[]
+  /** Horodatage du dernier choix clubs — gagne sur un blob cloud plus vieux. */
+  favoriteClubsUpdatedAt?: number
   /**
    * Sélections nationales suivies (ISO-3). Saison CDM 2026 → mise en avant
    * sur la home, alertes match imminent, badge sur les matchs concernés.

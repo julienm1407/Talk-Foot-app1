@@ -5,6 +5,9 @@ import { renderMatchRecapStory } from '../../utils/renderMatchRecapStory'
 import { APP_ONELINK_URL } from '../../config/appStores'
 import { formatScorersLine, type MatchRecapModel } from '../../utils/matchRecap'
 import { TF_FOCUS_VISIBLE } from '../../theme/designSystem'
+import { ambiancePercents, readLiveTribuneCamp } from '../../utils/liveTribuneCamp'
+import { renderTribuneSouvenir } from '../../utils/renderTribuneSouvenir'
+import { hubTeamLabel } from '../../utils/teamCardLabel'
 
 export function MatchRecapCard({
   recap,
@@ -24,11 +27,19 @@ export function MatchRecapCard({
     setBusy(true)
     setHint(null)
     try {
-      const blob = await renderMatchRecapStory(recap)
-      const vs = `${match.home.shortName}–${match.away.shortName}`
+      const camp = readLiveTribuneCamp(match.id)
+      const blob = camp
+        ? await renderTribuneSouvenir({
+            match,
+            camp,
+            campCount: 1,
+            ambiancePercent: ambiancePercents(1, 1).home,
+          })
+        : await renderMatchRecapStory(recap)
+      const vs = `${hubTeamLabel(match.home)}–${hubTeamLabel(match.away)}`
       const out = await nativeShareStory({
         blob,
-        title: `Récap ${vs}`,
+        title: camp ? `Tribune ${vs}` : `Récap ${vs}`,
         text: `Récap ${vs} ${h}-${a} · Talk Foot`,
         url: APP_ONELINK_URL,
         fileName: `talkfoot-recap-${match.id}.png`,

@@ -24,7 +24,7 @@ import {
 import { extractCoachesFromSmFixture } from '../api/sportMonks/extractCoachesFromSmFixture'
 import { useSportMonksFixtureLiveStats } from '../hooks/useSportMonksFixtureLiveStats'
 import { BetWidget } from '../components/bet/BetWidget'
-import { GroupTifoPanel } from '../components/group/GroupTifoPanel'
+import { MatchLiveTribune } from '../components/channel/MatchLiveTribune'
 import { MatchFavoriteButton } from '../components/fan/MatchFavoriteButton'
 import { MatchHeadToHeadPanel } from '../components/channel/MatchHeadToHeadPanel'
 import { MatchHighlights } from '../components/channel/MatchHighlights'
@@ -3202,7 +3202,6 @@ export function ChannelPage() {
     () => (match ? tifoGroupIdForMatchChannel(match, selectedTribune) : null),
     [match, selectedTribune],
   )
-  const showChannelTifo = match != null && (status === 'live' || status === 'upcoming')
   const possessionRow = useMemo(
     () => liveStatRows.find((r) => r.key === 'ball_possession' || r.key === 'possession') ?? null,
     [liveStatRows],
@@ -5092,16 +5091,13 @@ export function ChannelPage() {
           </Card>
           </div>
 
-          {showChannelTifo && channelTifoGroupId ? (
+          {match && !isMuxSalon ? (
             <div id="tf-channel-tifo" className="scroll-mt-4 shrink-0">
               <Card className="tf-card-tribune !p-2.5">
-                <GroupTifoPanel
-                  embedded
-                  groupId={channelTifoGroupId}
-                  matches={matches}
-                  fixedMatchId={match.id}
-                  isGroupAdmin={false}
-                  tribunePeopleCount={liveSalonStats?.participantsCount ?? 0}
+                <MatchLiveTribune
+                  match={match}
+                  displayName={authUser?.displayName ?? 'Fan'}
+                  onCampChange={setSelectedTribune}
                 />
               </Card>
             </div>
@@ -5153,7 +5149,7 @@ export function ChannelPage() {
                   className={chDockBtn(mobilePanel === 'tribune')}
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={() => setMobilePanel('tribune')}
-                  aria-label="Stade — tribune et tifo"
+                  aria-label="Stade — ma tribune"
                 >
                   Stade
         </button>
@@ -5208,11 +5204,11 @@ export function ChannelPage() {
                         : 'Match'
                       : mobilePanel === 'paris'
                         ? 'Pronos'
-                        : 'Tribune & tifo'}
+                        : 'Ma tribune'}
                   </p>
                   {mobilePanel === 'tribune' ? (
                     <p className={cn('mt-0.5 text-[10px] font-semibold leading-snug', chSheetSubtitle)}>
-                      Choisis ta zone et dessine le mur collectif
+                      Un tap pour vivre le virage
                     </p>
                   ) : null}
               </div>
@@ -5393,51 +5389,14 @@ export function ChannelPage() {
             ) : null}
             {mobilePanel === 'tribune' ? (
               <div className="space-y-2.5">
-                <div
-                  className={cn(
-                    'rounded-lg border px-3 py-2',
-                    L ? 'border-slate-200 bg-slate-50' : 'border-white/10 bg-[#0a1f35]/70',
-                  )}
-                >
-                  <p className={cn('text-[10px] font-bold uppercase tracking-wide', chSheetSubtitle)}>
-                    Ta tribune
-                  </p>
-                  <p className={cn('mt-0.5 truncate text-sm font-black', chSheetTitle)}>
-                    {tribuneOptions.find((t) => t.id === selectedTribune)?.label ?? 'Neutres'}
-                  </p>
-                </div>
-                {isFinished ? (
-                  <p className={cn('text-[11px] font-semibold', chSheetSubtitle)}>
-                    Match terminé — changement de tribune indisponible.
-                  </p>
+                {match ? (
+                  <MatchLiveTribune
+                    match={match}
+                    displayName={authUser?.displayName ?? 'Fan'}
+                    onCampChange={setSelectedTribune}
+                    compact
+                  />
                 ) : null}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobilePanel(null)
-                    setTribuneModalOpen(true)
-                  }}
-                  disabled={isFinished}
-                  className="w-full rounded-lg border border-[#00d1b6]/55 bg-[#18d3b8] px-3 py-2 text-xs font-bold text-[#06242a] transition hover:bg-[#2be0c6] disabled:cursor-not-allowed disabled:opacity-55"
-                >
-                  Changer de tribune
-                </button>
-                {showChannelTifo && channelTifoGroupId && match ? (
-                  <div className="max-h-[min(48dvh,18rem)] overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch]">
-                    <GroupTifoPanel
-                      embedded
-                      groupId={channelTifoGroupId}
-                      matches={matches}
-                      fixedMatchId={match.id}
-                      isGroupAdmin={false}
-                      tribunePeopleCount={liveSalonStats?.participantsCount ?? 0}
-                    />
-                  </div>
-                ) : (
-                  <p className={cn('rounded-lg border px-3 py-2 text-center text-[11px] font-semibold', L ? 'border-slate-200 bg-slate-50 text-[#4d6f8d]' : 'border-white/10 bg-[#0a1f35]/70 text-sky-200/75')}>
-                    Le tifo pixel sera disponible au prochain match à venir ou en direct.
-                  </p>
-                )}
               </div>
             ) : null}
             </div>

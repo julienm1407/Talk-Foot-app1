@@ -95,8 +95,8 @@ export const FIRST_VISIT_GUIDES: Record<FirstVisitGuideId, FirstVisitGuide> = {
     id: 'channel',
     eyebrow: 'Tribune live',
     title: 'Le match en direct',
-    body: 'Chat, réactions, tifo et pronos : tout se passe pendant le match, comme dans un stade.',
-    bullets: ['Onglets Match / Compo / Pronos', 'Réactions en un tap', 'Le tifo se dessine à plusieurs'],
+    body: 'Chat, pronos et tribune : un tap pour l’ambiance, comme dans un vrai virage.',
+    bullets: ['Onglets Match / Compo / Pronos / Stade', 'Applaudir, fumigène, chant, flash', 'Tifo automatique au coup d’envoi'],
   },
   group: {
     id: 'group',

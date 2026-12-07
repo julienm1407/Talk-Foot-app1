@@ -97,8 +97,8 @@ export function classifyLiveMatchEvent(ev: unknown): LiveMatchAlert | null {
       playerName: player || undefined,
       minute: minute + extra,
       body: own
-        ? `${minLabel ? `${minLabel}’ · ` : ''}CSC${player ? ` — ${player}` : ''}`
-        : `${minLabel ? `${minLabel}’ · ` : ''}BUT${player ? ` — ${player}` : ''}`,
+        ? `${minLabel ? `${minLabel}’ · ` : ''}CSC${player ? ` — ${player}` : ''} · Viens fêter ça dans la tribune`
+        : `BUUUT ! Viens fêter ça dans la tribune${player ? ` — ${player}` : ''}`,
     }
   }
   const red = typeId === 20 || typeId === 21 || (/RED/.test(dev) && !/YELLOW/.test(dev))

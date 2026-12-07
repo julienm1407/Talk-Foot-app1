@@ -10,12 +10,43 @@ function storageKey(userId: string): string {
 }
 
 export function normalizeFavoriteClubIds(stored: FanPreferencesStoredShape): string[] {
-  const fromArray = stored.favoriteClubIds
-  if (Array.isArray(fromArray) && fromArray.length > 0) {
-    return [...new Set(fromArray.filter(Boolean))].slice(0, MAX_FAVORITE_CLUBS)
+  if (Array.isArray(stored.favoriteClubIds)) {
+    return [...new Set(stored.favoriteClubIds.filter(Boolean))].slice(0, MAX_FAVORITE_CLUBS)
   }
   if (stored.favoriteClubId) return [stored.favoriteClubId]
   return []
+}
+
+function hasExplicitClubSelection(stored: FanPreferencesStoredShape): boolean {
+  return Array.isArray(stored.favoriteClubIds) || stored.favoriteClubId !== undefined
+}
+
+function clubsUpdatedAt(stored: FanPreferencesStoredShape): number {
+  const n = stored.favoriteClubsUpdatedAt
+  return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 0
+}
+
+function pickClubIds(
+  left: FanPreferencesStoredShape,
+  right: FanPreferencesStoredShape,
+): { ids: string[]; updatedAt?: number } {
+  const lHas = hasExplicitClubSelection(left)
+  const rHas = hasExplicitClubSelection(right)
+  if (lHas && rHas) {
+    const lAt = clubsUpdatedAt(left)
+    const rAt = clubsUpdatedAt(right)
+    if (rAt > lAt) return { ids: normalizeFavoriteClubIds(right), updatedAt: rAt }
+    return { ids: normalizeFavoriteClubIds(left), updatedAt: lAt || undefined }
+  }
+  if (lHas) {
+    const lAt = clubsUpdatedAt(left)
+    return { ids: normalizeFavoriteClubIds(left), updatedAt: lAt || undefined }
+  }
+  if (rHas) {
+    const rAt = clubsUpdatedAt(right)
+    return { ids: normalizeFavoriteClubIds(right), updatedAt: rAt || undefined }
+  }
+  return { ids: [] }
 }
 
 function normalizeNationIsos(stored: FanPreferencesStoredShape): string[] {
@@ -59,8 +90,9 @@ export function normalizeFavoritePlayers(stored: FanPreferencesStoredShape): Fav
 }
 
 /**
- * Ne jamais remplacer une sélection clubs/ligue remplie par un blob cloud vide
- * (cause classique : F5 / soft-resync après nos flushes inventaire).
+ * Ligue : ne pas écraser une ligue choisie par un blob vide.
+ * Clubs : jamais d’union — un retrait (3→1 ou 1→0) doit rester un retrait.
+ * En cas de conflit cloud/local, le plus récent (`favoriteClubsUpdatedAt`) gagne.
  */
 export function mergeFanPreferencesKeepFilled(
   a: FanPreferencesStoredShape | undefined | null,
@@ -68,9 +100,8 @@ export function mergeFanPreferencesKeepFilled(
 ): FanPreferencesStoredShape {
   const left = a ?? {}
   const right = b ?? {}
-  const clubs = [
-    ...new Set([...normalizeFavoriteClubIds(left), ...normalizeFavoriteClubIds(right)]),
-  ].slice(0, MAX_FAVORITE_CLUBS)
+  const pickedClubs = pickClubIds(left, right)
+  const clubs = pickedClubs.ids
   const nations = [
     ...new Set([...normalizeNationIsos(left), ...normalizeNationIsos(right)]),
   ].slice(0, MAX_FAVORITE_NATIONS)
@@ -87,12 +118,14 @@ export function mergeFanPreferencesKeepFilled(
     left.preferencesComplete ||
       right.preferencesComplete ||
       Boolean(league) ||
-      clubs.length > 0,
+      Array.isArray(left.favoriteClubIds) ||
+      Array.isArray(right.favoriteClubIds),
   )
   return {
     favoriteLeagueId: league,
     favoriteClubIds: clubs,
     favoriteClubId: clubs[0] ?? null,
+    favoriteClubsUpdatedAt: pickedClubs.updatedAt,
     favoriteNationIsos: nations,
     favoriteMatchIds: matchIds,
     favoriteMatchAlertPrefs:

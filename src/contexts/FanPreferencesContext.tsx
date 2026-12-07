@@ -22,6 +22,7 @@ import { DEFAULT_MATCH_ALERT_PREFS } from '../types/fanPreferences'
 import { useOptionalCloudUserState } from './CloudUserStateContext'
 import { isSupabaseConfigured } from '../lib/supabase/isEnabled'
 import { useAuth } from './AuthContext'
+import { normalizeFavoriteClubIds, writeFanPreferencesBackup } from '../utils/fanPreferencesBackup'
 
 export type { FanPreferencesStoredShape }
 
@@ -34,12 +35,7 @@ const MAX_FAVORITE_PLAYERS = 12
 type StoredShape = FanPreferencesStoredShape
 
 function normalizeClubIds(stored: StoredShape): string[] {
-  const fromArray = stored.favoriteClubIds
-  if (Array.isArray(fromArray) && fromArray.length > 0) {
-    return [...new Set(fromArray.filter(Boolean))].slice(0, MAX_FAVORITE_CLUBS)
-  }
-  if (stored.favoriteClubId) return [stored.favoriteClubId]
-  return []
+  return normalizeFavoriteClubIds(stored)
 }
 
 function normalizeNationIsos(stored: StoredShape): string[] {
@@ -184,6 +180,7 @@ export function FanPreferencesProvider({ children }: { children: React.ReactNode
           )
           next.favoriteClubIds = ids
           next.favoriteClubId = ids[0] ?? null
+          next.favoriteClubsUpdatedAt = Date.now()
         } else if (next.favoriteClubId !== undefined && next.favoriteClubIds === undefined) {
           const id = next.favoriteClubId
           next.favoriteClubIds = id ? [id] : []
@@ -373,14 +370,21 @@ export function FanPreferencesProvider({ children }: { children: React.ReactNode
   )
 
   const resetPreferences = useCallback(() => {
+    const wiped: StoredShape = {
+      favoriteClubIds: [],
+      favoriteClubId: null,
+      favoriteClubsUpdatedAt: Date.now(),
+      preferencesComplete: false,
+    }
     if (cloud) {
-      cloud.patchApp((prev) => ({ ...prev, fanPreferences: {} }))
+      cloud.patchApp((prev) => ({ ...prev, fanPreferences: wiped }))
+      if (user?.id) writeFanPreferencesBackup(user.id, wiped)
       cloud.setOnboardingComplete(false)
     } else {
-      setLocalStored({})
+      setLocalStored(wiped)
     }
     setOnboardingOpen(true)
-  }, [cloud, setLocalStored])
+  }, [cloud, setLocalStored, user?.id])
 
   const openOnboarding = useCallback(() => setOnboardingOpen(true), [])
   const closeOnboarding = useCallback(() => {
