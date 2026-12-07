@@ -2,7 +2,6 @@ import type { Match } from '../types/match'
 import { teams } from '../data/teams'
 import {
   EUROPE_MULTIPLEX_TITLES,
-  HEADLINE_CLUB_IDS,
   HEADLINE_PAIRS,
   type EuropeCompetitionId,
 } from '../data/talkFootEditorial'
@@ -10,7 +9,6 @@ import { readTalkFootEditorial, type TalkFootEditorialResolved } from './talkFoo
 import { addParisCalendarDays, matchCalendarDayKeyParis } from './time'
 
 const LIGUE1_IDS = new Set((teams['ligue-1'] ?? []).map((t) => t.id))
-const HEADLINE_SET = new Set<string>(HEADLINE_CLUB_IDS)
 const TOP_LEAGUE_IDS = new Set(['ligue-1', 'epl', 'laliga', 'serie-a', 'bund'])
 
 function kickoffMs(iso: string): number {
@@ -40,21 +38,9 @@ function isLigue1Choc(match: Match, editorial: TalkFootEditorialResolved): boole
   return editorial.chocPairs.some(([x, y]) => pairKey(x, y) === key)
 }
 
-function isLigue1Domestic(match: Match): boolean {
-  return match.competition.id === 'ligue-1'
-}
-
 function isLigue1InUclUel(match: Match): boolean {
   if (match.competition.id !== 'ucl' && match.competition.id !== 'uel') return false
   return isLigue1Club(match.home.id) || isLigue1Club(match.away.id)
-}
-
-function isBigEuropeanClash(match: Match): boolean {
-  return match.competition.id === 'ucl' || match.competition.id === 'uel'
-}
-
-function isHeadlineClub(id: string): boolean {
-  return HEADLINE_SET.has(id)
 }
 
 function isHeadlinePair(match: Match, editorial: TalkFootEditorialResolved): boolean {

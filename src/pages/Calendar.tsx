@@ -177,7 +177,7 @@ export function CalendarPage() {
     if (liveFeatured.length > 0) return [] as Match[]
     const board = pickTalkFootHomeBoard(poolFiltered, new Date(), undefined, favoriteClubIds)
     const picked = [board.featured, board.clubMatch, ...board.weekChocs].filter(
-      (m): m is Match => Boolean(m) && m.status === 'upcoming',
+      (m): m is Match => m != null && m.status === 'upcoming',
     )
     const uniq: Match[] = []
     for (const m of picked) {
