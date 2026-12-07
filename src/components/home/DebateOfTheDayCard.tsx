@@ -5,6 +5,7 @@ import { Avatar } from '../ui/Avatar'
 import { cn } from '../../utils/cn'
 import { DebateMessagePreview } from '../debate/DebateMessagePreview'
 import { formatDebateSocialLine } from '../../utils/socialCountDisplay'
+import { DebateQuickVote } from '../debate/DebateQuickVote'
 
 export function DebateOfTheDayCard({
   debate,
@@ -48,9 +49,15 @@ export function DebateOfTheDayCard({
   const title = debate.title.trim() || debate.excerpt.trim() || 'Débat du jour'
   const excerpt =
     debate.excerpt.trim() && debate.excerpt.trim() !== title ? debate.excerpt.trim() : ''
-  const participateTo = debate.id.startsWith('d-motd-')
-    ? `/channel/${debate.id.slice('d-motd-'.length)}`
-    : `/debate/${debate.id}`
+  const participateTo = debate.matchId
+    ? `/channel/${debate.matchId}`
+    : debate.id.startsWith('d-motd-')
+      ? `/channel/${debate.id.slice('d-motd-'.length)}`
+      : debate.id.startsWith('d-bank-') || debate.id.startsWith('d-admin-')
+        ? '/debates'
+        : `/debate/${debate.id}`
+  const pronoTo = debate.matchId ? `/channel/${debate.matchId}?paris=1` : null
+  const choices = (debate.choices ?? []).map((c) => c.trim()).filter(Boolean)
 
   return (
     <Card
@@ -127,6 +134,9 @@ export function DebateOfTheDayCard({
               {excerpt}
             </p>
             ) : null}
+            {choices.length >= 2 ? (
+              <DebateQuickVote debateId={debate.id} choices={choices} compact={hubCompact} />
+            ) : null}
             {formatDebateSocialLine(debate.participantsCount, debate.messagesCount) ? (
             <p className={cn('font-black text-white/75', hubCompact ? 'text-[10px]' : 'text-[11px] sm:text-xs')}>
               {formatDebateSocialLine(debate.participantsCount, debate.messagesCount)}
@@ -175,8 +185,19 @@ export function DebateOfTheDayCard({
                 hubCompact ? 'rounded-xl px-3 py-1.5 text-[10px]' : 'px-5 py-2.5 text-[11px] sm:text-xs',
               )}
             >
-              Lire le fil du débat
+              Commenter
             </Link>
+            {pronoTo ? (
+              <Link
+                to={pronoTo}
+                className={cn(
+                  'tf-interactive-press inline-flex w-full items-center justify-center rounded-2xl border border-amber-300/50 bg-amber-400/15 text-center font-black text-amber-50 hover:bg-amber-400/25 sm:w-auto',
+                  hubCompact ? 'rounded-xl px-3 py-1.5 text-[10px]' : 'px-5 py-2.5 text-[11px] sm:text-xs',
+                )}
+              >
+                Fais ton prono
+              </Link>
+            ) : null}
           </div>
         </div>
       </div>

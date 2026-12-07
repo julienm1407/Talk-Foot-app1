@@ -10,9 +10,11 @@ import { hubTrendsShell } from '../../utils/hubSurface'
 import { HomeUpcomingHero } from '../home/HomeUpcomingHero'
 import { MatchTalkFootDuJour } from '../home/MatchTalkFootDuJour'
 import { CeSoirAussiStrip } from '../home/CeSoirAussiStrip'
+import { HomeMatchPosterCard } from '../home/HomeMatchPosterCard'
 import { EuropeMultiplexCard } from '../home/EuropeMultiplexCard'
 import type { TalkFootMultiplex } from '../../utils/talkFootMatchOfTheDay'
 import { DebateOfTheDayCard } from '../home/DebateOfTheDayCard'
+import { HomeDebateCarousel } from '../home/HomeDebateCarousel'
 import { HomeLeftColumn } from '../home/HomeLeftColumn'
 import { HomeRightColumn } from '../home/HomeRightColumn'
 import { TrendingDebatesSection } from '../home/TrendingDebatesSection'
@@ -59,6 +61,7 @@ export type HomeMobileExperienceProps = {
   displayMatchesFull: Match[]
   displayMatches: Match[]
   debateOfTheDay: Debate | null
+  moreDebates?: Debate[]
   debatesLoading: boolean
   trendingDebates: Debate[]
   activeGroupsRail: SupporterGroup[]
@@ -94,6 +97,7 @@ export function HomeMobileExperience({
   displayMatchesFull,
   displayMatches,
   debateOfTheDay,
+  moreDebates = [],
   debatesLoading,
   trendingDebates,
   activeGroupsRail,
@@ -172,10 +176,10 @@ export function HomeMobileExperience({
       {matchOfTheDay ? <MatchTalkFootDuJour match={matchOfTheDay} /> : null}
       {clubMatch && clubMatch.id !== matchOfTheDay?.id ? (
         <div className={cn('min-w-0 border-t pt-2', L ? 'border-tf-dark/10' : 'border-white/10')}>
-          <h3 className="mb-1.5 px-0.5 text-[11px] font-black uppercase tracking-wider text-tf-app-fg">
+          <h3 className="mb-1.5 px-0.5 text-[13px] font-black tracking-wide text-tf-app-fg">
             Ton club
           </h3>
-          <HubStripUpcoming match={clubMatch} visualSize="minimal" className="min-w-0" />
+          <HomeMatchPosterCard match={clubMatch} fullWidth />
         </div>
       ) : null}
       {liveNow.length ? (
@@ -198,8 +202,8 @@ export function HomeMobileExperience({
           </div>
         </div>
       ) : null}
-      <CeSoirAussiStrip matches={alsoTonight} title="Les chocs" />
-      <CeSoirAussiStrip matches={frenchInEurope} title="Les Français en Europe" />
+      <CeSoirAussiStrip matches={alsoTonight} title="🔥 Les chocs" />
+      <CeSoirAussiStrip matches={frenchInEurope} title="🇫🇷 Les Français en Europe" />
       <EuropeMultiplexCard multiplex={europeMultiplex} />
     </div>
   ) : upcomingSortedForHome.length > 0 ? (
@@ -255,6 +259,7 @@ export function HomeMobileExperience({
 
       <div className="space-y-3 sm:space-y-4 [&_.font-display]:tracking-tight">
       <DebateOfTheDayCard debate={debateOfTheDay} loading={debatesLoading} />
+      <HomeDebateCarousel debates={moreDebates} />
 
       <MobileQuickActionsBar onCreateGroup={onCreateGroup} />
 

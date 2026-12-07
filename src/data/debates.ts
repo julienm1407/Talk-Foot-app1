@@ -43,6 +43,10 @@ export type Debate = {
   createdAt?: string
   /** Position au classement global (1 = tête du top). */
   leaderboardRank?: number
+  /** 2 ou 3 choix de vote rapide (opinion, pas un score). */
+  choices?: string[]
+  /** Match lié (gros bloc) — lien prono, pas débat « qui gagne ». */
+  matchId?: string
 }
 
 export { rankDebatesByActivity, applyDebateLeaderboardRanks } from '../utils/debateRanking'

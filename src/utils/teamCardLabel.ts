@@ -19,6 +19,7 @@ const NAME_ALIASES: { test: RegExp; label: string }[] = [
   { test: /olympique lyonnais|\blyon\b/i, label: 'OL' },
   { test: /\blille(\s+osc)?\b/i, label: 'Lille' },
   { test: /union\s+saint[- ]gilloise|saint[- ]gilloise/i, label: 'Union Saint-Gilloise' },
+  { test: /bod[øo].*glimt/i, label: 'Bodø/Glimt' },
 ]
 
 const SHORT_CODES: { test: RegExp; code: string }[] = [
@@ -84,5 +85,16 @@ export function hubTeamLabel(team: { id?: string; name?: string; shortName?: str
   if (name && name.length <= 24) return name
   if (short && !isWeakShortName(short, team.name ?? '')) return short
   if (name) return shortNameFromApiTeamName(name)
+  return short || '?'
+}
+
+/** Carte carrousel : nom court lisible en entier (jamais « R » / « M… »). */
+export function posterTeamLabel(team: { id?: string; name?: string; shortName?: string }): string {
+  const fromName = localizeClubDisplayName(team.name ?? '')
+  if (fromName && fromName.length <= 18) return fromName
+  const short = collapseSpaces(team.shortName ?? '')
+  if (short && short.length <= 18 && !isWeakShortName(short, team.name ?? '')) return short
+  if (fromName) return fromName
+  if (team.id && CARD_LABEL_BY_ID[team.id]) return CARD_LABEL_BY_ID[team.id]
   return short || '?'
 }

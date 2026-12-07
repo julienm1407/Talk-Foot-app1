@@ -33,6 +33,7 @@ describe('featuredMatchNightDebate', () => {
     assert.match(d.title, /Chelsea/)
     assert.match(d.title, /Liverpool/)
     assert.equal(/peut-il battre/i.test(d.title), false)
+    assert.equal(/qui gagne/i.test(d.title), false)
     assert.equal(/ce soir/i.test(`${d.title} ${d.excerpt}`), false)
     assert.match(`${d.title} ${d.excerpt}`.toLowerCase(), /après-midi|reçoit/)
   })
@@ -71,5 +72,14 @@ describe('pickHomeDebateOfTheDay', () => {
     )
     assert.equal(picked?.id, `d-motd-${featured.id}`)
     assert.equal(/peut-il battre/i.test(picked?.title ?? ''), false)
+    assert.equal(/qui gagne/i.test(picked?.title ?? ''), false)
+    assert.ok((picked?.choices?.length ?? 0) >= 2)
+  })
+
+  it('sans gros match, prend la banque d’opinion', () => {
+    const picked = pickHomeDebateOfTheDay([], null, '2026-12-07')
+    assert.ok(picked)
+    assert.match(picked!.id, /^d-bank-/)
+    assert.equal(/qui gagne/i.test(picked!.title), false)
   })
 })

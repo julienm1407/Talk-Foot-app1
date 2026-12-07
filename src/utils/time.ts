@@ -97,6 +97,26 @@ export function formatKickoffLabel(iso: string, opts?: { alwaysDate?: boolean })
   return `${day} · ${time}`
 }
 
+/** Jour compact carte chocs : Demain / Mer. 9 (fuseau Paris). */
+export function formatPosterDayLabel(iso: string) {
+  const kMatch = matchCalendarDayKeyParis(iso)
+  const kToday = matchCalendarDayKeyParis(new Date())
+  if (kMatch === kToday) return "Aujourd'hui"
+  if (kMatch === parisCalendarDayAfter(kToday)) return 'Demain'
+  const d = new Date(iso)
+  const weekday = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: MATCH_DISPLAY_TIME_ZONE,
+    weekday: 'short',
+  }).format(d)
+  const day = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: MATCH_DISPLAY_TIME_ZONE,
+    day: 'numeric',
+  }).format(d)
+  const w = weekday.replace(/\.$/, '')
+  const cap = w.charAt(0).toUpperCase() + w.slice(1)
+  return `${cap}. ${day}`
+}
+
 /** Libellé court type hub : Aujourd’hui / Demain / jeu. 24 avr. (fuseau Paris). */
 export function formatHubDayLabel(iso: string) {
   const kMatch = matchCalendarDayKeyParis(iso)

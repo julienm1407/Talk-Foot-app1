@@ -1,4 +1,5 @@
 import type { Debate } from '../data/debates'
+import { DEBATE_QUESTION_BANK } from '../data/debateQuestionBank'
 import type { Match } from '../types/match'
 import { hubTeamLabel } from './teamCardLabel'
 import { parisWallClock, toParisDayKey } from './dailyTokenBonus'
@@ -14,13 +15,38 @@ function dailySeed(input: string): number {
   return h >>> 0
 }
 
+const WINNER_STYLE_RE =
+  /qui gagne|peut-il (gagner|battre)|ton vainqueur|qui a le plus d[’']arguments|qui tient le match|en ce moment\s*:/i
+
+export function debateLooksLikeProno(title: string, excerpt = ''): boolean {
+  return WINNER_STYLE_RE.test(`${title} ${excerpt}`)
+}
+
+function bankDebate(index: number): Debate {
+  const item = DEBATE_QUESTION_BANK[index % DEBATE_QUESTION_BANK.length]!
+  return {
+    id: `d-${item.id}`,
+    title: item.title,
+    excerpt: item.excerpt,
+    accent: item.category === 'fun' ? '#f59e0b' : item.category === 'actu' ? '#0ea5e9' : '#e11d48',
+    messagesCount: 0,
+    participantsCount: 0,
+    previewMessages: [],
+    featured: false,
+    choices: [...item.choices],
+  }
+}
+
 export function pickDailyDebateOfTheDay(
   ranked: Debate[],
   dayKey = toParisDayKey(),
 ): Debate | null {
-  if (!ranked.length) return null
-  const idx = dailySeed(`debate-day:${dayKey}`) % ranked.length
-  return ranked[idx] ?? null
+  const pool = ranked.filter((d) => !debateLooksLikeProno(d.title, d.excerpt))
+  if (pool.length) {
+    const idx = dailySeed(`debate-day:${dayKey}`) % pool.length
+    return pool[idx] ?? null
+  }
+  return bankDebate(dailySeed(`debate-bank:${dayKey}`))
 }
 
 function debateTokens(d: Debate): string {
@@ -77,49 +103,81 @@ function competitionHint(match: Match): string {
   return n
 }
 
-/** Débat calé sur l’affiche — moment réel, types variés, sans fait inventé. */
+type MatchAngle = { title: string; choices: [string, string] | [string, string, string] }
+
+/** Débat calé sur l’affiche — opinion (compo, joueur, tactique, enjeu), jamais le vainqueur. */
 export function featuredMatchNightDebate(match: Match, now: Date = new Date()): Debate {
   const home = hubTeamLabel(match.home)
   const away = hubTeamLabel(match.away)
-  const { when, whenCap } = whenForMatch(match, now)
+  const { whenCap } = whenForMatch(match, now)
   const live = match.status === 'live'
   const finished = match.status === 'finished'
   const comp = competitionHint(match)
-  const angles = live
+  const angles: MatchAngle[] = live
     ? [
-        `${home} – ${away} : qui tient le match ?`,
-        `En ce moment : ${home} ou ${away} ?`,
-        `L’homme du match côté ${home} ou ${away} ?`,
+        {
+          title: `${home} – ${away} : le match se joue où ?`,
+          choices: ['Milieu', 'Ailes', 'Surface'],
+        },
+        {
+          title: `Là, qui impressionne le plus dans le onze ?`,
+          choices: [`Bloc ${home}`, `Bloc ${away}`, 'Les rentrants'],
+        },
+        {
+          title: `${home} – ${away} : le coach doit-il accélérer ou calmer ?`,
+          choices: ['Accélérer', 'Tenir', 'Changer le système'],
+        },
       ]
     : finished
       ? [
-          `${home} – ${away} : l’homme du match ?`,
-          `Le coach a-t-il eu raison sur ${home} – ${away} ?`,
-          `${home} – ${away} : le tournant du match ?`,
+          {
+            title: `${home} – ${away} : le tournant, c’était quoi ?`,
+            choices: ['Un changement', 'Un duel', 'L’intensité'],
+          },
+          {
+            title: `Le coach a-t-il eu raison sur ${home} – ${away} ?`,
+            choices: ['Oui', 'Non', 'À moitié'],
+          },
+          {
+            title: `${home} – ${away} : l’homme du match, quel secteur ?`,
+            choices: ['Gardien / défense', 'Milieu', 'Attaque'],
+          },
         ]
       : [
-          `${home} – ${away} : qui gagne ${when} ?`,
-          `${home} peut-il gagner face à ${away} ${when} ?`,
-          `Quel onze pour ${home} face à ${away} ?`,
-          `${home} ou ${away} : qui a le plus d’arguments en ${comp} ?`,
-          `${whenCap}, ${home} reçoit ${away} : ton vainqueur ?`,
-          `Ton onze de légende pour ${home} ?`,
+          {
+            title: `Quel onze pour ${home} face à ${away} ?`,
+            choices: ['4-3-3', '4-4-2', '3-5-2'],
+          },
+          {
+            title: `${whenCap}, ${home}–${away} : le plus gros levier ?`,
+            choices: ['Les ailes', 'Le milieu', 'Les duels'],
+          },
+          {
+            title: `L’enjeu n°1 de ${home} – ${away} ?`,
+            choices: ['Le plan de jeu', 'Les individualités', 'L’intensité'],
+          },
+          {
+            title: `${home} face à ${away} : on aligne qui à gauche ?`,
+            choices: ['Le titulaire', 'Le jeune', 'Un milieu décalé'],
+          },
         ]
-  const title = angles[dailySeed(`motd-debate:${match.id}:${matchCalendarDayKeyParis(now)}`) % angles.length] ?? angles[0]!
+  const pick = angles[dailySeed(`motd-debate:${match.id}:${matchCalendarDayKeyParis(now)}`) % angles.length] ?? angles[0]!
   return {
     id: `d-motd-${match.id}`,
-    title,
-    excerpt: `${comp} · ${home} – ${away}. ${whenCap}.`,
+    title: pick.title,
+    excerpt: `${comp} · ${home} – ${away}. ${whenCap}. Prono à part.`,
     accent: match.home.colors.primary || '#e11d48',
     messagesCount: 0,
     participantsCount: 0,
     previewMessages: [],
     featured: true,
+    choices: [...pick.choices],
+    matchId: match.id,
   }
 }
 
-function adminPinnedDebate(): Debate | null {
-  const o = typeof window === 'undefined' ? null : readHomeDebateOverride()
+function adminPinnedDebate(dayKey: string): Debate | null {
+  const o = typeof window === 'undefined' ? null : readHomeDebateOverride(dayKey)
   if (!o?.pinned || !o.title) return null
   return {
     id: 'd-admin-pin',
@@ -130,6 +188,17 @@ function adminPinnedDebate(): Debate | null {
     participantsCount: 0,
     previewMessages: [],
     featured: true,
+    choices: o.choices && o.choices.length >= 2 ? o.choices : undefined,
+  }
+}
+
+function fillFromBank(out: Debate[], dayKey: string, need: number): void {
+  if (need <= 0) return
+  const start = dailySeed(`debate-bank:${dayKey}`) % DEBATE_QUESTION_BANK.length
+  for (let i = 0; i < DEBATE_QUESTION_BANK.length && out.length < need; i++) {
+    const d = bankDebate(start + i)
+    if (out.some((x) => x.id === d.id || x.title === d.title)) continue
+    out.push({ ...d, featured: out.length === 0 })
   }
 }
 
@@ -140,28 +209,19 @@ export function pickHomeDebatesOfTheDay(
   now: Date = new Date(),
 ): Debate[] {
   const out: Debate[] = []
-  const pinned = adminPinnedDebate()
+  const pinned = adminPinnedDebate(dayKey)
   if (pinned) out.push(pinned)
-  const matches: Match[] = []
-  if (board.featured && (board.featured.status === 'upcoming' || board.featured.status === 'live')) {
-    matches.push(board.featured)
+  const featured = board.featured
+  const bigNight = featured && (featured.status === 'upcoming' || featured.status === 'live')
+  if (bigNight && !out.length) {
+    out.push(featuredMatchNightDebate(featured, now))
   }
-  if (board.clubMatch && board.clubMatch.id !== board.featured?.id) matches.push(board.clubMatch)
-  for (const m of board.weekChocs ?? []) {
-    if (m.id === board.featured?.id || m.id === board.clubMatch?.id) continue
-    matches.push(m)
-  }
-  for (const m of matches) {
-    if (out.length >= 3) break
-    const d = featuredMatchNightDebate(m, now)
-    if (out.some((x) => x.id === d.id)) continue
-    out.push(d)
-  }
+  fillFromBank(out, dayKey, 3)
   if (!out.length) {
     const fallback = pickDailyDebateOfTheDay(ranked, dayKey)
     if (fallback) out.push(fallback)
   }
-  return out.slice(0, 3)
+  return out.slice(0, 3).map((d, i) => ({ ...d, featured: i === 0 }))
 }
 
 /** Match du jour : débat généré sur cette affiche, sinon rotation du catalogue. */
@@ -179,7 +239,9 @@ export function pickDailyTrendingDebates(
   topN: number,
   dayKey = toParisDayKey(),
 ): Debate[] {
-  const pool = debateOfTheDay ? ranked.filter((d) => d.id !== debateOfTheDay.id) : [...ranked]
+  const pool = (debateOfTheDay ? ranked.filter((d) => d.id !== debateOfTheDay.id) : [...ranked]).filter(
+    (d) => !debateLooksLikeProno(d.title, d.excerpt),
+  )
   if (!pool.length) return []
   const start = dailySeed(`debate-trend:${dayKey}`) % pool.length
   const limit = Math.min(topN, pool.length)

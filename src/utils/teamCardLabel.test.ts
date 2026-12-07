@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hubTeamLabel, shortNameFromApiTeamName } from './teamCardLabel'
+import { hubTeamLabel, posterTeamLabel, shortNameFromApiTeamName } from './teamCardLabel'
 
 describe('shortNameFromApiTeamName', () => {
   it('ne confond pas Lillestrøm avec Lille', () => {
@@ -20,5 +20,12 @@ describe('hubTeamLabel', () => {
     expect(
       hubTeamLabel({ name: 'Union Saint-Gilloise', shortName: 'UNI' }),
     ).toBe('Union Saint-Gilloise')
+  })
+})
+
+describe('posterTeamLabel', () => {
+  it('affiche Real Madrid et Bodø/Glimt en entier', () => {
+    expect(posterTeamLabel({ id: 'rma', name: 'Real Madrid', shortName: 'RMA' })).toBe('Real Madrid')
+    expect(posterTeamLabel({ name: 'Bodø/Glimt', shortName: 'BOD' })).toBe('Bodø/Glimt')
   })
 })

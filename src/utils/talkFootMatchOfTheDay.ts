@@ -331,6 +331,7 @@ function pickFrenchInEurope(weekPool: Match[], featuredId: string | undefined): 
   return weekPool
     .filter((m) => m.id !== featuredId && isFrenchInEurope(m))
     .sort((a, b) => kickoffMs(a.kickoffAt) - kickoffMs(b.kickoffAt))
+    .slice(0, 5)
 }
 
 export function pickTalkFootHomeBoard(
@@ -386,7 +387,7 @@ export function pickTalkFootHomeBoard(
   const weekChocs = pickWeekChocs(weekPool, featured?.id, ed, clubMatch?.id)
   const frenchInEurope = pickFrenchInEurope(weekPool, featured?.id)
 
-  const alsoTonight = weekChocs.slice(0, 2)
+  const alsoTonight = weekChocs.slice(0, 5)
 
   return { featured, clubMatch, weekMatch, weekChocs, frenchInEurope, alsoTonight, multiplex }
 }

@@ -16,11 +16,13 @@ import { MatchSpotlightCard } from '../match/MatchSpotlightCard'
 import { LiveMatchHero } from './LiveMatchHero'
 import { MatchTalkFootDuJour } from './MatchTalkFootDuJour'
 import { CeSoirAussiStrip } from './CeSoirAussiStrip'
+import { HomeMatchPosterCard } from './HomeMatchPosterCard'
 import { EuropeMultiplexCard } from './EuropeMultiplexCard'
 import type { TalkFootMultiplex } from '../../utils/talkFootMatchOfTheDay'
 import { HomeLandingHub } from './HomeLandingHub'
 import { HomeMonEspacePanel } from './HomeMonEspacePanel'
 import { DebateOfTheDayCard } from './DebateOfTheDayCard'
+import { HomeDebateCarousel } from './HomeDebateCarousel'
 import { TribuneShowcaseCard } from '../tribune/TribuneShowcaseCard'
 import { HomeSiteSearch, type HomeSiteSearchHandle } from '../search/HomeSiteSearch'
 import { HubEncartTopAccent } from '../ui/HubEncartTopAccent'
@@ -71,6 +73,7 @@ export function HomeDesktopExperience({
   allDebates,
   trendingDebates,
   debateOfTheDay,
+  moreDebates = [],
   debatesLoading = false,
   matchesLoading = false,
   onCreateTribune,
@@ -93,6 +96,7 @@ export function HomeDesktopExperience({
   allDebates: Debate[]
   trendingDebates: Debate[]
   debateOfTheDay: Debate | null
+  moreDebates?: Debate[]
   debatesLoading?: boolean
   matchesLoading?: boolean
   onCreateTribune: () => void
@@ -242,10 +246,10 @@ export function HomeDesktopExperience({
               {matchOfTheDay ? <MatchTalkFootDuJour match={matchOfTheDay} /> : null}
               {clubMatch && clubMatch.id !== matchOfTheDay?.id ? (
                 <div>
-                  <h3 className="mb-1.5 text-[11px] font-black uppercase tracking-wider text-tf-app-fg">
+                  <h3 className="mb-1.5 text-[13px] font-black tracking-wide text-tf-app-fg">
                     Ton club
                   </h3>
-                  <HubStripUpcoming match={clubMatch} visualSize="minimal" className="min-w-0" />
+                  <HomeMatchPosterCard match={clubMatch} fullWidth />
                 </div>
               ) : null}
               {restLiveMatches.slice(0, 3).map((m) => (
@@ -258,8 +262,8 @@ export function HomeDesktopExperience({
                   </Link>
                 </div>
               ) : null}
-              <CeSoirAussiStrip matches={alsoTonight} title="Les chocs" />
-              <CeSoirAussiStrip matches={frenchInEurope} title="Les Français en Europe" />
+              <CeSoirAussiStrip matches={alsoTonight} title="🔥 Les chocs" />
+              <CeSoirAussiStrip matches={frenchInEurope} title="🇫🇷 Les Français en Europe" />
               <EuropeMultiplexCard multiplex={europeMultiplex} />
               <div className="flex justify-end">
                 <Link to="/match" className={cn(hubPillLink(appearance, 'sm'), 'shrink-0')}>
@@ -418,6 +422,9 @@ export function HomeDesktopExperience({
             Débat du jour
           </h2>
           <DebateOfTheDayCard debate={debateOfTheDay} loading={debatesLoading} />
+          <div className="mt-3">
+            <HomeDebateCarousel debates={moreDebates} />
+          </div>
         </section>
 
         <HomeLandingHub

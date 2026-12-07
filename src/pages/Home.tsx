@@ -142,6 +142,7 @@ export function HomePage() {
     [debates, talkFootBoard],
   )
   const homeDebateOfTheDay = homeDebates[0] ?? null
+  const moreHomeDebates = homeDebates.slice(1, 3)
   const alsoTonight = weekChocs.length ? weekChocs : talkFootBoard.alsoTonight
   const europeMultiplex = talkFootBoard.multiplex
 
@@ -295,6 +296,7 @@ export function HomePage() {
             allDebates={debates}
             trendingDebates={trendingDebates}
             debateOfTheDay={homeDebateOfTheDay}
+            moreDebates={moreHomeDebates}
             debatesLoading={debatesLoading && !homeDebateOfTheDay}
             matchesLoading={loading}
             onCreateTribune={() => setCreateOpen(true)}
@@ -324,6 +326,7 @@ export function HomePage() {
           displayMatchesFull={displayMatchesFull}
           displayMatches={displayMatches}
           debateOfTheDay={homeDebateOfTheDay}
+          moreDebates={moreHomeDebates}
           debatesLoading={debatesLoading && !homeDebateOfTheDay}
           trendingDebates={trendingDebates}
           activeGroupsRail={activeGroupsRail}

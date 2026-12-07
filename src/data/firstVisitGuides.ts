@@ -89,7 +89,7 @@ export const FIRST_VISIT_GUIDES: Record<FirstVisitGuideId, FirstVisitGuide> = {
     eyebrow: 'Débats',
     title: 'Les débats',
     body: 'Depuis Groupes ou Plus, ouvre un débat pour argumenter avec les autres supporters.',
-    bullets: ['Un sujet = un fil', 'Réponds et vote', 'Reste fair-play'],
+    bullets: ['Une question d’opinion, pas un prono', 'Vote puis vois les %', 'Commente sans insulte'],
   },
   channel: {
     id: 'channel',
