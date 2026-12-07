@@ -17,18 +17,18 @@ export type WhatsNewRelease = {
 }
 
 export const WHATS_NEW_RELEASE: WhatsNewRelease = {
-  id: '1.0.26-ratings-polls-debate',
-  versionLabel: '1.0.26',
+  id: '1.0.28-store-update',
+  versionLabel: '1.0.28',
   /** Après publication Play de ce code. iOS : 0 tant qu’aucune IPA n’est en ligne. */
-  requiredAndroidVersionCode: 27,
+  requiredAndroidVersionCode: 29,
   requiredIosBuild: 0,
   eyebrow: 'Mise à jour dispo',
   title: 'Une mise à jour est disponible',
   subtitle: 'Une nouvelle version t’attend sur le store. Tu peux l’installer maintenant, ou plus tard.',
   highlights: [
-    'Notes sur la compos pendant le match',
-    'Sondages : tous les joueurs, pas seulement six',
-    'Débat du jour calé sur l’horaire et le domicile',
+    'Accueil plus clair : recherche, gros match, chocs, débats',
+    'Page Matchs centrée sur aujourd’hui, lignes d’équipes',
+    'Débats plus concrets (Villa–PSG, Mayulu…)',
   ],
   cta: 'Plus tard',
 }

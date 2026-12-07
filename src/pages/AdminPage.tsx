@@ -61,6 +61,7 @@ import { normalizeArticleListHtml } from '../utils/normalizeArticleListHtml'
 import { TF_FOCUS_VISIBLE } from '../theme/designSystem'
 import { TalkFootMatchAdminCard } from '../components/admin/TalkFootMatchAdminCard'
 import { HomeDebateAdminCard } from '../components/admin/HomeDebateAdminCard'
+import { AppUpdateConfigCard } from '../components/admin/AppUpdateConfigCard'
 
 type FormState = {
   id?: string
@@ -1391,6 +1392,7 @@ export function AdminPage() {
 
           {activeSection === 'operations' ? (
             <div className="space-y-4">
+              <AppUpdateConfigCard />
               <Card className="p-4">
                 <h2 className="font-display text-lg font-black text-tf-app-fg">Demandes de remboursement</h2>
                 <p className="mt-1 text-xs font-semibold text-slate-600 dark:text-slate-300">

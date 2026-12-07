@@ -7,7 +7,7 @@ import { SkipLink } from './SkipLink'
 import { useSwipeNavigate } from '../hooks/useSwipeNavigate'
 import { FanOnboardingModal } from '../components/fan/FanOnboardingModal'
 import { FirstVisitGuideModal } from '../components/onboarding/FirstVisitGuideModal'
-import { WhatsNewFestiveModal } from '../components/onboarding/WhatsNewFestiveModal'
+import { StoreUpdateHost } from '../components/update/StoreUpdateHost'
 import { OAuthProfileSetupModal } from '../components/auth/OAuthProfileSetupModal'
 import { ActivityRouteLogger } from '../components/sync/ActivityRouteLogger'
 import { FanSetupBanner } from '../components/fan/FanSetupBanner'
@@ -69,7 +69,7 @@ export function AppShell() {
       <OAuthProfileSetupModal />
       <FanOnboardingModal />
       <FirstVisitGuideModal />
-      <WhatsNewFestiveModal />
+      <StoreUpdateHost />
       <TopBar />
       <FanSetupBanner />
       <KickoffAlertsBanner />
