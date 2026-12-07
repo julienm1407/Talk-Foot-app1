@@ -353,7 +353,7 @@ export function isRouteActiveForSection(
       p.startsWith('/debate/')
     )
   }
-  if (section === 'rankings') return p.startsWith('/rankings')
+  if (section === 'rankings') return p.startsWith('/rankings') || p.startsWith('/competition/')
   if (section === 'boutique') return p.startsWith('/boutique')
   if (section === 'formules') return p.startsWith('/formules') || p.startsWith('/abonnement')
   return false
@@ -369,7 +369,7 @@ export function getAppSectionFromPath(pathname: string): AppSectionId {
   if (p.startsWith('/pronostic')) return 'pronostic'
   if (p.startsWith('/groups')) return 'groups'
   if (p.startsWith('/group/')) return 'group'
-  if (p.startsWith('/rankings')) return 'rankings'
+  if (p.startsWith('/rankings') || p.startsWith('/competition/')) return 'rankings'
   if (p.startsWith('/debates') || p.startsWith('/debate/')) return 'debates'
   if (p.startsWith('/profile')) return 'profile'
   if (p.startsWith('/channel/') && /\/stade\/?$/.test(p)) return 'stade'

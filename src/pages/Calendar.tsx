@@ -4,31 +4,21 @@ import { useMatches } from '../contexts/MatchesContext'
 import { MatchSpotlightCard } from '../components/match/MatchSpotlightCard'
 import { Card } from '../components/ui/Card'
 import { HubEncartTopAccent } from '../components/ui/HubEncartTopAccent'
-import { MatchTeamCrest } from '../components/brand/MatchTeamCrest'
-import { competitionThemes, themeForCompetition } from '../data/competitionThemes'
+import { themeForCompetition } from '../data/competitionThemes'
+import { CalendarMatchRow } from '../components/match/CalendarMatchRow'
 import type { Match } from '../types/match'
 import { cn } from '../utils/cn'
 import { getFootballCalendarWindow } from '../utils/footballCalendarWindow'
-import {
-  MATCH_DISPLAY_TIME_ZONE,
-  formatKickoff,
-  formatLiveMatchClock,
-  matchCalendarDayKeyParis,
-  addParisCalendarDays,
-  parisCalendarDayAfter,
-  parisCalendarDayKeysInclusive,
-} from '../utils/time'
+import { matchCalendarDayKeyParis, parisCalendarDayKeysInclusive } from '../utils/time'
 import { useAppearance } from '../contexts/AppearanceContext'
-import { HomeSiteSearch } from '../components/search/HomeSiteSearch'
 import { competitionFullName } from '../utils/competitionRoundLabel'
+import { competitionHubPath } from '../data/talkFootCompetitions'
+import { talkFootDayChipLabel } from '../utils/talkFootMatchWhen'
 import { pickTalkFootHomeBoard } from '../utils/talkFootMatchOfTheDay'
 import { useFanPreferences } from '../contexts/FanPreferencesContext'
 import { useOptionalSeasonMode } from '../contexts/SeasonModeContext'
 import { useSupporterTintMode } from '../hooks/useSupporterTintMode'
 import { useLocalStorageState } from '../hooks/useLocalStorage'
-import { useLiveMatchSalonStats } from '../hooks/useLiveMatchSalonStats'
-import { formatSocialCount } from '../utils/socialCountDisplay'
-import { hubTeamLabel } from '../utils/teamCardLabel'
 import { getSupabaseBrowserClient } from '../lib/supabase/client'
 import { isSupabaseConfigured } from '../lib/supabase/isEnabled'
 import { fetchLiveSalonStats } from '../lib/supabase/liveSalonStats'
@@ -82,78 +72,6 @@ function groupMatchesByCompetition(
     })
 }
 
-function CalendarMatchRow({
-  match,
-  favoriteClubIds,
-}: {
-  match: Match
-  favoriteClubIds: string[]
-}) {
-  const { appearance } = useAppearance()
-  const L = appearance === 'light'
-  const stats = useLiveMatchSalonStats(match.id)
-  const live = match.status === 'live'
-  const finished = match.status === 'finished'
-  const fav = favoriteClubIds.includes(match.home.id) || favoriteClubIds.includes(match.away.id)
-  const people = stats?.participantsCount ?? 0
-  const peopleLabel = formatSocialCount(people)
-  const hot = people >= 20 || (stats?.messagesCount ?? 0) >= 40
-  const timeLabel = live
-    ? formatLiveMatchClock(match.minute, match.liveClockPaused, match.liveInSecondHalf) || 'Live'
-    : formatKickoff(match.kickoffAt)
-  const homeScore = live || finished ? String(match.score?.home ?? 0) : ''
-  const awayScore = live || finished ? String(match.score?.away ?? 0) : ''
-  const nameCls = cn('min-w-0 flex-1 truncate text-[13px] font-black leading-tight', L ? 'text-tf-dark' : 'text-white')
-  const scoreCls = cn(
-    'w-6 shrink-0 text-right text-[13px] font-black tabular-nums',
-    live ? 'text-rose-500' : L ? 'text-tf-dark' : 'text-white',
-  )
-
-  return (
-    <Link
-      to={`/channel/${match.id}`}
-      className={cn(
-        'flex min-h-[3.25rem] items-center gap-2 rounded-xl border px-2.5 py-1.5 outline-none transition',
-        fav && (L ? 'border-sky-400/50 bg-sky-50' : 'border-sky-400/40 bg-sky-500/10'),
-        !fav &&
-          (L
-            ? 'border-tf-dark/10 bg-white hover:border-tf-dark/20'
-            : 'border-white/12 bg-white/[0.04] hover:border-white/22'),
-        live && 'ring-1 ring-rose-500/40',
-      )}
-    >
-      <span
-        className={cn(
-          'w-11 shrink-0 self-center text-center text-[11px] font-black tabular-nums',
-          live ? 'text-rose-500' : L ? 'text-tf-dark' : 'text-white',
-        )}
-      >
-        {timeLabel}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <MatchTeamCrest team={match.home} competitionId={match.competition.id} size={20} />
-          <span className={nameCls}>{hubTeamLabel(match.home)}</span>
-          {homeScore ? <span className={scoreCls}>{homeScore}</span> : null}
-        </span>
-        <span className="flex min-w-0 items-center gap-1.5">
-          <MatchTeamCrest team={match.away} competitionId={match.competition.id} size={20} />
-          <span className={nameCls}>{hubTeamLabel(match.away)}</span>
-          {awayScore ? <span className={scoreCls}>{awayScore}</span> : null}
-        </span>
-      </span>
-      <span className="flex w-11 shrink-0 flex-col items-end justify-center gap-0.5 self-center">
-        {hot ? (
-          <span className="tf-live-badge-dot inline-block h-1.5 w-1.5 rounded-full bg-rose-500" aria-hidden />
-        ) : null}
-        <span className={cn('text-[11px] font-bold leading-none', L ? 'text-tf-dark/55' : 'text-sky-200/80')}>
-          {peopleLabel ? `💬 ${peopleLabel}` : '💬'}
-        </span>
-      </span>
-    </Link>
-  )
-}
-
 export function CalendarPage() {
   const [searchParams] = useSearchParams()
   const { appearance } = useAppearance()
@@ -174,8 +92,6 @@ export function CalendarPage() {
 
   const calendarWindow = useMemo(() => getFootballCalendarWindow(new Date()), [matches])
   const todayKey = matchCalendarDayKeyParis(new Date())
-  const yesterdayKey = addParisCalendarDays(todayKey, -1)
-  const tomorrowKey = parisCalendarDayAfter(todayKey)
 
   const sorted = useMemo(() => {
     const w = calendarWindow
@@ -207,25 +123,10 @@ export function CalendarPage() {
     [sorted, dayKey],
   )
 
-  const competitions = useMemo(() => {
-    const map = new Map<string, { id: string; name: string; count: number }>()
-    for (const m of matchesOnDay) {
-      const id = m.competition.id
-      const row = map.get(id)
-      if (row) row.count += 1
-      else map.set(id, { id, name: competitionFullName(id, m.competition.name), count: 1 })
-    }
-    return [...map.values()].sort((a, b) => {
-      const iA = COMP_IMPORTANCE.indexOf(a.id)
-      const iB = COMP_IMPORTANCE.indexOf(b.id)
-      return (iA < 0 ? 99 : iA) - (iB < 0 ? 99 : iB)
-    })
-  }, [matchesOnDay])
-
   useEffect(() => {
     if (competitionId === 'all') return
-    if (!competitions.some((c) => c.id === competitionId)) setCompetitionId('all')
-  }, [competitions, competitionId])
+    if (!matchesOnDay.some((m) => m.competition.id === competitionId)) setCompetitionId('all')
+  }, [matchesOnDay, competitionId])
 
   const liveFeatured = useMemo(() => sorted.filter((m) => m.status === 'live'), [sorted])
 
@@ -315,6 +216,13 @@ export function CalendarPage() {
     () => groupMatchesByCompetition(dayMatches, favoriteLeagueId, favoriteClubIds, starredIds),
     [dayMatches, favoriteLeagueId, favoriteClubIds, starredIds],
   )
+  const tesIds = useMemo(() => {
+    const s = new Set<string>(starredIds)
+    if (favoriteLeagueId) s.add(favoriteLeagueId)
+    return s
+  }, [starredIds, favoriteLeagueId])
+  const tesBlocks = dayBlocks.filter((b) => tesIds.has(b.id))
+  const autresBlocks = dayBlocks.filter((b) => !tesIds.has(b.id))
 
   const dayKeys = useMemo(() => {
     const fromWindow = parisCalendarDayKeysInclusive(calendarWindow.from, calendarWindow.to)
@@ -323,12 +231,6 @@ export function CalendarPage() {
       .map((m) => matchCalendarDayKeyParis(m.kickoffAt))
     return [...new Set([...fromWindow, ...cdfDays])].sort()
   }, [calendarWindow.from, calendarWindow.to, sorted])
-
-  const shortFmt = new Intl.DateTimeFormat('fr-FR', {
-    timeZone: MATCH_DISPLAY_TIME_ZONE,
-    weekday: 'short',
-    day: 'numeric',
-  })
 
   const filterChip = (selected: boolean) =>
     cn(
@@ -344,6 +246,66 @@ export function CalendarPage() {
 
   const toggleStar = (id: string) => {
     setStarredIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }
+
+  const renderCompBlock = (
+    block: { id: string; name: string; matches: Match[] },
+    tes: boolean,
+  ) => {
+    const open = tes ? collapsed[block.id] !== true : collapsed[block.id] === false
+    const th = themeForCompetition(block.id)
+    return (
+      <section key={block.id} className="space-y-2">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className="shrink-0 px-1 text-sm"
+            onClick={() =>
+              setCollapsed((c) => ({
+                ...c,
+                [block.id]: tes ? c[block.id] !== true : c[block.id] === false,
+              }))
+            }
+            aria-label={open ? 'Replier' : 'Déplier'}
+          >
+            {open ? '▾' : '▸'}
+          </button>
+          <Link
+            to={competitionHubPath(block.id)}
+            className={cn(
+              'min-w-0 flex-1 text-left text-[12px] font-black uppercase tracking-wider hover:underline',
+              L ? 'text-tf-dark' : 'text-sky-100',
+            )}
+            style={th ? { color: th.accent2 } : undefined}
+          >
+            <span
+              className="mr-2 inline-block size-3.5 shrink-0 rounded-full border border-black/10 align-middle"
+              style={{ backgroundColor: th?.accent2 ?? '#38bdf8' }}
+              aria-hidden
+            />
+            {block.name}
+            <span className="ml-1 font-bold opacity-60">{block.matches.length}</span>
+          </Link>
+          <button
+            type="button"
+            className={cn('rounded-lg px-2 py-1 text-sm', tesIds.has(block.id) ? 'text-sky-300' : 'text-tf-app-muted')}
+            aria-label={
+              tesIds.has(block.id)
+                ? `Retirer ${block.name} de Tes compètes`
+                : `Ajouter ${block.name} à Tes compètes`
+            }
+            onClick={() => toggleStar(block.id)}
+          >
+            {tesIds.has(block.id) ? '★' : '☆'}
+          </button>
+        </div>
+        {open
+          ? block.matches.map((m) => (
+              <CalendarMatchRow key={m.id} match={m} favoriteClubIds={favoriteClubIds} />
+            ))
+          : null}
+      </section>
+    )
   }
 
   useEffect(() => {
@@ -370,7 +332,6 @@ export function CalendarPage() {
         <h1 className="font-display text-tf-2xl font-black tracking-tight text-tf-app-fg">
           {supporterTintActive && team ? `Matchs ${team.shortName}` : 'Matchs'}
         </h1>
-        <HomeSiteSearch className="w-full max-w-xl" inputId="calendar-search" />
         {matchesError ? (
           <p className="rounded-2xl border border-rose-400/45 px-4 py-3 text-sm font-bold">{matchesError}</p>
         ) : null}
@@ -383,7 +344,7 @@ export function CalendarPage() {
             className={filterChip(liveTab)}
             onClick={() => setLiveTab((v) => !v)}
           >
-            🔴 En direct{liveFeatured.length ? ` · ${liveFeatured.length}` : ''}
+            🔴 Ça joue{liveFeatured.length ? ` (${liveFeatured.length})` : ''}
           </button>
           <div
             ref={dayStripRef}
@@ -392,16 +353,7 @@ export function CalendarPage() {
             aria-label="Jours"
           >
             {dayKeys.map((key) => {
-              const [gy, gm, gd] = key.split('-').map(Number)
-              const labelAnchor = new Date(Date.UTC(gy, gm - 1, gd, 12, 0, 0))
-              const label =
-                key === yesterdayKey
-                  ? 'Hier'
-                  : key === todayKey
-                    ? 'Aujourd’hui'
-                    : key === tomorrowKey
-                      ? 'Demain'
-                      : shortFmt.format(labelAnchor)
+              const label = talkFootDayChipLabel(key)
               const selected = !liveTab && dayKey === key
               const empty = (matchCountByDay.get(key) ?? 0) === 0
               const isToday = key === todayKey
@@ -416,9 +368,9 @@ export function CalendarPage() {
                   className={cn(
                     'shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition',
                     isToday && selected
-                      ? 'bg-rose-600 text-white shadow-sm uppercase'
+                      ? 'bg-tf-cta text-white shadow-sm'
                       : isToday
-                        ? 'border border-rose-500/70 bg-rose-500/15 text-rose-700 uppercase dark:text-rose-200'
+                        ? 'border border-tf-cta/70 bg-tf-cta/15 text-tf-cta'
                         : filterChip(selected),
                     empty && 'opacity-40',
                   )}
@@ -453,28 +405,6 @@ export function CalendarPage() {
             />
           </label>
         </div>
-        {!liveTab ? (
-        <div className="mt-2 flex gap-1.5 overflow-x-auto [scrollbar-width:thin]" role="group" aria-label="Compétitions">
-          <button
-            type="button"
-            className={filterChip(competitionId === 'all')}
-            onClick={() => setCompetitionId('all')}
-          >
-            Toutes{matchesOnDay.length ? ` (${matchesOnDay.length})` : ''}
-          </button>
-          {competitions.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className={filterChip(competitionId === c.id)}
-              onClick={() => setCompetitionId(c.id)}
-            >
-              {starredIds.includes(c.id) ? '★ ' : ''}
-              {c.name} ({c.count})
-            </button>
-          ))}
-        </div>
-        ) : null}
       </div>
 
       {liveTab ? (
@@ -507,63 +437,19 @@ export function CalendarPage() {
           {dayBlocks.length === 0 ? (
             <Card className="p-6 text-center" elevation="soft">
               <p className="text-sm font-bold">Aucun match ce jour-là</p>
-              <p className="mt-1 text-xs font-semibold text-tf-app-muted">
-                Change de jour, ou choisis « Toutes » pour les compétitions.
-              </p>
+              <p className="mt-1 text-xs font-semibold text-tf-app-muted">Change de jour pour voir d’autres affiches.</p>
             </Card>
           ) : (
-            dayBlocks.map((block) => {
-              const open = !collapsed[block.id]
-              const th = themeForCompetition(block.id)
-              return (
-                <section key={block.id} className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      className="min-w-0 flex-1 text-left"
-                      onClick={() => setCollapsed((c) => ({ ...c, [block.id]: !c[block.id] }))}
-                    >
-                      <h3
-                        className={cn(
-                          'flex items-center gap-2 text-[12px] font-black uppercase tracking-wider',
-                          L ? 'text-tf-dark' : 'text-sky-100',
-                        )}
-                        style={th ? { color: th.accent2 } : undefined}
-                      >
-                        {open ? '▾' : '▸'}
-                        <span
-                          className="inline-block size-3.5 shrink-0 rounded-full border border-black/10"
-                          style={{ backgroundColor: th?.accent2 ?? '#38bdf8' }}
-                          aria-hidden
-                        />
-                        {block.name}
-                        <span className="ml-1 font-bold opacity-60">{block.matches.length}</span>
-                      </h3>
-                    </button>
-                    <button
-                      type="button"
-                      className={cn(
-                        'rounded-lg px-2 py-1 text-sm',
-                        starredIds.includes(block.id) ? 'text-amber-400' : 'text-tf-app-muted',
-                      )}
-                      aria-label={
-                        starredIds.includes(block.id)
-                          ? `Retirer ${block.name} des compétitions favorites`
-                          : `Ajouter ${block.name} aux compétitions favorites`
-                      }
-                      onClick={() => toggleStar(block.id)}
-                    >
-                      {starredIds.includes(block.id) ? '★' : '☆'}
-                    </button>
-                  </div>
-                  {open
-                    ? block.matches.map((m) => (
-                        <CalendarMatchRow key={m.id} match={m} favoriteClubIds={favoriteClubIds} />
-                      ))
-                    : null}
-                </section>
-              )
-            })
+            <>
+              {tesBlocks.length ? (
+                <p className="pt-1 text-[11px] font-black uppercase tracking-wider text-tf-app-muted">Tes compètes</p>
+              ) : null}
+              {tesBlocks.map((block) => renderCompBlock(block, true))}
+              {autresBlocks.length ? (
+                <p className="pt-2 text-[11px] font-black uppercase tracking-wider text-tf-app-muted">Autres</p>
+              ) : null}
+              {autresBlocks.map((block) => renderCompBlock(block, false))}
+            </>
           )}
         </>
       )}

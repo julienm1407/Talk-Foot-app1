@@ -88,6 +88,10 @@ import { useEffectiveMatchStatus } from '../hooks/useEffectiveMatchStatus'
 import { useLinearDisplayedLiveMinute } from '../hooks/useLinearDisplayedLiveMinute'
 import { useAutoScroll } from '../hooks/useAutoScroll'
 import { formatChatAtLabel, formatKickoffLabel } from '../utils/time'
+import { talkFootCountdown, talkFootKickoffLine } from '../utils/talkFootMatchWhen'
+import { hubTeamLabel } from '../utils/teamCardLabel'
+import { competitionHubPath } from '../data/talkFootCompetitions'
+import { formatCompetitionRoundLabel } from '../utils/competitionRoundLabel'
 import { formatGoalEventMinute } from '../utils/matchEventMinute'
 import { translateSportMonksLiveTextToFr } from '../utils/translateSportMonksLiveEnToFr'
 import { useLiveMatchChatSync } from '../hooks/useLiveMatchChatSync'
@@ -198,7 +202,7 @@ import { resolveDisplayedLineupKind } from '../utils/lineupStatus'
 /** Pop-up coup d’envoi : uniquement si on arrive dans la fenêtre juste après le kickoff prévu. */
 const KICKOFF_FULLSCREEN_GRACE_AFTER_MS = 2 * 60 * 1000
 
-type ChannelMatchTab = 'stats' | 'infos' | 'tat' | 'compo' | 'actions' | 'classement'
+type ChannelHubView = 'tribune' | 'compo' | 'pronos' | 'classement' | 'infos'
 
 function isBigFiveLeagueId(id: string): id is BigFiveLeagueId {
   return (BIG_FIVE_LEAGUE_IDS as readonly string[]).includes(id)
@@ -1057,48 +1061,13 @@ export function ChannelPage() {
   const appearance = useAppearanceOptional()
   const isLight = appearance?.appearance === 'light'
   const L = isLight
-  /** Barre d’onglets mobile + surfaces qui doivent rester lisibles avec les overrides CSS du mode jour */
-  const chDockShell = L
-    ? 'border-slate-200/90 bg-white/95 shadow-[0_10px_28px_rgba(15,40,70,0.1)] backdrop-blur-sm'
-    : 'border-[#3a6690] bg-[#0a1f35]/92 shadow-2xl backdrop-blur-sm'
-  const chDockBtn = (active: boolean, accent?: 'paris') =>
-    cn(
-      'min-h-11 rounded-lg border px-1.5 py-2 text-[10px] font-black leading-tight transition active:scale-[0.97]',
-      'touch-manipulation select-none [-webkit-tap-highlight-color:transparent]',
-      'max-[360px]:min-h-10 max-[360px]:px-1 max-[360px]:text-[9px]',
-      accent === 'paris' && !active
-        ? L
-          ? 'border-emerald-500/70 bg-emerald-50 text-emerald-900 shadow-sm ring-1 ring-emerald-400/35'
-          : 'border-emerald-400/55 bg-emerald-500/15 text-emerald-100'
-        : null,
-      L
-        ? active
-          ? 'border-sky-500 bg-sky-200 text-[#023458] shadow-sm ring-2 ring-sky-400/40'
-          : accent === 'paris'
-            ? null
-            : 'border-slate-200 bg-sky-50 text-[#023458] shadow-sm'
-        : active
-          ? 'border-sky-300 bg-sky-400/25 text-white ring-2 ring-sky-300/35'
-          : accent === 'paris'
-            ? null
-            : 'border-[#4f7ea8] bg-[#0e2a45] text-sky-100',
-    )
-  const chSheetTitle = L ? 'text-[#023458]' : 'text-sky-100'
   const chSideInset =
     'rounded-lg border border-[#4a7faa]/55 bg-[#0c2d4a] text-center text-xs font-semibold leading-snug text-sky-100'
   const chSideSelect =
     'tf-live-control w-full rounded-lg border border-[#4a7faa]/60 bg-[#0c2d4a] px-2.5 py-2 text-xs font-semibold text-white outline-none focus:border-cyan-300/60'
   const chSideActionBtn =
     'tf-live-control mt-2 w-full rounded-lg border border-[#4a7faa]/55 bg-[#1a3d5c] px-2.5 py-2 text-xs font-bold text-sky-100 transition hover:bg-[#234d6d] disabled:cursor-not-allowed disabled:border-[#3a5a78]/50 disabled:bg-[#0a1f35] disabled:text-sky-200/80'
-  const chSheetBackdrop = L ? 'bg-slate-900/30 backdrop-blur-[2px]' : 'bg-slate-900/60 backdrop-blur-[2px]'
-  const chSheetPanel = L ? 'border-slate-200 bg-white' : 'border-[#3a6690] bg-[#0b2440]'
   const chSheetCloseBtn = cn('tf-channel-sheet-close', L && 'tf-channel-sheet-close--light')
-  const chSheetTabActive = L
-    ? 'border-sky-400 bg-sky-100 text-[#023458]'
-    : 'border-sky-300 bg-sky-300/20 text-sky-100'
-  const chSheetTabIdle = L
-    ? 'border-slate-200 bg-slate-100 text-[#2a4f68]'
-    : 'border-[#4f7ea8] bg-[#0e2a45] text-sky-200/80'
   const chInfoCell = L ? 'rounded-md bg-slate-100 px-2 py-1.5 text-[#0a223a]' : 'rounded-md bg-[#0a1f35]/70 px-2 py-1.5 text-sky-100'
   const chLineupTabActive = L
     ? 'border-sky-400 bg-sky-100 text-[#023458]'
@@ -1173,8 +1142,6 @@ export function ChannelPage() {
 
   const homeName = match?.home.name ?? match?.home.shortName ?? 'Paris SG'
   const awayName = match?.away.name ?? match?.away.shortName ?? 'Nantes'
-  const homeFullName = match?.home.name ?? homeName
-  const awayFullName = match?.away.name ?? awayName
   const initialHomeScore = match?.score?.home ?? 0
   const initialAwayScore = match?.score?.away ?? 0
   const [clockScore, setClockScore] = useState({ home: initialHomeScore, away: initialAwayScore })
@@ -1208,8 +1175,8 @@ export function ChannelPage() {
       },
     }
   }, [match])
-  const homeHeaderLabel = match?.home.shortName ?? homeName
-  const awayHeaderLabel = match?.away.shortName ?? awayName
+  const homeHeaderLabel = match ? hubTeamLabel(match.home) : homeName
+  const awayHeaderLabel = match ? hubTeamLabel(match.away) : awayName
   const homeNation = match ? resolveNationForTeam(match.home, match.competition.id) : null
   const awayNation = match ? resolveNationForTeam(match.away, match.competition.id) : null
   const highlightTeamLabels = useMemo(
@@ -1229,8 +1196,7 @@ export function ChannelPage() {
   const isFinished = status === 'finished'
   const showMobileChannelChrome = useIsMobileTouchViewport()
   const [standingsModalOpen, setStandingsModalOpen] = useState(false)
-  const [mobilePanel, setMobilePanel] = useState<'match' | 'paris' | null>(null)
-  const [mobileMatchTab, setMobileMatchTab] = useState<ChannelMatchTab>('stats')
+  const [channelView, setChannelView] = useState<ChannelHubView>('tribune')
   const [desktopFeedTab, setDesktopFeedTab] = useState<'stats' | 'tat' | 'actions' | 'classement'>('actions')
   const { starters, bench, formations, lineupSource, lineupFixture } = useSportMonksFixtureLineups(
     match?.sportMonksFixtureId,
@@ -1547,14 +1513,8 @@ export function ChannelPage() {
   const debriefMinutesLeft = postMatchDebriefMinutesLeft(finishedAtMs, nowMs)
   const showLiveChat = true
   const timerText = useMemo(() => {
-    const kickoffTs = match?.kickoffAt ? new Date(match.kickoffAt).getTime() : null
-    if (status === 'upcoming' && kickoffTs != null) {
-      const remaining = Math.max(0, kickoffTs - nowMs)
-      const totalSec = Math.floor(remaining / 1000)
-      const hh = String(Math.floor(totalSec / 3600)).padStart(2, '0')
-      const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0')
-      const ss = String(totalSec % 60).padStart(2, '0')
-      return `${hh}:${mm}:${ss}`
+    if (status === 'upcoming' && match?.kickoffAt) {
+      return talkFootCountdown(match.kickoffAt, nowMs) ?? talkFootKickoffLine(match.kickoffAt)
     }
     if (status === 'live') {
       return liveClockLabel || '—'
@@ -3430,11 +3390,6 @@ export function ChannelPage() {
 
   const openStandingsPopup = () => setStandingsModalOpen(true)
 
-  const kickoffHeaderChipClass = cn(
-    'inline-flex shrink-0 items-center rounded-lg border px-2 py-0.5 text-[10px] font-semibold tabular-nums',
-    L ? 'border-sky-300/70 bg-sky-50 text-[#023458]' : 'border-sky-300/40 bg-[#102f4d]/80 text-sky-100',
-  )
-
   if (waitingRouteResolution) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-[#03172a] p-4">
@@ -3571,42 +3526,47 @@ export function ChannelPage() {
             </div>
             <div className="flex shrink-0 flex-col items-center gap-0.5 px-2">
               {isUpcoming ? (
-                <span
-                  className={`rounded border px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide ${
-                    L ? 'border-sky-300/70 bg-sky-50 text-[#023458]' : 'border-sky-300/35 bg-[#102f4d]/75 text-sky-100'
-                  }`}
-                >
-                  VS
-                </span>
-              ) : null}
-              <MatchResultScore
-                home={headerDisplayScore.home}
-                away={headerDisplayScore.away}
-                penaltyScore={penaltyScore}
-                wentToExtraTime={Boolean(shootoutDisplay?.wentToExtraTime)}
-                size="md"
-                className="gap-0"
-                separator="-"
-                scoreClassName={L ? 'text-[#023458]' : 'text-white'}
-                extraTimeClassName={L ? 'text-[#3d5670]' : 'text-sky-200/85'}
-                penaltyClassName={
-                  L
-                    ? 'border-slate-300 bg-white text-[#023458]'
-                    : 'border-white/25 bg-white/10 text-white'
-                }
-              />
-              {!isUpcoming ? (
-                <p className={`text-center text-[11px] font-semibold leading-none ${L ? 'text-[#3d5670]' : 'text-sky-200/80'}`}>
-                  {status === 'live' ? (
-                    <span className="inline-flex items-center justify-center gap-1">
-                      <span className="tf-live-badge-dot inline-block h-1.5 w-1.5 rounded-full bg-rose-400" />
-                      {timerText}
-                    </span>
-                  ) : (
-                    timerText
-                  )}
-                </p>
-              ) : null}
+                <>
+                  <span className={`text-2xl font-black leading-none ${L ? 'text-[#023458]' : 'text-white'}`}>–</span>
+                  <p className={`text-center text-[11px] font-bold leading-tight ${L ? 'text-[#3d5670]' : 'text-sky-200/85'}`}>
+                    {match?.kickoffAt ? talkFootKickoffLine(match.kickoffAt) : kickoffLabel}
+                  </p>
+                  {match?.kickoffAt && talkFootCountdown(match.kickoffAt, nowMs) ? (
+                    <p className={`text-[11px] font-black ${L ? 'text-[#023458]' : 'text-cyan-200'}`}>
+                      {talkFootCountdown(match.kickoffAt, nowMs)}
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <MatchResultScore
+                    home={headerDisplayScore.home}
+                    away={headerDisplayScore.away}
+                    penaltyScore={penaltyScore}
+                    wentToExtraTime={Boolean(shootoutDisplay?.wentToExtraTime)}
+                    size="md"
+                    className="gap-0"
+                    separator="-"
+                    scoreClassName={status === 'live' ? 'text-rose-400' : L ? 'text-[#023458]' : 'text-white'}
+                    extraTimeClassName={L ? 'text-[#3d5670]' : 'text-sky-200/85'}
+                    penaltyClassName={
+                      L
+                        ? 'border-slate-300 bg-white text-[#023458]'
+                        : 'border-white/25 bg-white/10 text-white'
+                    }
+                  />
+                  <p className={`text-center text-[11px] font-semibold leading-none ${status === 'live' ? 'text-rose-400' : L ? 'text-[#3d5670]' : 'text-sky-200/80'}`}>
+                    {status === 'live' ? (
+                      <span className="inline-flex items-center justify-center gap-1">
+                        <span className="tf-live-badge-dot inline-block h-1.5 w-1.5 rounded-full bg-rose-400" />
+                        {timerText}
+                      </span>
+                    ) : (
+                      timerText
+                    )}
+                  </p>
+                </>
+              )}
             </div>
             <div className="flex min-w-0 flex-col items-center gap-0.5">
               <TeamLogoLink
@@ -3628,66 +3588,7 @@ export function ChannelPage() {
               </Link>
             </div>
           </div>
-          {isUpcoming && (homeFullName !== homeHeaderLabel || awayFullName !== awayHeaderLabel) ? (
-            <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-x-2">
-              {homeFullName !== homeHeaderLabel ? (
-                homeTeamPath ? (
-                  <Link
-                    to={homeTeamPath}
-                    title={homeFullName}
-                    className={`min-w-0 truncate pl-11 text-[10px] font-bold leading-tight hover:underline ${
-                      L ? 'text-[#3d5670]' : 'text-sky-200/85'
-                    }`}
-                  >
-                    {homeFullName}
-                  </Link>
-                ) : (
-                  <p
-                    className={`min-w-0 truncate pl-11 text-[10px] font-bold leading-tight ${
-                      L ? 'text-[#3d5670]' : 'text-sky-200/85'
-                    }`}
-                    title={homeFullName}
-                  >
-                    {homeFullName}
-                  </p>
-                )
-              ) : (
-                <span aria-hidden />
-              )}
-              <span className="w-12 shrink-0" aria-hidden />
-              {awayFullName !== awayHeaderLabel ? (
-                awayTeamPath ? (
-                  <Link
-                    to={awayTeamPath}
-                    title={awayFullName}
-                    className={`min-w-0 truncate pr-11 text-right text-[10px] font-bold leading-tight hover:underline ${
-                      L ? 'text-[#3d5670]' : 'text-sky-200/85'
-                    }`}
-                  >
-                    {awayFullName}
-                  </Link>
-                ) : (
-                  <p
-                    className={`min-w-0 truncate pr-11 text-right text-[10px] font-bold leading-tight ${
-                      L ? 'text-[#3d5670]' : 'text-sky-200/85'
-                    }`}
-                    title={awayFullName}
-                  >
-                    {awayFullName}
-                  </p>
-                )
-              ) : (
-                <span aria-hidden />
-              )}
-            </div>
-          ) : null}
-          {isUpcoming ? (
-          <div className="flex flex-col items-center gap-1">
-                <span className={kickoffHeaderChipClass} title={`Coup d'envoi ${kickoffLabel}`}>
-                  Coup d&apos;envoi · {kickoffLabel}
-                </span>
-          </div>
-          ) : status === 'live' || status === 'finished' ? (
+          {isUpcoming ? null : status === 'live' || status === 'finished' ? (
           <div className="grid grid-cols-2 gap-x-2">
                 <div className="min-w-0 justify-self-start">
                   <LiveHeaderTeamEvents
@@ -3738,29 +3639,24 @@ export function ChannelPage() {
           </div>
           <div className="col-start-2 row-start-1 flex flex-col items-center justify-self-center self-start gap-1 pt-0.5 text-center">
             {isUpcoming ? (
-              <span
-                className={`rounded-md border px-2 py-0.5 text-[11px] font-black uppercase tracking-wide ${
-                  L ? 'border-sky-300/70 bg-sky-50 text-[#023458]' : 'border-sky-300/35 bg-[#102f4d]/75 text-sky-100'
-                }`}
-              >
-                VS
-              </span>
-            ) : null}
-            <MatchResultScore
-              home={headerDisplayScore.home}
-              away={headerDisplayScore.away}
-              penaltyScore={penaltyScore}
-              wentToExtraTime={Boolean(shootoutDisplay?.wentToExtraTime)}
-              size="lg"
-              separator="-"
-              scoreClassName={L ? 'text-[#023458]' : 'text-white'}
-              extraTimeClassName={L ? 'text-[#3d5670]' : 'text-sky-200/85'}
-              penaltyClassName={
-                L
-                  ? 'border-slate-300 bg-white text-[#023458]'
-                  : 'border-white/25 bg-white/10 text-white'
-              }
-            />
+              <span className={`text-3xl font-black leading-none ${L ? 'text-[#023458]' : 'text-white'}`}>–</span>
+            ) : (
+              <MatchResultScore
+                home={headerDisplayScore.home}
+                away={headerDisplayScore.away}
+                penaltyScore={penaltyScore}
+                wentToExtraTime={Boolean(shootoutDisplay?.wentToExtraTime)}
+                size="lg"
+                separator="-"
+                scoreClassName={status === 'live' ? 'text-rose-400' : L ? 'text-[#023458]' : 'text-white'}
+                extraTimeClassName={L ? 'text-[#3d5670]' : 'text-sky-200/85'}
+                penaltyClassName={
+                  L
+                    ? 'border-slate-300 bg-white text-[#023458]'
+                    : 'border-white/25 bg-white/10 text-white'
+                }
+              />
+            )}
             </div>
           <div className="col-start-3 row-start-1 flex min-w-0 flex-col items-end gap-0.5 justify-self-end self-start">
             <div className="flex min-w-0 items-center justify-end gap-3">
@@ -3781,56 +3677,8 @@ export function ChannelPage() {
               />
             </div>
           </div>
-          {isUpcoming && (homeFullName !== homeHeaderLabel || awayFullName !== awayHeaderLabel) ? (
-            <>
-              {homeFullName !== homeHeaderLabel ? (
-                homeTeamPath ? (
-                  <Link
-                    to={homeTeamPath}
-                    className={`col-start-1 row-start-2 min-w-0 max-w-full truncate pl-[3.25rem] text-[11px] font-bold leading-tight hover:underline sm:max-w-[min(100%,11rem)] ${
-                      L ? 'text-[#3d5670]' : 'text-sky-200/85'
-                    }`}
-                    title={homeFullName}
-                  >
-                    {homeFullName}
-                  </Link>
-                ) : (
-                  <p
-                    className={`col-start-1 row-start-2 min-w-0 max-w-full truncate pl-[3.25rem] text-[11px] font-bold leading-tight sm:max-w-[min(100%,11rem)] ${
-                      L ? 'text-[#3d5670]' : 'text-sky-200/85'
-                    }`}
-                    title={homeFullName}
-                  >
-                    {homeFullName}
-                  </p>
-                )
-        ) : null}
-              {awayFullName !== awayHeaderLabel ? (
-                awayTeamPath ? (
-                  <Link
-                    to={awayTeamPath}
-                    className={`col-start-3 row-start-2 min-w-0 max-w-full truncate pr-[3.25rem] text-right text-[11px] font-bold leading-tight sm:max-w-[min(100%,11rem)] ${
-                      L ? 'text-[#3d5670]' : 'text-sky-200/85'
-                    }`}
-                    title={awayFullName}
-                  >
-                    {awayFullName}
-                  </Link>
-                ) : (
-                  <p
-                    className={`col-start-3 row-start-2 min-w-0 max-w-full truncate pr-[3.25rem] text-right text-[11px] font-bold leading-tight sm:max-w-[min(100%,11rem)] ${
-                      L ? 'text-[#3d5670]' : 'text-sky-200/85'
-                    }`}
-                    title={awayFullName}
-                  >
-                    {awayFullName}
-                  </p>
-                )
-              ) : null}
-            </>
-          ) : null}
           <div className="col-start-2 row-start-2 flex flex-col items-center gap-1">
-            <p className={`text-sm ${L ? 'text-[#3d5670]' : 'text-sky-200/80'}`}>
+            <p className={`text-sm ${status === 'live' ? 'font-black text-rose-400' : L ? 'text-[#3d5670]' : 'text-sky-200/80'}`}>
               {status === 'live' ? (
                 <span className="inline-flex items-center gap-1">
                   <span className="tf-live-badge-dot inline-block h-2 w-2 rounded-full bg-rose-400" />
@@ -3840,11 +3688,6 @@ export function ChannelPage() {
                 timerText
               )}
             </p>
-            {isUpcoming ? (
-              <span className={kickoffHeaderChipClass} title={`Coup d'envoi ${kickoffLabel}`}>
-                Coup d&apos;envoi · {kickoffLabel}
-              </span>
-            ) : null}
           </div>
           {status === 'live' || status === 'finished' ? (
             <>
@@ -3858,11 +3701,169 @@ export function ChannelPage() {
           ) : null}
         </div>
       </header>
+      {match ? (
+        <Link
+          to={competitionHubPath(match.competition.id)}
+          className={cn(
+            'relative z-10 mt-1.5 block truncate text-center text-[11px] font-black uppercase tracking-wide hover:underline',
+            L ? 'text-[#3d5670]' : 'text-sky-200/85',
+          )}
+        >
+          {formatCompetitionRoundLabel(
+            match.competition.id,
+            match.roundName || match.stageName,
+            match.competition.name,
+          )}
+        </Link>
+      ) : null}
+      {showMobileChannelChrome ? (
+        <nav className="relative z-10 mt-2 grid grid-cols-5 gap-0.5 rounded-xl border border-white/12 bg-[#082038]/90 p-0.5">
+          {(
+            [
+              ['tribune', 'Tribune'],
+              ['compo', 'Compos'],
+              ['pronos', 'Pronos'],
+              ['classement', 'Clas.'],
+              ['infos', 'Infos'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setChannelView(id)}
+              className={cn(
+                'min-h-9 rounded-lg px-0.5 text-[10px] font-black uppercase tracking-wide',
+                channelView === id ? 'bg-tf-cta text-white' : 'text-sky-100/75',
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      ) : null}
+      {showMobileChannelChrome && channelView !== 'tribune' ? (
+        <div className="relative z-10 mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-[#3470a0]/35 bg-[#082038]/92 p-2.5">
+          {channelView === 'compo' ? (
+            <div className="space-y-2">
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    pauseLineupAutoFor3Min()
+                    setLineupSide('home')
+                  }}
+                  className={`flex-1 rounded-md border px-2 py-1.5 text-[10px] font-bold ${
+                    lineupSide === 'home' ? chLineupTabActive : chLineupTabIdle
+                  }`}
+                >
+                  {homeHeaderLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    pauseLineupAutoFor3Min()
+                    setLineupSide('away')
+                  }}
+                  className={`flex-1 rounded-md border px-2 py-1.5 text-[10px] font-bold ${
+                    lineupSide === 'away' ? chLineupTabActive : chLineupTabIdle
+                  }`}
+                >
+                  {awayHeaderLabel}
+                </button>
+              </div>
+              <MatchLineupStatusNote kind={lineupKind} light={L} showOfficialBadge={isUpcoming} />
+              <MatchLineupPitch
+                layout={displayedLineupLayout}
+                homeToneColor={homeToneColor}
+                awayToneColor={awayToneColor}
+                isUpcoming={isUpcoming}
+                light={L}
+                compact
+                className="w-full min-w-0"
+                onSelectPlayer={onSelectLineupPlayer}
+              />
+              <MatchLineupBelowPitch
+                coach={displayedCoach}
+                bench={displayedBench}
+                absences={displayedAbsences}
+                substitutes={displayedInGameSubs}
+                showSubstitutes={status === 'live' || status === 'finished'}
+                hasStarters={displayedLineupLayout.roster.length > 0}
+                light={L}
+                onSelectPlayer={onSelectLineupPlayer}
+              />
+            </div>
+          ) : null}
+          {channelView === 'pronos' ? (
+            isFinished ? (
+              <div className={chAlertBox}>Pronos fermés: le match est terminé.</div>
+            ) : match && !isTalkFootMultiplexId(match.id) ? (
+              <BetWidget
+                match={match}
+                betting={betting}
+                bookOdds1x2={odds1x2}
+                bookOddsOverUnder25={oddsOverUnder25}
+                bookOddsLoading={oddsLoading}
+                oddsSource={oddsMeta.source}
+                oddsAlreadyLiveAdjusted
+                bettingSuspended={bettingSuspension.suspended}
+                bettingSuspendReason={bettingSuspension.reason}
+                teamAttackIndices={attackIndices}
+                compact
+                inlineSheet
+                liveScore={{ home: homeScore, away: awayScore }}
+                liveMinute={liveDisplayedMinute}
+                liveStatRows={liveStatRows}
+                lineupScorers={lineupScorerPicks}
+                scoredButeurs={scoredButeurSlugs}
+                focusExactScoreNonce={exactScoreFocusNonce}
+              />
+            ) : (
+              <div className={chAlertBoxPlain}>Match indisponible pour les pronos.</div>
+            )
+          ) : null}
+          {channelView === 'classement' ? channelStandingsContent() : null}
+          {channelView === 'infos' ? (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-1 text-xs">
+                <div className={chInfoCell}>
+                  Compétition:{' '}
+                  {match ? (
+                    <Link to={competitionHubPath(match.competition.id)} className="font-black hover:underline">
+                      {match.competition.name}
+                    </Link>
+                  ) : (
+                    '—'
+                  )}
+                </div>
+                <div className={chInfoCell}>
+                  Coup d’envoi: {match?.kickoffAt ? talkFootKickoffLine(match.kickoffAt) : kickoffLabel}
+                </div>
+                <div className={chInfoCell}>
+                  Statut: {status === 'live' ? 'Live' : status === 'finished' ? 'Terminé' : 'À venir'}
+                </div>
+                <div className={chInfoCell}>Minute: {status === 'live' ? liveClockLabel || '—' : '—'}</div>
+              </div>
+              {mobileStatRows.map((row, i) => (
+                <ChannelLiveStatBar key={`info-stat-${row.key ?? i}`} row={row} />
+              ))}
+              <MatchHeadToHeadPanel match={match} enabled={channelView === 'infos'} light={L} />
+              <MatchHighlights
+                items={smTimelineHighlights}
+                activeId={latestHighlight?.id}
+                variant="channel"
+                teamLabels={highlightTeamLabels}
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       <main
         className={cn(
           'relative z-10 mt-2 grid min-h-0 flex-1 grid-cols-1 md:items-stretch md:overflow-hidden',
           channelDesktopGrid,
+          showMobileChannelChrome && channelView !== 'tribune' && 'hidden',
         )}
       >
         <div
@@ -4116,6 +4117,7 @@ export function ChannelPage() {
         <div
           className={cn(
             'tf-live-col tf-live-col-center min-w-0 rounded-xl border border-[#3470a0]/35 bg-[#082038]/92 p-2.5 shadow-[0_14px_30px_rgba(2,8,18,0.34),inset_0_1px_0_rgba(125,211,252,0.06)] flex min-h-0 flex-1 flex-col md:h-full',
+            showMobileChannelChrome && channelView !== 'tribune' && 'hidden',
             isUpcoming
               ? 'space-y-2 max-md:overflow-hidden md:overflow-hidden'
               : 'space-y-2 max-md:overflow-hidden md:overflow-y-auto md:[scrollbar-width:thin]',
@@ -4440,6 +4442,7 @@ export function ChannelPage() {
                 {animationNotice}
               </div>
             ) : null}
+            {(!showMobileChannelChrome || channelView === 'tribune') ? (
             <MobileChatComposerDock
               variant="channel"
               className={cn(
@@ -4611,6 +4614,7 @@ export function ChannelPage() {
               </button>
             </form>
             </MobileChatComposerDock>
+            ) : null}
             </ChatPanelErrorBoundary>
             </ChannelPrivateSalonGate>
             </div>
@@ -4941,280 +4945,6 @@ export function ChannelPage() {
         </div>
       </main>
 
-      {showMobileChannelChrome && typeof document !== 'undefined'
-        ? createPortal(
-            <>
-              <div
-                className={cn('tf-channel-mobile-dock-shell', chDockShell)}
-                role="toolbar"
-                aria-label="Navigation match mobile"
-                data-tf-channel-dock="true"
-              >
-        <button
-          type="button"
-                  className={chDockBtn(mobilePanel === 'match' && mobileMatchTab === 'stats')}
-                  onPointerDown={(e) => e.stopPropagation()}
-          onClick={() => {
-            setMobilePanel('match')
-            setMobileMatchTab('stats')
-          }}
-        >
-          Match
-        </button>
-                <button
-                  type="button"
-                  className={chDockBtn(mobilePanel === 'match' && mobileMatchTab === 'compo')}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => {
-                    setMobilePanel('match')
-                    setMobileMatchTab('compo')
-                  }}
-                >
-                  Compo
-                </button>
-                <button
-                  type="button"
-                  className={chDockBtn(mobilePanel === 'paris', 'paris')}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => setMobilePanel('paris')}
-                >
-          Pronos
-        </button>
-      </div>
-
-      {mobilePanel ? (
-                <div
-                  className={cn('tf-channel-mobile-sheet-layer', chSheetBackdrop)}
-                  data-tf-modal="true"
-                  data-no-swipe="true"
-                  role="dialog"
-                  aria-modal="true"
-                >
-                <button
-                  type="button"
-                    className="absolute inset-0"
-                    aria-label="Fermer le panneau"
-                    onClick={() => setMobilePanel(null)}
-                  />
-                  <div
-                    className={cn(
-                      'relative z-10 flex w-full max-h-[min(88dvh,calc(100dvh-5.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)))] flex-col overflow-hidden rounded-2xl border shadow-2xl',
-                      mobilePanel === 'paris' &&
-                        'tf-channel-mobile-sheet-panel--paris min-h-[min(78dvh,calc(100dvh-5.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)))] max-h-[min(92dvh,calc(100dvh-4rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)))]',
-                      chSheetPanel,
-                    )}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                <button
-                  type="button"
-                      onClick={() => setMobilePanel(null)}
-                      className={cn(
-                        'absolute right-2.5 top-2.5',
-                        mobilePanel === 'paris' ? 'z-50' : 'z-30',
-                        chSheetCloseBtn,
-                      )}
-                      aria-label="Fermer le panneau"
-                    >
-                      ×
-                </button>
-            <div
-              className={cn(
-                'shrink-0 border-b px-3 pb-2 pt-3.5 pr-16',
-                L ? 'border-slate-200 bg-white' : 'border-[#3a6690]/80 bg-[#0b2440]',
-              )}
-            >
-              <div className="min-w-0">
-                  <p className={cn('text-xs font-black uppercase tracking-wider', chSheetTitle)}>
-                    {mobilePanel === 'match'
-                      ? mobileMatchTab === 'compo'
-                        ? 'Composition'
-                        : 'Match'
-                      : 'Pronos'}
-                  </p>
-              </div>
-              {mobilePanel === 'match' ? (
-                <div className="mt-2 flex gap-1 overflow-x-auto pb-0.5 [scrollbar-width:thin]">
-                  {(
-                    [
-                      ['stats', 'Stats'],
-                      ['infos', 'Infos'],
-                      ['tat', 'TAT'],
-                      ['compo', 'Compo'],
-                      ['actions', 'Actions'],
-                      ['classement', 'Class.'],
-                    ] as const
-                  ).map(([tab, label]) => (
-                <button
-                      key={tab}
-                  type="button"
-                      onClick={() => setMobileMatchTab(tab)}
-                      className={`shrink-0 rounded-md border px-2 py-1 text-[10px] font-bold ${
-                        mobileMatchTab === tab ? chSheetTabActive : chSheetTabIdle
-                      }`}
-                    >
-                      {label}
-                </button>
-                  ))}
-              </div>
-            ) : null}
-            </div>
-            <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain px-3 pb-3 pt-2 [-webkit-overflow-scrolling:touch]">
-            {mobilePanel === 'match' && mobileMatchTab === 'stats' ? (
-              <div className="space-y-2">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-lg border border-white/10 bg-[#0a1f35]/70 px-2.5 py-2 text-center">
-                  <span className="truncate text-xs font-black text-white">{homeName}</span>
-                  <MatchResultScore
-                    home={homeScore}
-                    away={awayScore}
-                    penaltyScore={penaltyScore}
-                    size="md"
-                    scoreClassName="text-sky-50"
-                    penaltyClassName="text-sky-200/70"
-                  />
-                  <span className="truncate text-xs font-black text-white">{awayName}</span>
-                  </div>
-                {liveStatsLoading && !isUpcoming && mobileStatRows.length === 0 ? (
-                  <p className="rounded-lg border border-white/10 bg-[#0a1f35]/70 px-3 py-2 text-center text-[11px] font-semibold text-sky-200/80">
-                    Chargement des stats…
-                  </p>
-                ) : null}
-                {mobileStatRows.map((row, i) => (
-                  <ChannelLiveStatBar key={`mobile-stat-${row.key ?? i}`} row={row} />
-                ))}
-                {isUpcoming && mobileStatRows.length === 0 ? (
-                  <p className="rounded-lg border border-white/10 bg-[#0a1f35]/70 px-3 py-2 text-center text-[11px] font-semibold text-sky-200/75">
-                    Les stats live (possession, tirs…) seront disponibles au coup d&apos;envoi.
-                  </p>
-                ) : null}
-                {!isUpcoming && !liveStatsLoading && mobileStatRows.length === 0 ? (
-                  <p className="rounded-lg border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-center text-[11px] font-semibold text-amber-100/90">
-                    Stats indisponibles pour ce match (tirs, possession, etc.).
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-            {mobilePanel === 'match' && mobileMatchTab === 'tat' ? (
-              <MatchHeadToHeadPanel
-                match={match}
-                enabled={mobilePanel === 'match' && mobileMatchTab === 'tat'}
-                light={L}
-              />
-            ) : null}
-            {mobilePanel === 'match' && mobileMatchTab === 'infos' ? (
-              <div className="grid grid-cols-2 gap-1 text-xs">
-                <div className={chInfoCell}>Compétition: {match?.competition.shortName ?? 'Ligue 1'}</div>
-                <div className={chInfoCell}>Coup d’envoi: {kickoffLabel}</div>
-                <div className={chInfoCell}>
-                  Statut: {status === 'live' ? 'Live' : status === 'finished' ? 'Terminé' : 'À venir'}
-                </div>
-                <div className={chInfoCell}>Minute: {status === 'live' ? liveClockLabel || '—' : '—'}</div>
-              </div>
-            ) : null}
-            {mobilePanel === 'match' && mobileMatchTab === 'actions' ? (
-              <div className="max-h-[58vh] overflow-y-auto pr-0.5">
-                <MatchHighlights
-                  items={smTimelineHighlights}
-                  activeId={latestHighlight?.id}
-                  variant="channel"
-                  teamLabels={highlightTeamLabels}
-                />
-              </div>
-            ) : null}
-            {mobilePanel === 'match' && mobileMatchTab === 'classement' ? (
-              <div className="max-h-[58vh] overflow-y-auto pr-0.5">{channelStandingsContent()}</div>
-            ) : null}
-            {mobilePanel === 'match' && mobileMatchTab === 'compo' ? (
-              <div className="max-h-[58vh] space-y-2 overflow-y-auto pr-0.5">
-                <div className="flex gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      pauseLineupAutoFor3Min()
-                      setLineupSide('home')
-                    }}
-                    className={`flex-1 rounded-md border px-2 py-1.5 text-[10px] font-bold ${
-                      lineupSide === 'home' ? chLineupTabActive : chLineupTabIdle
-                    }`}
-                  >
-                    {match?.home.shortName ?? teamShortChip(homeName)} · {homeName}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      pauseLineupAutoFor3Min()
-                      setLineupSide('away')
-                    }}
-                    className={`flex-1 rounded-md border px-2 py-1.5 text-[10px] font-bold ${
-                      lineupSide === 'away' ? chLineupTabActive : chLineupTabIdle
-                    }`}
-                  >
-                    {match?.away.shortName ?? teamShortChip(awayName)} · {awayName}
-                  </button>
-                  </div>
-                <MatchLineupStatusNote kind={lineupKind} light={L} showOfficialBadge={isUpcoming} />
-                <MatchLineupPitch
-                  layout={displayedLineupLayout}
-                  homeToneColor={homeToneColor}
-                  awayToneColor={awayToneColor}
-                  isUpcoming={isUpcoming}
-                  light={L}
-                  compact
-                  className="w-full min-w-0"
-                  onSelectPlayer={onSelectLineupPlayer}
-                />
-                <MatchLineupBelowPitch
-                  coach={displayedCoach}
-                  bench={displayedBench}
-                  absences={displayedAbsences}
-                  substitutes={displayedInGameSubs}
-                  showSubstitutes={status === 'live' || status === 'finished'}
-                  hasStarters={displayedLineupLayout.roster.length > 0}
-                  light={L}
-                  onSelectPlayer={onSelectLineupPlayer}
-                />
-                {displayedLineupLayout.roster.length === 0 ? (
-                  <p className="text-center text-[11px] font-semibold text-sky-200/75">Composition non disponible.</p>
-                ) : null}
-              </div>
-            ) : null}
-            {mobilePanel === 'paris' ? (
-              <div className="tf-channel-mobile-paris flex min-h-0 flex-1 flex-col">
-                {isFinished ? (
-                  <div className={chAlertBox}>Pronos fermés: le match est terminé.</div>
-                ) : match && !isTalkFootMultiplexId(match.id) ? (
-                  <BetWidget
-                    match={match}
-                    betting={betting}
-                    bookOdds1x2={odds1x2}
-                    bookOddsOverUnder25={oddsOverUnder25}
-                    bookOddsLoading={oddsLoading}
-                    oddsSource={oddsMeta.source}
-                    oddsAlreadyLiveAdjusted
-                    bettingSuspended={bettingSuspension.suspended}
-                    bettingSuspendReason={bettingSuspension.reason}
-                    teamAttackIndices={attackIndices}
-                    compact
-                    inlineSheet
-                    liveScore={{ home: homeScore, away: awayScore }}
-                    liveMinute={liveDisplayedMinute}
-                    liveStatRows={liveStatRows}
-                    lineupScorers={lineupScorerPicks}
-                    scoredButeurs={scoredButeurSlugs}
-                    focusExactScoreNonce={showMobileChannelChrome ? exactScoreFocusNonce : 0}
-                  />
-                ) : (
-                  <div className={chAlertBoxPlain}>Match indisponible pour les pronos.</div>
-                )}
-              </div>
-            ) : null}
-            </div>
-                  </div>
-                </div>
-              ) : null}
-            </>,
-            document.body,
-          )
-        : null}
 
       {standingsModalOpen ? (
         <div

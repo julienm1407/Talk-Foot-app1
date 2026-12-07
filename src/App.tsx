@@ -41,6 +41,7 @@ import {
   ProfilePage,
   PronosticHubPage,
   RankingsPage,
+  CompetitionPage,
   UserProfilePage,
   VideosPage,
 } from './routes/lazyPages'
@@ -233,6 +234,14 @@ export default function App() {
             element={
               <RouteSuspense>
                 <RankingsPage />
+              </RouteSuspense>
+            }
+          />
+          <Route
+            path="competition/:competitionId"
+            element={
+              <RouteSuspense>
+                <CompetitionPage />
               </RouteSuspense>
             }
           />

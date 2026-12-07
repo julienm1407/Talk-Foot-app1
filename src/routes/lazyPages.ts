@@ -27,6 +27,9 @@ export const DebateDetailPage = lazyWithRetry(() =>
 export const RankingsPage = lazyWithRetry(() =>
   import('../pages/Rankings').then((m) => ({ default: m.RankingsPage })),
 )
+export const CompetitionPage = lazyWithRetry(() =>
+  import('../pages/CompetitionPage').then((m) => ({ default: m.CompetitionPage })),
+)
 export const VideosPage = lazyWithRetry(() =>
   import('../pages/Videos').then((m) => ({ default: m.VideosPage })),
 )

@@ -168,7 +168,7 @@ export function seoForRoutePath(pathname: string): RouteSeoConfig | null {
   if (pathname === '/groups') return GROUPS
   if (pathname === '/debates') return DEBATES
   if (pathname.startsWith('/debate/')) return DEBATE_DETAIL
-  if (pathname === '/rankings') return RANKINGS
+  if (pathname === '/rankings' || pathname.startsWith('/competition/')) return RANKINGS
   if (pathname === '/boutique') return BOUTIQUE
   if (pathname === '/videos') return VIDEOS
   if (pathname === '/profile') return PROFILE

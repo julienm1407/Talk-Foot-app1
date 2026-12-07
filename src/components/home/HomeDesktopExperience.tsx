@@ -22,7 +22,6 @@ import { HomeGuestAccountBanner } from './HomeGuestAccountBanner'
 import { DebateOfTheDayCard } from './DebateOfTheDayCard'
 import { HomeDebateCarousel } from './HomeDebateCarousel'
 import { TribuneShowcaseCard } from '../tribune/TribuneShowcaseCard'
-import { HomeSiteSearch, type HomeSiteSearchHandle } from '../search/HomeSiteSearch'
 import { HubEncartTopAccent } from '../ui/HubEncartTopAccent'
 import { CdmHomeReminder } from '../cdm/CdmHomeReminder'
 import { FavoriteNationsHomeSection } from '../cdm/FavoriteNationsHomeSection'
@@ -122,7 +121,6 @@ export function HomeDesktopExperience({
   }, [tribuneGroups, supporterGroupsPool])
 
   const centerScrollRef = useRef<HTMLDivElement>(null)
-  const homeSearchRef = useRef<HomeSiteSearchHandle>(null)
   const cdmSeason = useOptionalSeasonMode()
   const isCdm = cdmSeason?.isCdm2026 ?? false
   const [centerScrollFadeBottom, setCenterScrollFadeBottom] = useState(true)
@@ -181,23 +179,7 @@ export function HomeDesktopExperience({
           onScroll={syncCenterScrollFade}
           className="min-h-0 h-full min-w-0 space-y-5 overflow-y-auto overflow-x-hidden overscroll-contain pb-8 pr-0.5 [scrollbar-gutter:stable] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:space-y-6"
         >
-        <div
-          className={cn(
-            card,
-            /* z-30 : le panneau de suggestions (sibling absolu) reste au-dessus de l’encart matchs suivant (même colonne scroll) */
-            'relative z-30 p-3 sm:p-4',
-          )}
-        >
-          <div className="flex min-w-0 flex-col gap-3">
-            <HomeSiteSearch
-              ref={homeSearchRef}
-              className="min-w-0 w-full"
-              inputId="home-desktop-search"
-              variant="hub"
-            />
-          </div>
-          <HomeGuestAccountBanner />
-        </div>
+        <HomeGuestAccountBanner />
 
         {isCdm ? <CdmHomeReminder /> : null}
         {isCdm ? <FavoriteNationsAlertBar /> : null}

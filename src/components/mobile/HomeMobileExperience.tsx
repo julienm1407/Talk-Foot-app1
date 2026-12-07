@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Match } from '../../types/match'
 import type { NewsItem } from '../../data/news'
@@ -17,7 +17,6 @@ import { HomeDebateCarousel } from '../home/HomeDebateCarousel'
 import { CdmHomeHero } from '../cdm/CdmHomeHero'
 import { CdmHomeReminder } from '../cdm/CdmHomeReminder'
 import { FavoriteNationsAlertBar } from '../cdm/FavoriteNationsAlertBar'
-import { HomeSiteSearch, type HomeSiteSearchHandle } from '../search/HomeSiteSearch'
 import { TF_FOCUS_VISIBLE } from '../../theme/designSystem'
 import { HubStripLive } from '../match/HubMatchEncart'
 
@@ -92,7 +91,6 @@ export function HomeMobileExperience({
   cdmTopBlockMobile,
 }: HomeMobileExperienceProps) {
   const L = appearance === 'light'
-  const mobileSearchRef = useRef<HomeSiteSearchHandle>(null)
 
   const matchesLoadingShell = (
     <div
@@ -159,21 +157,6 @@ export function HomeMobileExperience({
 
   return (
     <div className="tf-mobile-home mx-auto w-full max-w-tf-content space-y-4 pb-2 sm:space-y-5">
-      <div
-        className={cn(
-          'sticky top-0 z-30 -mx-[var(--tf-page-gutter,0px)] border-b px-[var(--tf-page-gutter,0.75rem)] py-2.5 backdrop-blur-md sm:rounded-none',
-          L
-            ? 'border-tf-dark/10 bg-[#f3f7fb]/95'
-            : 'border-white/10 bg-[#071422]/92',
-        )}
-      >
-        <HomeSiteSearch
-          ref={mobileSearchRef}
-          inputId="home-mobile-search-v2"
-          className="w-full [&_input]:min-h-tf-touch [&_input]:text-base"
-        />
-      </div>
-
       <HomeGuestAccountBanner />
 
       {isCdm ? <CdmHomeReminder /> : null}

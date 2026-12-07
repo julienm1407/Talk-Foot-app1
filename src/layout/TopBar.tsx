@@ -29,6 +29,7 @@ import { UltraAvatarFrame } from '../components/subscription/UltraAvatarFrame'
 import { useSubscription } from '../hooks/useSubscription'
 import { tierHasUltraAvatarFrame } from '../utils/ultraAvatarFrame'
 import { NavWalletBalances } from './NavWalletBalances'
+import { SiteSearchOverlay } from '../components/search/SiteSearchOverlay'
 import { useOptionalSeasonMode } from '../contexts/SeasonModeContext'
 import { TopBarBackButton } from './TopBarBackButton'
 import { resolvePageBackTarget } from '../utils/pageBackNavigation'
@@ -90,6 +91,7 @@ export function TopBar() {
   const profileActive = isProfilePath(location.pathname)
   const inbox = useInbox()
   const [inboxOpen, setInboxOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const pm = usePrivateMessagesUi()
   const inboxWrapRef = useRef<HTMLDivElement>(null)
   const dmWrapRef = useRef<HTMLDivElement>(null)
@@ -287,7 +289,22 @@ export function TopBar() {
             !belowXl && cn('col-start-3 pl-3', L ? 'border-l border-tf-dark/10' : 'border-l border-white/10'),
           )}
         >
-          <NavWalletBalances className="relative z-[1]" compact dense={mobileDenseHeader} />
+          {location.pathname.startsWith('/pronostic') ? (
+            <NavWalletBalances className="relative z-[1]" compact dense={mobileDenseHeader} />
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className={cn(
+              'relative grid min-h-tf-touch min-w-tf-touch shrink-0 place-items-center rounded-xl border text-[15px] transition lg:size-10 lg:min-h-10 lg:min-w-10',
+              L
+                ? 'border-tf-dark/12 bg-white/90 text-tf-dark hover:bg-white'
+                : 'border-white/15 bg-white/[0.08] text-white hover:bg-white/[0.12]',
+            )}
+            aria-label="Rechercher"
+          >
+            <span aria-hidden>🔍</span>
+          </button>
           {!authUser || authUser.isAnonymous ? (
             <NavLink
               to="/login"
@@ -302,7 +319,7 @@ export function TopBar() {
             </NavLink>
           ) : null}
           <div className="relative z-[1] flex items-center gap-1 sm:gap-1.5">
-          <div ref={dmWrapRef} className="relative shrink-0">
+          <div ref={dmWrapRef} className="relative hidden shrink-0 xl:block">
             <button
               type="button"
               onClick={() => {
@@ -414,11 +431,10 @@ export function TopBar() {
             </NavLink>
             )
           ) : null}
-          <ThemeAppearanceToggle variant="headerIcon" className="shrink-0 lg:hidden" />
           <NavLink
             to="/profile"
             className={cn(
-              'tf-nav-pill hidden shrink-0 items-center gap-1 rounded-2xl border px-1.5 py-1 text-xs font-semibold outline-none lg:inline-flex',
+              'tf-nav-pill inline-flex shrink-0 items-center gap-1 rounded-2xl border px-1 py-1 text-xs font-semibold outline-none',
               'min-[480px]:gap-1.5 min-[480px]:px-2 min-[480px]:py-1.5 sm:gap-2 sm:px-2.5 sm:py-2',
               profileTheme.nav.focus,
               profileActive
@@ -478,14 +494,22 @@ export function TopBar() {
     </header>
   )
 
+  const searchOverlay = <SiteSearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
+
   if (portalTopBar && typeof document !== 'undefined') {
     return (
       <>
         <div className="tf-app-topbar-spacer shrink-0" aria-hidden />
         {createPortal(<div className="tf-app-topbar-mobile-shell">{header}</div>, document.body)}
+        {searchOverlay}
       </>
     )
   }
 
-  return header
+  return (
+    <>
+      {header}
+      {searchOverlay}
+    </>
+  )
 }
