@@ -12,7 +12,7 @@ import { useAppearance } from '../contexts/AppearanceContext'
 import { TF_FOCUS_VISIBLE } from '../theme/designSystem'
 import { BottomNavMoreSheet } from './BottomNavMoreSheet'
 import { useIsMobileTouchViewport } from '../hooks/useIsMobileTouchViewport'
-import { hardNavigateTo, isProfilePath } from '../utils/hardNavigate'
+import { routerNavigateTo } from '../utils/hardNavigate'
 
 function navActiveRing(section: (typeof BOTTOM_NAV_PRIMARY_ROUTES)[number]['section'], L: boolean) {
   if (section === 'matches') return L ? 'ring-tf-nav-match/50' : 'ring-tf-nav-match/55'
@@ -35,27 +35,18 @@ export function BottomNav() {
   }, [location.pathname, location.hash])
 
   const closeMore = () => setMoreOpen(false)
-  const onProfile = isProfilePath(location.pathname)
 
   const goTo = useCallback(
     (to: string) => {
       closeMore()
       const targetPath = to || '/'
-      if (onProfile) {
-        hardNavigateTo(targetPath)
-        return
-      }
       const normalizedPath = location.pathname || '/'
       const alreadyThere =
         normalizedPath === targetPath ||
         (targetPath === '/' && (normalizedPath === '/' || normalizedPath === ''))
-      if (alreadyThere) {
-        navigate(targetPath, { replace: true, state: { tfNavAt: Date.now() } })
-        return
-      }
-      navigate(targetPath)
+      routerNavigateTo(navigate, targetPath, { replace: alreadyThere })
     },
-    [location.pathname, navigate, onProfile],
+    [location.pathname, navigate],
   )
 
   const moreActive = useMemo(

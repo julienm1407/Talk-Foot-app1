@@ -103,6 +103,8 @@ function messageIdsSignature(rows: LiveMsgRow[]): string {
 }
 
 const LIVE_MSG_COLUMNS = 'id, match_id, user_id, display_name, body, metadata, created_at, updated_at'
+export const LIVE_MATCH_CHAT_INITIAL = 30
+export const LIVE_MATCH_CHAT_OLDER = 30
 
 export function useLiveMatchChatSync(options: {
   matchId: string
@@ -116,8 +118,10 @@ export function useLiveMatchChatSync(options: {
   const onRemoteMessagesRef = useRef(onRemoteMessages)
   const onRemoteDeletedRef = useRef(onRemoteDeleted)
   const onResetRef = useRef(onReset)
+  const getChatSessionRef = useRef(getChatSession)
   const lastHistorySigRef = useRef('')
   const lastIdsRef = useRef<Set<string>>(new Set())
+  const prevMatchIdRef = useRef<string | null>(null)
   useLayoutEffect(() => {
     onRemoteMessagesRef.current = onRemoteMessages
   }, [onRemoteMessages])
@@ -127,14 +131,15 @@ export function useLiveMatchChatSync(options: {
   useLayoutEffect(() => {
     onResetRef.current = onReset
   }, [onReset])
+  useLayoutEffect(() => {
+    getChatSessionRef.current = getChatSession
+  }, [getChatSession])
 
-  const resolveChatSession = useCallback(
-    async (sb: SupabaseClient) => {
-      if (getChatSession) return getChatSession(sb)
-      return ensureSupabaseChatSession(sb)
-    },
-    [getChatSession],
-  )
+  const resolveChatSession = useCallback(async (sb: SupabaseClient) => {
+    const fn = getChatSessionRef.current
+    if (fn) return fn(sb)
+    return ensureSupabaseChatSession(sb)
+  }, [])
 
   const publishMessage = useCallback(
     async (
@@ -234,6 +239,36 @@ export function useLiveMatchChatSync(options: {
     [resolveChatSession],
   )
 
+  const loadOlderMessages = useCallback(
+    async (beforeCreatedAtIso: string) => {
+      if (!isSupabaseConfigured() || !matchId) {
+        return { ok: false as const, error: 'no_client', messages: [] as Message[], hasMoreOlder: false }
+      }
+      const sb = getSupabaseBrowserClient()
+      if (!sb) {
+        return { ok: false as const, error: 'no_client', messages: [] as Message[], hasMoreOlder: false }
+      }
+      const { data, error } = await sb
+        .from('live_match_messages')
+        .select(LIVE_MSG_COLUMNS)
+        .eq('match_id', matchId)
+        .lt('created_at', beforeCreatedAtIso)
+        .order('created_at', { ascending: false })
+        .limit(LIVE_MATCH_CHAT_OLDER)
+      if (error) {
+        return { ok: false as const, error: error.message, messages: [] as Message[], hasMoreOlder: false }
+      }
+      const chronological = ([...(data ?? [])] as LiveMsgRow[]).reverse()
+      for (const row of chronological) lastIdsRef.current.add(row.id)
+      return {
+        ok: true as const,
+        messages: chronological.map(rowToMessage),
+        hasMoreOlder: chronological.length >= LIVE_MATCH_CHAT_OLDER,
+      }
+    },
+    [matchId],
+  )
+
   useEffect(() => {
     if (!enabled || !matchId || !isSupabaseConfigured()) return
 
@@ -248,22 +283,21 @@ export function useLiveMatchChatSync(options: {
       const session = await sb.auth.getSession().then((r) => r.data.session).catch(() => null)
       if (cancelled) return
       if (session?.user) await syncRealtimeAuth(sb)
+      // Derniers N messages (pas les plus anciens) — évite de manquer le fil récent.
       const { data: rows, error: fetchErr } = await sb
         .from('live_match_messages')
         .select(LIVE_MSG_COLUMNS)
         .eq('match_id', matchId)
-        .order('created_at', { ascending: true })
-        .limit(200)
+        .order('created_at', { ascending: false })
+        .limit(LIVE_MATCH_CHAT_INITIAL)
       if (cancelled) return
       if (fetchErr) {
         if (import.meta.env.DEV) console.warn('[Talk Foot] live_match_messages fetch:', fetchErr.message)
         return
       }
-      const typed = (rows ?? []) as LiveMsgRow[]
-      const nextIds = new Set(typed.map((r) => r.id))
-      const removed = [...lastIdsRef.current].filter((id) => !nextIds.has(id))
-      lastIdsRef.current = nextIds
-      if (removed.length) onRemoteDeletedRef.current?.(removed)
+      const typed = ([...(rows ?? [])] as LiveMsgRow[]).reverse()
+      // Ne jamais supprimer via poll : la fenêtre est partielle (pagination).
+      for (const row of typed) lastIdsRef.current.add(row.id)
       const sig = messageIdsSignature(typed)
       if (sig === lastHistorySigRef.current) return
       lastHistorySigRef.current = sig
@@ -336,14 +370,17 @@ export function useLiveMatchChatSync(options: {
       channelRef.current = channel
     }
 
-    lastHistorySigRef.current = ''
-    lastIdsRef.current = new Set()
-    onResetRef.current?.()
+    if (prevMatchIdRef.current !== matchId) {
+      prevMatchIdRef.current = matchId
+      lastHistorySigRef.current = ''
+      lastIdsRef.current = new Set()
+      onResetRef.current?.()
+    }
     void run()
 
     const pollId = window.setInterval(() => {
       void fetchRecent()
-    }, 4_000)
+    }, 8_000)
     const retryIds = [400, 1200, 2800].map((ms) => window.setTimeout(() => void fetchRecent(), ms))
 
     const onVisible = () => {
@@ -365,7 +402,13 @@ export function useLiveMatchChatSync(options: {
         channelRef.current = null
       }
     }
-  }, [matchId, enabled, resolveChatSession])
+  }, [matchId, enabled])
 
-  return { publishMessage, editMessage, deleteMessage, isCloudChatConfigured: isSupabaseConfigured() }
+  return {
+    publishMessage,
+    editMessage,
+    deleteMessage,
+    loadOlderMessages,
+    isCloudChatConfigured: isSupabaseConfigured(),
+  }
 }

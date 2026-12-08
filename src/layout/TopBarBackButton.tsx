@@ -1,9 +1,8 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAppearance } from '../contexts/AppearanceContext'
 import { resolvePageBackTarget } from '../utils/pageBackNavigation'
 import { cn } from '../utils/cn'
-import { useIsMobileTouchViewport } from '../hooks/useIsMobileTouchViewport'
-import { hardNavigateTo, isProfilePath } from '../utils/hardNavigate'
+import { routerNavigateTo } from '../utils/hardNavigate'
 
 export function TopBarBackButton({
   pathname,
@@ -13,11 +12,9 @@ export function TopBarBackButton({
   compact?: boolean
 }) {
   const back = resolvePageBackTarget(pathname)
+  const navigate = useNavigate()
   const { appearance } = useAppearance()
   const L = appearance === 'light'
-  const mobileTouch = useIsMobileTouchViewport()
-  const useHardNav =
-    isProfilePath(pathname) || (mobileTouch && /^\/debate\/[^/]+$/.test(pathname))
 
   if (!back) return null
 
@@ -45,21 +42,16 @@ export function TopBarBackButton({
     </>
   )
 
-  if (useHardNav) {
-    return (
-      <button
-        type="button"
-        onClick={() => hardNavigateTo(back.to)}
-        className={className}
-        aria-label={`Retour — ${back.label}`}
-      >
-        {label}
-      </button>
-    )
-  }
-
   return (
-    <Link to={back.to} className={className} aria-label={`Retour — ${back.label}`}>
+    <Link
+      to={back.to}
+      className={className}
+      aria-label={`Retour — ${back.label}`}
+      onClick={(e) => {
+        e.preventDefault()
+        routerNavigateTo(navigate, back.to)
+      }}
+    >
       {label}
     </Link>
   )

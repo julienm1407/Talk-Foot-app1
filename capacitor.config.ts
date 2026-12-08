@@ -6,9 +6,12 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   server: {
     androidScheme: 'https',
-    // Pas de `url` prod : l’UI est le bundle `dist/` dans l’APK/IPA.
-    // Scores / relais : fetch https://talk-foot.com/api/* (CDN, 1 origine pour N fans).
-    // OAuth : Custom Tabs + bridge HTTPS, pas une WebView du site entier.
+    // IMPORTANT — iOS et Android : MÊME méthode.
+    // Pas de `server.url` : l’UI est le bundle `dist/` embarqué (webDir).
+    // Si l’app iOS semblait « suivre le site » sans build, c’était souvent un reload
+    // pleine page (hardNavigate) ou OAuth allowNavigation — pas un remote URL.
+    // Capgo / live updates : à brancher ensuite (@capgo/capacitor-updater) pour
+    // pousser un nouveau `dist/` sans passer par les stores.
     iosScheme: 'capacitor',
     cleartext: false,
     allowNavigation: [

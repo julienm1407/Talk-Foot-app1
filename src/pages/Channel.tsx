@@ -1652,12 +1652,6 @@ function MatchChannelPage() {
     goalSide != null &&
     nowMs < goalUntil &&
     liveCamp === goalSide
-  const tapChatFx = async (kind: TribuneFxKind) => {
-    if (!liveCamp || fxCooling || isFinished || chatLocked) return
-    if (kind === 'but' && !butOpen) return
-    setFxCooldownUntil(Date.now() + TRIBUNE_FX_COOLDOWN_MS)
-    await publishFx(kind)
-  }
   const channelDesktopGrid = showMobileChannelChrome ? CHANNEL_TOUCH_GRID : CHANNEL_DESKTOP_GRID
   const betCardRef = useRef<HTMLDivElement | null>(null)
   const [animationsOpen, setAnimationsOpen] = useState(false)
@@ -1696,28 +1690,99 @@ function MatchChannelPage() {
   const [liveMicEnabled, setLiveMicEnabled] = useState(true)
   const [liveCamEnabled, setLiveCamEnabled] = useState(false)
   const [liveBroadcastActive, setLiveBroadcastActive] = useState(false)
-  const { publishMessage, editMessage, deleteMessage, isCloudChatConfigured } = useLiveMatchChatSync({
-    matchId: match?.id ?? '',
-    enabled: Boolean(match?.id),
-    getChatSession: ensureCloudSession,
-    onReset: () => setChatMessages([]),
-    onRemoteDeleted: (ids) => {
-      const gone = new Set(ids)
-      setChatMessages((prev) => prev.filter((m) => !gone.has(m.id)))
-    },
-    onRemoteMessages: (msgs) => {
+  const mergeRemoteChat = useCallback((msgs: Message[]) => {
+    setChatMessages((prev) => {
+      const byId = new Map(prev.map((m) => [m.id, m]))
+      for (const m of msgs) {
+        const mapped = cloudMessageToUi(m)
+        byId.set(mapped.id, mapped)
+      }
+      return Array.from(byId.values())
+        .sort((a, b) => (a.createdAtMs ?? 0) - (b.createdAtMs ?? 0) || a.id.localeCompare(b.id))
+        .slice(-300)
+    })
+  }, [])
+  const { publishMessage, editMessage, deleteMessage, loadOlderMessages, isCloudChatConfigured } =
+    useLiveMatchChatSync({
+      matchId: match?.id ?? '',
+      enabled: Boolean(match?.id),
+      getChatSession: ensureCloudSession,
+      onReset: () => setChatMessages([]),
+      onRemoteDeleted: (ids) => {
+        const gone = new Set(ids)
+        setChatMessages((prev) => prev.filter((m) => !gone.has(m.id)))
+      },
+      onRemoteMessages: mergeRemoteChat,
+    })
+  const [olderChatLoading, setOlderChatLoading] = useState(false)
+  const [hasMoreOlderChat, setHasMoreOlderChat] = useState(true)
+  const oldestCloudChatIso = useMemo(() => {
+    const cloud = chatMessages.filter((m) => typeof m.createdAtMs === 'number' && m.createdAtMs > 0)
+    if (!cloud.length) return null
+    const minTs = Math.min(...cloud.map((m) => m.createdAtMs!))
+    return new Date(minTs).toISOString()
+  }, [chatMessages])
+  const onLoadOlderChat = useCallback(() => {
+    if (!oldestCloudChatIso || olderChatLoading || !hasMoreOlderChat) return
+    setOlderChatLoading(true)
+    void loadOlderMessages(oldestCloudChatIso).then((r) => {
+      if (r.ok && r.messages.length) mergeRemoteChat(r.messages)
+      if (r.ok) setHasMoreOlderChat(r.hasMoreOlder)
+      setOlderChatLoading(false)
+    })
+  }, [oldestCloudChatIso, olderChatLoading, hasMoreOlderChat, loadOlderMessages, mergeRemoteChat])
+  const tapChatFx = async (kind: TribuneFxKind) => {
+    if (!liveCamp || fxCooling || isFinished || chatLocked) return
+    if (kind === 'but' && !butOpen) return
+    setFxCooldownUntil(Date.now() + TRIBUNE_FX_COOLDOWN_MS)
+    const ok = await publishFx(kind)
+    if (!ok || !match?.id) return
+    const who = (authUser?.displayName ?? 'Un supporter').trim() || 'Un supporter'
+    const fxLabel =
+      kind === 'smoke'
+        ? '🔥 a lancé un fumigène'
+        : kind === 'clap'
+          ? '👏 a applaudi'
+          : kind === 'flash'
+            ? '📱 a flashé'
+            : kind === 'chant'
+              ? '📣 a lancé un chant'
+              : '⚽ crie BUT'
+    const text = `${who} ${fxLabel}`
+    const localId = `fx-sys-${Date.now()}`
+    setChatMessages((prev) =>
+      [
+        ...prev,
+        {
+          id: localId,
+          userId: 'system',
+          username: 'Tribune',
+          text,
+          time: formatChatAtLabel(new Date()),
+          avatarSeed: 'tribune-fx',
+          avatarAccent: 'amber',
+          createdAtMs: Date.now(),
+        } satisfies ChatMessageItem,
+      ].slice(-300),
+    )
+    void publishMessage({
+      matchId: match.id,
+      text,
+      displayName: 'Tribune',
+      matchTribune: selectedTribune,
+    }).then((res) => {
+      if (!res.ok || !('message' in res) || !res.message) return
+      const mapped = cloudMessageToUi(res.message)
       setChatMessages((prev) => {
-        const byId = new Map(prev.map((m) => [m.id, m]))
-        for (const m of msgs) {
-          const mapped = cloudMessageToUi(m)
-          byId.set(mapped.id, mapped)
-        }
-        return Array.from(byId.values()).sort(
-          (a, b) => (a.createdAtMs ?? 0) - (b.createdAtMs ?? 0) || a.id.localeCompare(b.id),
-        )
+        const withoutLocal = prev.filter((m) => m.id !== localId)
+        const byId = new Map(withoutLocal.map((m) => [m.id, m]))
+        byId.set(mapped.id, mapped)
+        return Array.from(byId.values())
+          .sort((a, b) => (a.createdAtMs ?? 0) - (b.createdAtMs ?? 0) || a.id.localeCompare(b.id))
+          .slice(-300)
       })
-    },
-  })
+    })
+  }
   const messageLikes = useLiveMatchMessageLikesSync({
     matchId: match?.id ?? '',
     enabled: Boolean(match?.id),
@@ -4332,6 +4397,18 @@ function MatchChannelPage() {
                 </div>
               ) : (
                 <>
+                  {hasMoreOlderChat && oldestCloudChatIso ? (
+                    <div className="mb-1.5 flex justify-center">
+                      <button
+                        type="button"
+                        disabled={olderChatLoading}
+                        onClick={onLoadOlderChat}
+                        className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-black uppercase tracking-wide text-sky-100 disabled:opacity-50"
+                      >
+                        {olderChatLoading ? 'Chargement…' : 'Messages plus anciens'}
+                      </button>
+                    </div>
+                  ) : null}
                   {isFinished && !isMuxSalon && matchRecap ? (
                     <div className="mb-2">
                       <MatchRecapCard recap={matchRecap} light={L} />

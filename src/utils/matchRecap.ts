@@ -1,10 +1,12 @@
 import type { Highlight } from '../data/highlights'
 import type { Match } from '../types/match'
+import { formatGoalScorerLabel } from './liveFootballOdds'
 
 export type MatchRecapScorer = {
   name: string
   minute?: number
   side?: 'home' | 'away'
+  assistName?: string
 }
 
 export type MatchRecapTopMessage = {
@@ -28,11 +30,21 @@ export type MatchRecapModel = {
 
 export function scorersFromHighlights(highlights: Highlight[]): MatchRecapScorer[] {
   const out: MatchRecapScorer[] = []
+  const seen = new Set<string>()
   for (const h of highlights) {
     if (h.type !== 'But') continue
     const name = h.scorerName?.trim()
     if (!name) continue
-    out.push({ name, minute: h.minute, side: h.side })
+    const assist = h.assistName?.trim() || undefined
+    const key = `${h.side ?? ''}:${name.toLowerCase()}:${h.minute ?? ''}:${h.ownGoal ? 'og' : ''}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({
+      name,
+      minute: h.minute,
+      side: h.side,
+      ...(assist ? { assistName: assist } : {}),
+    })
   }
   return out
 }
@@ -40,6 +52,9 @@ export function scorersFromHighlights(highlights: Highlight[]): MatchRecapScorer
 export function formatScorersLine(scorers: MatchRecapScorer[]): string {
   if (!scorers.length) return ''
   return scorers
-    .map((s) => (s.minute != null ? `${s.name} ${s.minute}'` : s.name))
+    .map((s) => {
+      const label = formatGoalScorerLabel(s.name, s.assistName)
+      return s.minute != null ? `${label} ${s.minute}'` : label
+    })
     .join(' · ')
 }

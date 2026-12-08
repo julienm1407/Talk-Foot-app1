@@ -91,7 +91,7 @@ export function useLiveTribunePresence(opts: {
     }
     window.setTimeout(() => {
       setBurst((cur) => (cur?.id === fx.id ? null : cur))
-    }, 2200)
+    }, 3200)
   }, [])
 
   const applySnapshot = useCallback((next: TribuneAmbianceState, persistMatchId?: string) => {
@@ -211,25 +211,30 @@ export function useLiveTribunePresence(opts: {
     async (kind: TribuneFxKind) => {
       if (!camp || !matchId) return false
       if (camp === 'neutral' && kind === 'but') return false
-      const sb = getSupabaseBrowserClient()
-      if (!sb || !isSupabaseConfigured()) return false
-      const recorded = await recordMatchTribuneFx(sb, matchId, camp, kind)
-      if (recorded.ambiance) applySnapshot(recorded.ambiance, matchId)
-      if (!recorded.ok) return false
       const fx: TribuneFxBurst = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         kind,
         camp,
         at: Date.now(),
       }
+      // Animation locale immédiate — même si le RPC ambiance échoue.
       applyBurst(fx)
       const ch = channelRef.current
       if (ch && readyRef.current) {
-        await ch.send({
+        void ch.send({
           type: 'broadcast',
           event: FX_EVENT,
           payload: fx,
         })
+      }
+      const sb = getSupabaseBrowserClient()
+      if (sb && isSupabaseConfigured()) {
+        try {
+          const recorded = await recordMatchTribuneFx(sb, matchId, camp, kind)
+          if (recorded.ambiance) applySnapshot(recorded.ambiance, matchId)
+        } catch {
+          /* FX déjà affiché localement + broadcast */
+        }
       }
       return true
     },
