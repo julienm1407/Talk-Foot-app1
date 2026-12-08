@@ -221,7 +221,7 @@ export function useTribuneOfficialMatchPosts({
   useEffect(() => {
     if (!match?.id || status !== 'upcoming') return
     if (isTalkFootMultiplexId(match.id)) return
-    const todayKey = matchCalendarDayKeyParis()
+    const todayKey = matchCalendarDayKeyParis(new Date())
     if (matchCalendarDayKeyParis(match.kickoffAt) !== todayKey) return
     const day = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(new Date())
     void postOfficialTribune(

@@ -17,12 +17,11 @@ function PlayerFace({
   url,
   size,
   teamId,
-  name,
 }: {
   url?: string
   size: number
   teamId?: string
-  name: string
+  name?: string
 }) {
   const [broken, setBroken] = useState(false)
   const colors = crestColors(teamId ?? '')

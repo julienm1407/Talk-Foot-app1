@@ -1727,7 +1727,7 @@ function MatchChannelPage() {
   })
   const officialChatMessages = useMemo(() => {
     const seen = new Set<string>()
-    const todayKey = matchCalendarDayKeyParis()
+    const todayKey = matchCalendarDayKeyParis(new Date())
     const todaySalonDay = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(
       new Date(),
     )
