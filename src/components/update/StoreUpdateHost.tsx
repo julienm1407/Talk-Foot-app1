@@ -37,10 +37,10 @@ export function StoreUpdateHost() {
         <div className="w-full max-w-sm rounded-3xl border border-white/20 bg-white p-6 text-tf-dark shadow-2xl">
           <p className="text-[10px] font-black uppercase tracking-[0.2em] text-rose-600">Obligatoire</p>
           <h2 id="tf-update-critical-title" className="mt-2 font-display text-2xl font-black leading-tight">
-            Mise à jour nécessaire
+            FAIS LA MISE À JOUR
           </h2>
           <p className="mt-2 text-sm font-semibold leading-relaxed text-slate-600">
-            Cette version n’est plus supportée. Installe la dernière pour continuer à utiliser Talk Foot.
+            Cette version n’est plus supportée. Installe {ui.versionLabel} pour continuer à utiliser Talk Foot.
           </p>
           <button
             type="button"
@@ -98,12 +98,55 @@ export function StoreUpdateHost() {
     )
   }
 
+  if (ui.kind === 'optional') {
+    return createPortal(
+      <div
+        className="fixed inset-0 z-[80] flex items-center justify-center bg-[#011e33]/70 px-5"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tf-update-optional-title"
+        data-tf-modal="true"
+      >
+        <div className="w-full max-w-sm rounded-3xl border border-white/20 bg-white p-6 text-tf-dark shadow-2xl">
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-sky-700">
+            Version {ui.versionLabel}
+          </p>
+          <h2 id="tf-update-optional-title" className="mt-2 font-display text-2xl font-black leading-tight">
+            FAIS LA MISE À JOUR
+          </h2>
+          <p className="mt-2 text-sm font-semibold leading-relaxed text-slate-600">
+            Une nouvelle version t’attend sur le store. Tu peux l’installer maintenant, ou plus tard.
+          </p>
+          <button
+            type="button"
+            className={cn(
+              TF_FOCUS_VISIBLE,
+              'mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-tf-cta px-4 text-sm font-black text-white',
+            )}
+            onClick={() => void startOptional()}
+          >
+            Mettre à jour
+          </button>
+          <button
+            type="button"
+            className={cn(
+              TF_FOCUS_VISIBLE,
+              'mt-2 inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-tf-dark px-4 text-sm font-black text-white',
+            )}
+            onClick={dismissOptional}
+          >
+            Plus tard
+          </button>
+        </div>
+      </div>,
+      portal,
+    )
+  }
+
   const label =
     ui.kind === 'ready'
       ? 'Mise à jour prête · Redémarrer'
-      : ui.kind === 'downloading'
-        ? 'Téléchargement de la mise à jour…'
-        : 'Nouvelle version disponible 🚀'
+      : 'Téléchargement de la mise à jour…'
 
   return createPortal(
     <div
@@ -120,28 +163,6 @@ export function StoreUpdateHost() {
         )}
       >
         <p className="min-w-0 flex-1 text-[13px] font-bold leading-snug">{label}</p>
-        {ui.kind === 'optional' ? (
-          <>
-            <button
-              type="button"
-              className={cn(
-                TF_FOCUS_VISIBLE,
-                'shrink-0 rounded-xl bg-tf-cta px-3 py-1.5 text-[12px] font-black text-white',
-              )}
-              onClick={() => void startOptional()}
-            >
-              Mettre à jour
-            </button>
-            <button
-              type="button"
-              className={cn(TF_FOCUS_VISIBLE, 'shrink-0 rounded-lg px-1.5 py-1 text-lg leading-none text-white/80')}
-              aria-label="Fermer"
-              onClick={dismissOptional}
-            >
-              ×
-            </button>
-          </>
-        ) : null}
         {ui.kind === 'ready' ? (
           <button
             type="button"

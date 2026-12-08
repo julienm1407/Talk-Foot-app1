@@ -25,11 +25,19 @@ if (!existsSync(dist)) {
 }
 
 const files = walkJs(join(dist, 'assets'))
-const hit = files.some((f) => readFileSync(f, 'utf8').includes(needle))
+const blobs = files.map((f) => readFileSync(f, 'utf8'))
+const hit = blobs.some((t) => t.includes(needle))
 if (!hit) {
   console.error(
     '[Talk Foot] VITE_SUPABASE_URL absent du bundle. Ajoute-le dans .env.production (même URL que le site).',
   )
   process.exit(1)
 }
-console.info('[Talk Foot] Bundle cloud OK (Supabase URL présente).')
+const googleId = '189711598051-j8k2aoo77quksd87h7egcdr198q11tdn.apps.googleusercontent.com'
+if (!blobs.some((t) => t.includes(googleId))) {
+  console.error(
+    '[Talk Foot] VITE_GOOGLE_WEB_CLIENT_ID absent du bundle. Google natif (signInWithIdToken) ne fonctionnera pas.',
+  )
+  process.exit(1)
+}
+console.info('[Talk Foot] Bundle cloud OK (Supabase URL + Google Web Client ID présents).')

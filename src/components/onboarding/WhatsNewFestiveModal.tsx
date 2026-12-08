@@ -17,7 +17,9 @@ import { getModalPortalRoot } from '../../utils/modalPortalRoot'
 import { LogoEncart } from '../../layout/LogoMark'
 import { cn } from '../../utils/cn'
 import { TF_FOCUS_VISIBLE } from '../../theme/designSystem'
-import { preferredStoreUrl } from '../../config/appStores'
+import { fetchLiveAppStoreVersion } from '../../utils/itunesAppStoreVersion'
+import { storeVersionIsStrictlyNewer } from '../../utils/compareAppVersions'
+import { openTalkFootIosAppStore, openTalkFootPlayStore } from '../../utils/openTalkFootStore'
 
 export function WhatsNewFestiveModal() {
   const location = useLocation()
@@ -32,7 +34,7 @@ export function WhatsNewFestiveModal() {
   const isHome = location.pathname === '/' || location.pathname === ''
   const release = WHATS_NEW_RELEASE
   const native = Capacitor.isNativePlatform()
-  const store = preferredStoreUrl()
+  const platform = Capacitor.getPlatform()
 
   useEffect(() => {
     let cancelled = false
@@ -59,15 +61,20 @@ export function WhatsNewFestiveModal() {
       if (native) {
         try {
           const info = await App.getInfo()
-          const build = Number.parseInt(String(info.build), 10)
-          updateNeeded = Number.isFinite(build)
-            ? nativeBuildIsBehind({
-                platform: Capacitor.getPlatform(),
-                build,
-                requiredAndroidVersionCode,
-                requiredIosBuild,
-              })
-            : false
+          if (platform === 'ios') {
+            const storeVersion = await fetchLiveAppStoreVersion()
+            updateNeeded = storeVersionIsStrictlyNewer(info.version, storeVersion)
+          } else {
+            const build = Number.parseInt(String(info.build), 10)
+            updateNeeded = Number.isFinite(build)
+              ? nativeBuildIsBehind({
+                  platform,
+                  build,
+                  requiredAndroidVersionCode,
+                  requiredIosBuild,
+                })
+              : false
+          }
         } catch {
           updateNeeded = false
         }
@@ -97,7 +104,7 @@ export function WhatsNewFestiveModal() {
     return () => {
       cancelled = true
     }
-  }, [isReady, user, onboardingOpen, isHome, force, native, release.id, location.pathname])
+  }, [isReady, user, onboardingOpen, isHome, force, native, platform, release.id, location.pathname])
 
   const dismiss = () => {
     markWhatsNewSnoozed(snoozeId)
@@ -149,7 +156,7 @@ export function WhatsNewFestiveModal() {
             id="tf-whats-new-title"
             className="font-display text-[1.65rem] font-black leading-tight tracking-tight text-tf-dark"
           >
-            {release.title}
+            FAIS LA MISE À JOUR
           </h2>
           <p className="text-[15px] font-semibold leading-relaxed text-slate-600">{release.subtitle}</p>
           <ul className="space-y-2 pt-0.5 text-[14px] font-semibold leading-snug text-tf-dark">
@@ -162,16 +169,20 @@ export function WhatsNewFestiveModal() {
               </li>
             ))}
           </ul>
-          <a
-            href={store.primary.href}
+          <button
+            type="button"
             className={cn(
               TF_FOCUS_VISIBLE,
               'mt-2 inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-tf-cta px-4 text-sm font-black text-white shadow-md',
             )}
-            onClick={dismiss}
+            onClick={() => {
+              dismiss()
+              if (platform === 'ios') void openTalkFootIosAppStore()
+              else void openTalkFootPlayStore()
+            }}
           >
             Mettre à jour l’appli
-          </a>
+          </button>
           <button
             type="button"
             className={cn(

@@ -9,8 +9,9 @@ import {
 } from '@capawesome/capacitor-app-update'
 import { getSupabaseBrowserClient } from '../lib/supabase/client'
 import { fetchAppUpdateConfig, type AppUpdateConfig } from '../lib/supabase/appUpdateConfig'
-import { compareAppVersions, isInstalledBelowMin } from '../utils/compareAppVersions'
-import { fetchLiveAppStoreVersion, TALKFOOT_APPLE_ID } from '../utils/itunesAppStoreVersion'
+import { compareAppVersions, isInstalledBelowMin, storeVersionIsStrictlyNewer } from '../utils/compareAppVersions'
+import { fetchLiveAppStoreVersion } from '../utils/itunesAppStoreVersion'
+import { openTalkFootIosAppStore, openTalkFootPlayStore } from '../utils/openTalkFootStore'
 import { useMatches } from '../contexts/MatchesContext'
 import {
   hasSeenWhatsNewFor,
@@ -135,30 +136,26 @@ export function useNativeStoreUpdate() {
       if (!storeVersion) {
         try {
           const nativeLookup = await AppUpdate.getAppUpdateInfo({ country: 'fr' })
-          if (nativeLookup.updateAvailability === AppUpdateAvailability.UPDATE_AVAILABLE) {
-            storeVersion = nativeLookup.availableVersionName || null
-          }
+          storeVersion = nativeLookup.availableVersionName?.trim() || null
         } catch {
           storeVersion = null
         }
       }
-      if (!storeVersion || !installedName || compareAppVersions(installedName, storeVersion) >= 0) {
+      if (!storeVersionIsStrictlyNewer(installedName, storeVersion)) {
         setUi({ kind: 'none' })
         return
       }
-      setAvailableVersion(storeVersion)
+      setAvailableVersion(storeVersion!)
       const minIos = config.minVersionIos
-      const storeSatisfiesMin =
-        !isInstalledBelowMin(storeVersion, minIos)
-      if (isInstalledBelowMin(installedName, minIos) && storeSatisfiesMin) {
-        setUi({ kind: 'critical', versionLabel: storeVersion })
+      if (isInstalledBelowMin(installedName, minIos)) {
+        setUi({ kind: 'critical', versionLabel: storeVersion! })
         return
       }
-      if (inLiveTribune || isUpdateBannerSnoozed(storeVersion)) {
+      if (inLiveTribune || isUpdateBannerSnoozed(storeVersion!)) {
         setUi({ kind: 'none' })
         return
       }
-      setUi({ kind: 'optional', versionLabel: storeVersion })
+      setUi({ kind: 'optional', versionLabel: storeVersion! })
       return
     }
 
@@ -206,17 +203,13 @@ export function useNativeStoreUpdate() {
           await AppUpdate.startFlexibleUpdate()
           return
         }
-        await AppUpdate.openAppStore()
+        await openTalkFootPlayStore()
       } catch {
         /* Play Core indisponible */
       }
       return
     }
-    try {
-      await AppUpdate.openAppStore({ appId: TALKFOOT_APPLE_ID })
-    } catch {
-      window.open(`https://apps.apple.com/fr/app/id${TALKFOOT_APPLE_ID}`, '_blank')
-    }
+    await openTalkFootIosAppStore()
   }, [platform])
 
   const startCritical = useCallback(async () => {
@@ -227,17 +220,13 @@ export function useNativeStoreUpdate() {
           await AppUpdate.performImmediateUpdate()
           return
         }
-        await AppUpdate.openAppStore()
+        await openTalkFootPlayStore()
       } catch {
         /* ignore */
       }
       return
     }
-    try {
-      await AppUpdate.openAppStore({ appId: TALKFOOT_APPLE_ID })
-    } catch {
-      window.open(`https://apps.apple.com/fr/app/id${TALKFOOT_APPLE_ID}`, '_blank')
-    }
+    await openTalkFootIosAppStore()
   }, [platform])
 
   const completeReady = useCallback(async () => {

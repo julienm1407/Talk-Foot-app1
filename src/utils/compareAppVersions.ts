@@ -30,3 +30,11 @@ export function isInstalledBelowMin(installed: string, min: string | null | unde
   if (!isMinVersionActive(min)) return false
   return compareAppVersions(installed, String(min).trim()) < 0
 }
+
+/** Afficher une invitation store seulement si la version du store est strictement supérieure. */
+export function storeVersionIsStrictlyNewer(installed: string, store: string | null | undefined): boolean {
+  const a = String(installed ?? '').trim()
+  const b = String(store ?? '').trim()
+  if (!a || !b) return false
+  return compareAppVersions(a, b) < 0
+}

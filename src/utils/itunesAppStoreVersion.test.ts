@@ -13,4 +13,8 @@ describe('parseItunesLookupVersion', () => {
       '1.0.26',
     )
   })
+
+  it('ignore un lookup vide', () => {
+    assert.equal(parseItunesLookupVersion({ resultCount: 0, results: [] }), null)
+  })
 })

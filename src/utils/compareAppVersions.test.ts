@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { compareAppVersions, isInstalledBelowMin, isMinVersionActive } from './compareAppVersions'
+import {
+  compareAppVersions,
+  isInstalledBelowMin,
+  isMinVersionActive,
+  storeVersionIsStrictlyNewer,
+} from './compareAppVersions'
 
 describe('compareAppVersions', () => {
   it('ordonne les versions marketing', () => {
@@ -16,5 +21,12 @@ describe('compareAppVersions', () => {
     assert.equal(isInstalledBelowMin('1.0.26', '0'), false)
     assert.equal(isInstalledBelowMin('1.0.26', '1.0.27'), true)
     assert.equal(isInstalledBelowMin('1.0.27', '1.0.27'), false)
+  })
+
+  it('n’invite que si le store est strictement plus récent', () => {
+    assert.equal(storeVersionIsStrictlyNewer('1.0.26', '1.0.26'), false)
+    assert.equal(storeVersionIsStrictlyNewer('1.0.26', '1.0.27'), true)
+    assert.equal(storeVersionIsStrictlyNewer('1.0.27', '1.0.26'), false)
+    assert.equal(storeVersionIsStrictlyNewer('', '1.0.27'), false)
   })
 })

@@ -17,10 +17,10 @@ export type WhatsNewRelease = {
 }
 
 export const WHATS_NEW_RELEASE: WhatsNewRelease = {
-  id: '1.0.28-store-update',
-  versionLabel: '1.0.28',
-  /** Après publication Play de ce code. iOS : 0 tant qu’aucune IPA n’est en ligne. */
-  requiredAndroidVersionCode: 29,
+  id: '1.0.29-store-update',
+  versionLabel: '1.0.29',
+  /** Après publication Play de ce code. iOS : 0 — l’invite iOS compare le lookup App Store FR. */
+  requiredAndroidVersionCode: 30,
   requiredIosBuild: 0,
   eyebrow: 'Mise à jour dispo',
   title: 'Une mise à jour est disponible',
