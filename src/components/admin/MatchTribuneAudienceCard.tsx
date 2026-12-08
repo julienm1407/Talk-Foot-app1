@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card } from '../ui/Card'
 import { useMatches } from '../../contexts/MatchesContext'
-import { getSupabaseBrowserClient, isSupabaseConfigured } from '../../lib/supabase/client'
+import { getSupabaseBrowserClient } from '../../lib/supabase/client'
+import { isSupabaseConfigured } from '../../lib/supabase/isEnabled'
 import {
   fetchMatchTribuneAudience,
   type MatchTribuneAudienceRow,
