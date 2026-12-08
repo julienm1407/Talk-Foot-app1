@@ -5,6 +5,7 @@ import { cardColorFromHighlightText } from '../utils/liveFootballOdds'
 import type { TribunePollOption } from '../lib/supabase/tribunePolls'
 import { postOfficialTribune } from '../lib/supabase/tribunePolls'
 import { isTalkFootMultiplexId } from '../utils/talkFootMatchOfTheDay'
+import { matchCalendarDayKeyParis } from '../utils/time'
 import { translateSportMonksLiveTextToFr } from '../utils/translateSportMonksLiveEnToFr'
 import {
   decisionPollKey,
@@ -220,13 +221,16 @@ export function useTribuneOfficialMatchPosts({
   useEffect(() => {
     if (!match?.id || status !== 'upcoming') return
     if (isTalkFootMultiplexId(match.id)) return
+    const todayKey = matchCalendarDayKeyParis()
+    if (matchCalendarDayKeyParis(match.kickoffAt) !== todayKey) return
+    const day = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(new Date())
     void postOfficialTribune(
       match.id,
-      'Question du salon 🎯 : ton score exact ?',
+      `Question du salon · ${day} 🎯 : ton score exact ?`,
       0,
-      `salon-q:score:${match.id}`,
+      `salon-q:score:${match.id}:${todayKey}`,
     )
-  }, [match?.id, status])
+  }, [match?.id, match?.kickoffAt, status])
 
   useEffect(() => {
     if (!match?.id || status !== 'live') return

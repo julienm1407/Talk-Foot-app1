@@ -109,3 +109,4 @@ export const SM_INCLUDE_PLAYER_LATEST =
 export const SM_INCLUDE_SEASON_TOPSCORERS =
   'player.nationality;player.position;participant;type;season.league' as const
 export const SM_TOPSCORER_TYPE_GOALS = 208 as const
+export const SM_TOPSCORER_TYPE_ASSISTS = 209 as const

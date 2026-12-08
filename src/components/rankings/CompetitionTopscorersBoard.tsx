@@ -1,0 +1,205 @@
+import { useMemo, useState } from 'react'
+import type { SeasonTopscorerRow } from '../../api/sportMonks/extractSeasonTopscorersFromSm'
+import { ClubCrest } from '../brand/ClubCrest'
+import { teams } from '../../data/teams'
+import { rankingsTeamShort } from '../../utils/rankingsTeamLabel'
+import { cn } from '../../utils/cn'
+
+function crestColors(teamId: string): { primary: string; secondary: string } {
+  for (const list of Object.values(teams)) {
+    const hit = list.find((t) => t.id === teamId)
+    if (hit) return hit.colors
+  }
+  return { primary: '#0f172a', secondary: '#94a3b8' }
+}
+
+function PlayerFace({
+  url,
+  size,
+  teamId,
+  name,
+}: {
+  url?: string
+  size: number
+  teamId?: string
+  name: string
+}) {
+  const [broken, setBroken] = useState(false)
+  const colors = crestColors(teamId ?? '')
+  if (!url || broken) {
+    return (
+      <span
+        className="grid shrink-0 place-items-center rounded-full"
+        style={{
+          width: size,
+          height: size,
+          background: `linear-gradient(145deg, ${colors.primary}, ${colors.secondary})`,
+        }}
+        aria-hidden
+      >
+        <svg viewBox="0 0 24 24" className="h-[58%] w-[58%] text-white/90" fill="currentColor">
+          <circle cx="12" cy="8" r="3.2" />
+          <path d="M5.5 19.2c.6-3.4 3.2-5.2 6.5-5.2s5.9 1.8 6.5 5.2" />
+        </svg>
+      </span>
+    )
+  }
+  return (
+    <img
+      src={url}
+      alt=""
+      width={size}
+      height={size}
+      className="shrink-0 rounded-full object-cover object-top"
+      style={{ width: size, height: size }}
+      onError={() => setBroken(true)}
+    />
+  )
+}
+
+function ScorerLine({
+  row,
+  leagueId,
+  size,
+  medal,
+  mode,
+}: {
+  row: SeasonTopscorerRow
+  leagueId: string
+  size: number
+  medal?: string
+  mode: 'goals' | 'assists'
+}) {
+  const clubLabel = rankingsTeamShort(leagueId, {
+    rank: 0,
+    teamId: row.teamId ?? row.team,
+    played: 0,
+    won: 0,
+    drawn: 0,
+    lost: 0,
+    gf: 0,
+    ga: 0,
+    points: 0,
+    form: [],
+    attackIndex: 0,
+    defenseIndex: 0,
+    momentumIndex: 0,
+    displayName: row.team,
+  })
+  return (
+    <div className="flex items-center gap-2.5 px-2.5 py-2">
+      <span className="w-6 shrink-0 text-center text-[12px] font-black tabular-nums text-sky-200/80">
+        {medal ?? row.rank}
+      </span>
+      <PlayerFace url={row.photoUrl} size={size} teamId={row.teamId} name={row.name} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[13px] font-black text-white">{row.name}</p>
+        <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] font-semibold text-sky-200/80">
+          <ClubCrest
+            id={row.teamId ?? row.team}
+            shortName={clubLabel}
+            colors={crestColors(row.teamId ?? '')}
+            size={14}
+            clickable={false}
+          />
+          <span className="truncate">{clubLabel}</span>
+        </p>
+      </div>
+      <div className="shrink-0 text-right">
+        <p className="text-[18px] font-black tabular-nums leading-none text-white">
+          {mode === 'assists' ? row.assists ?? 0 : row.goals}
+        </p>
+        {mode === 'assists' ? (
+          <p className="mt-0.5 text-[10px] font-bold tabular-nums text-sky-200/70">{row.goals} buts</p>
+        ) : row.assists != null ? (
+          <p className="mt-0.5 text-[10px] font-bold tabular-nums text-sky-200/70">{row.assists} passes</p>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+export function CompetitionTopscorersBoard({
+  leagueId,
+  rows,
+}: {
+  leagueId: string
+  rows: SeasonTopscorerRow[]
+}) {
+  const [mode, setMode] = useState<'goals' | 'assists'>('goals')
+  const [showAll, setShowAll] = useState(false)
+  const sorted = useMemo(() => {
+    const copy = [...rows]
+    copy.sort((a, b) =>
+      mode === 'goals'
+        ? b.goals - a.goals || (b.assists ?? 0) - (a.assists ?? 0)
+        : (b.assists ?? 0) - (a.assists ?? 0) || b.goals - a.goals,
+    )
+    return copy.map((r, i) => ({ ...r, rank: i + 1 }))
+  }, [rows, mode])
+  const podium = sorted.slice(0, 3)
+  const restSource = sorted.slice(3)
+  const rest = showAll ? restSource : restSource.slice(0, 17)
+  const medals = ['🥇', '🥈', '🥉']
+
+  if (!rows.length) {
+    return (
+      <p className="px-3 py-6 text-center text-sm font-semibold text-tf-app-muted">
+        Buteurs indisponibles pour le moment.
+      </p>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-1 rounded-xl border border-white/12 bg-white/[0.04] p-0.5">
+        <button
+          type="button"
+          onClick={() => setMode('goals')}
+          className={cn(
+            'flex-1 rounded-lg py-1.5 text-[11px] font-black',
+            mode === 'goals' ? 'bg-tf-cta text-white' : 'text-sky-100/75',
+          )}
+        >
+          Buts
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode('assists')}
+          className={cn(
+            'flex-1 rounded-lg py-1.5 text-[11px] font-black',
+            mode === 'assists' ? 'bg-tf-cta text-white' : 'text-sky-100/75',
+          )}
+        >
+          Passes
+        </button>
+      </div>
+
+      <div className="space-y-2">
+        {podium.map((r, i) => (
+          <div key={r.playerId} className="rounded-2xl border border-white/14 bg-white/[0.05]">
+            <ScorerLine row={r} leagueId={leagueId} size={56} medal={medals[i]} mode={mode} />
+          </div>
+        ))}
+      </div>
+
+      {rest.length ? (
+        <div className="overflow-hidden rounded-2xl border border-white/12 bg-white/[0.03]">
+          {rest.map((r) => (
+            <ScorerLine key={r.playerId} row={r} leagueId={leagueId} size={40} mode={mode} />
+          ))}
+        </div>
+      ) : null}
+
+      {!showAll && restSource.length > 17 ? (
+        <button
+          type="button"
+          onClick={() => setShowAll(true)}
+          className="flex min-h-10 w-full items-center justify-center rounded-xl border border-white/15 text-[12px] font-black text-sky-100"
+        >
+          Voir plus
+        </button>
+      ) : null}
+    </div>
+  )
+}

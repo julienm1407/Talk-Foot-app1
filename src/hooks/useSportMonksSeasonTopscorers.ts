@@ -1,16 +1,30 @@
 import { useEffect, useState } from 'react'
 import {
+  extractSeasonAssistsFromSmPayload,
   extractSeasonTopscorersFromSmPayload,
+  mergeTopscorerStats,
   type SeasonTopscorerRow,
 } from '../api/sportMonks/extractSeasonTopscorersFromSm'
-import { fetchSportMonksLeagueById, fetchSportMonksSeasonTopscorers } from '../api/sportMonks/sportMonksApi'
+import {
+  fetchSportMonksLeagueById,
+  fetchSportMonksSeasonAssists,
+  fetchSportMonksSeasonTopscorers,
+} from '../api/sportMonks/sportMonksApi'
 import { pickStandingSeasonFromSmLeaguePayload } from '../api/sportMonks/pickStandingSeasonIdFromSmLeague'
-import { SM_LEAGUE_ID_BY_TALKFOOT_COMP } from '../api/footballApi'
+import { apiNameToOurId, SM_LEAGUE_ID_BY_TALKFOOT_COMP } from '../api/footballApi'
 import type { RankingsLeagueId } from '../data/leagueStandings'
 import { SPORTMONKS_STANDING_SEASON_ID_BY_LEAGUE } from '../data/sportMonksStandingSeasons'
+import { teams } from '../data/teams'
 import { getSportMonksToken } from '../utils/apiTokens'
 
 const cache = new Map<string, SeasonTopscorerRow[]>()
+
+function belongsToLeague(leagueId: RankingsLeagueId, teamName: string): boolean {
+  const catalog = teams[leagueId as keyof typeof teams]
+  if (!catalog?.length) return true
+  const id = apiNameToOurId(teamName)
+  return catalog.some((t) => t.id === id)
+}
 
 export function useSportMonksSeasonTopscorers(
   leagueId: RankingsLeagueId | null,
@@ -34,7 +48,8 @@ export function useSportMonksSeasonTopscorers(
       setError(null)
       return
     }
-    const hit = cache.get(leagueId)
+    const cacheKey = `${leagueId}:season-current`
+    const hit = cache.get(cacheKey)
     if (hit) {
       setRows(hit)
       setLoading(false)
@@ -49,12 +64,17 @@ export function useSportMonksSeasonTopscorers(
 
     void (async () => {
       try {
-        let seasonId = SPORTMONKS_STANDING_SEASON_ID_BY_LEAGUE[leagueId] ?? null
         const smLid = SM_LEAGUE_ID_BY_TALKFOOT_COMP[leagueId]
-        if (seasonId == null && smLid) {
-          const leagueJson = await fetchSportMonksLeagueById(token, smLid)
-          if (cancelled) return
-          seasonId = pickStandingSeasonFromSmLeaguePayload(leagueJson)?.seasonId ?? null
+        let seasonId = SPORTMONKS_STANDING_SEASON_ID_BY_LEAGUE[leagueId] ?? null
+        if (smLid) {
+          try {
+            const leagueJson = await fetchSportMonksLeagueById(token, smLid)
+            if (cancelled) return
+            const pick = pickStandingSeasonFromSmLeaguePayload(leagueJson)
+            if (pick?.seasonId) seasonId = pick.seasonId
+          } catch {
+            /* repli saison statique */
+          }
         }
         if (seasonId == null) {
           if (!cancelled) {
@@ -63,10 +83,18 @@ export function useSportMonksSeasonTopscorers(
           }
           return
         }
-        const json = await fetchSportMonksSeasonTopscorers(token, seasonId)
+        const [goalsJson, assistsJson] = await Promise.all([
+          fetchSportMonksSeasonTopscorers(token, seasonId),
+          fetchSportMonksSeasonAssists(token, seasonId).catch(() => null),
+        ])
         if (cancelled) return
-        const next = extractSeasonTopscorersFromSmPayload(json)
-        cache.set(leagueId, next)
+        const goals = extractSeasonTopscorersFromSmPayload(goalsJson, smLid)
+        const assists = assistsJson ? extractSeasonAssistsFromSmPayload(assistsJson, smLid) : []
+        const merged = mergeTopscorerStats(goals, assists)
+          .filter((r) => belongsToLeague(leagueId, r.team))
+          .map((r) => ({ ...r, teamId: apiNameToOurId(r.team) }))
+        const next = merged.map((r, i) => ({ ...r, rank: i + 1 }))
+        cache.set(cacheKey, next)
         setRows(next)
         setError(next.length ? null : 'Aucun buteur pour cette saison.')
       } catch (e) {

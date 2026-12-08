@@ -21,6 +21,21 @@ export type LeagueStandingRow = {
   /** Tendance position (SportMonks `result`). */
   trend?: 'up' | 'down' | 'same'
   sportMonksParticipantId?: number
+  /** Split domicile / extérieur (détails SportMonks HOME_* / AWAY_*). */
+  venueSplits?: {
+    home: VenueSplitStats
+    away: VenueSplitStats
+  }
+}
+
+export type VenueSplitStats = {
+  played: number
+  won: number
+  drawn: number
+  lost: number
+  gf: number
+  ga: number
+  points: number
 }
 
 function row(

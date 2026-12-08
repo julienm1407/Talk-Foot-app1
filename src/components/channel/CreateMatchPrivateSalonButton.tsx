@@ -84,7 +84,7 @@ export function CreateMatchPrivateSalonButton({
         className={cn(
           'touch-manipulation rounded-full font-black',
           compact
-            ? 'inline-flex size-7 items-center justify-center'
+            ? 'inline-flex min-h-7 items-center justify-center px-2 py-1 text-[10px] whitespace-nowrap'
             : 'px-3 py-1.5 text-[11px]',
           light
             ? compact
@@ -96,14 +96,7 @@ export function CreateMatchPrivateSalonButton({
           busy && 'opacity-50',
         )}
       >
-        {compact ? (
-          <svg viewBox="0 0 24 24" aria-hidden className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="5" y="11" width="14" height="10" rx="2" />
-            <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-          </svg>
-        ) : (
-          'Créer mon salon pour ce match'
-        )}
+        {compact ? '🔒 Salon privé' : 'Créer mon salon pour ce match'}
       </button>
       {hint && !compact ? <p className="mt-1 text-[10px] font-semibold text-rose-300">{hint}</p> : null}
       {hint && compact && portalRoot

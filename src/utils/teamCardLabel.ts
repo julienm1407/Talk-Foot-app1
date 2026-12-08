@@ -20,6 +20,13 @@ const NAME_ALIASES: { test: RegExp; label: string }[] = [
   { test: /\blille(\s+osc)?\b/i, label: 'Lille' },
   { test: /union\s+saint[- ]gilloise|saint[- ]gilloise/i, label: 'Union Saint-Gilloise' },
   { test: /bod[øo].*glimt/i, label: 'Bodø/Glimt' },
+  { test: /feyenoord/i, label: 'Feyenoord' },
+  { test: /villarreal/i, label: 'Villarreal' },
+  { test: /slavia/i, label: 'Slavia Prague' },
+  { test: /club\s+brugge|club\s+bruges/i, label: 'Club Brugge' },
+  { test: /galatasaray/i, label: 'Galatasaray' },
+  { test: /aston\s+villa/i, label: 'Aston Villa' },
+  { test: /sporting/i, label: 'Sporting' },
 ]
 
 const SHORT_CODES: { test: RegExp; code: string }[] = [
@@ -82,10 +89,13 @@ export function hubTeamLabel(team: { id?: string; name?: string; shortName?: str
   if (team.id && CARD_LABEL_BY_ID[team.id]) return CARD_LABEL_BY_ID[team.id]
   const name = localizeClubDisplayName(team.name ?? '')
   const short = collapseSpaces(team.shortName ?? '')
-  if (name && name.length <= 24) return name
-  if (short && !isWeakShortName(short, team.name ?? '')) return short
-  if (name) return shortNameFromApiTeamName(name)
-  return short || '?'
+  if (name && name.length > 3) {
+    if (name.length <= 22) return name
+    if (short.length > 3 && short.length <= 22 && !isWeakShortName(short, team.name ?? '')) return short
+    return name
+  }
+  if (short.length > 3 && !isWeakShortName(short, team.name ?? '')) return short
+  return name || short || '?'
 }
 
 /** Carte carrousel : nom court lisible en entier (jamais « R » / « M… »). */

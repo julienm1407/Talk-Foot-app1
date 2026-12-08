@@ -42,6 +42,19 @@ export function talkFootCompKickoff(iso: string, now = new Date()): string {
   return `${day} ${time}`
 }
 
+/** « Ce soir » / « Sam. 12 déc. » — jamais une heure seule. */
+export function formatMatchDateLine(iso: string, now = new Date()): string {
+  return talkFootDayChipLabel(matchCalendarDayKeyParis(iso), now)
+}
+
+/** Décembre 2026 → « 2026-27 ». */
+export function footballSeasonLabel(now = new Date()): string {
+  const y = now.getFullYear()
+  const month = now.getMonth() + 1
+  const start = month >= 7 ? y : y - 1
+  return `${start}-${String((start + 1) % 100).padStart(2, '0')}`
+}
+
 /** « Dans 2 h 15 » — jamais « 25:00:26 ». Null si > 24 h ou déjà commencé. */
 export function talkFootCountdown(iso: string, nowMs = Date.now()): string | null {
   const t = Date.parse(iso)

@@ -25,3 +25,15 @@ export function formatCompetitionRoundLabel(
   }
   return `${name} · ${raw}`
 }
+
+/** « J14 » / tour en clair — jamais « L1 » / « C1 ». */
+export function compactJourneeLabel(roundName?: string, stageName?: string): string | null {
+  const raw = `${roundName ?? ''} ${stageName ?? ''}`.trim()
+  if (!raw) return null
+  const regular = raw.match(/regular\s*season\s*[·\-]?\s*(\d{1,2})/i)
+  const j = raw.match(/j(?:ournée)?\s*(\d{1,2})/i)
+  const digitsOnly = /^\d{1,2}$/.test(raw) ? raw : null
+  const n = regular?.[1] ?? j?.[1] ?? digitsOnly
+  if (n) return `J${Number(n)}`
+  return raw.replace(/\s+/g, ' ').slice(0, 28)
+}

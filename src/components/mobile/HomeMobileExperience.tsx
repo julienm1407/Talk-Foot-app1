@@ -145,7 +145,7 @@ export function HomeMobileExperience({
           </div>
         </div>
       ) : null}
-      <CeSoirAussiStrip matches={alsoTonight} title="🔥 Les chocs" />
+      {europeMultiplex ? null : <CeSoirAussiStrip matches={alsoTonight} title="🔥 Les chocs" />}
       <CeSoirAussiStrip matches={frenchInEurope} title="🇫🇷 Les Français en Europe" />
       <EuropeMultiplexCard multiplex={europeMultiplex} />
     </div>

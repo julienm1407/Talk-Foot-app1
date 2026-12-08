@@ -10,7 +10,8 @@ import {
   type EuropeCompetitionId,
 } from '../data/talkFootEditorial'
 import { readTalkFootEditorial, type TalkFootEditorialResolved } from './talkFootEditorialStore'
-import { addParisCalendarDays, matchCalendarDayKeyParis } from './time'
+import { addParisCalendarDays, MATCH_DISPLAY_TIME_ZONE, matchCalendarDayKeyParis } from './time'
+import { competitionFullName } from './competitionRoundLabel'
 
 const LIGUE1_IDS = new Set((teams['ligue-1'] ?? []).map((t) => t.id))
 const TOP_LEAGUE_IDS = new Set(['ligue-1', 'epl', 'laliga', 'serie-a', 'bund'])
@@ -239,12 +240,20 @@ export function buildEuropeMultiplex(
   }
 }
 
-function pickEuropeMultiplex(dayMatches: Match[], dayKey: string): TalkFootMultiplex | null {
-  return (
-    buildEuropeMultiplex(dayMatches, dayKey, 'ucl') ??
-    buildEuropeMultiplex(dayMatches, dayKey, 'uel') ??
-    buildEuropeMultiplex(dayMatches, dayKey, 'uecl')
-  )
+function parisWeekdayShort(now: Date): string {
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    timeZone: MATCH_DISPLAY_TIME_ZONE,
+  }).format(now)
+}
+
+function pickEuropeMultiplex(dayMatches: Match[], dayKey: string, now: Date): TalkFootMultiplex | null {
+  const wd = parisWeekdayShort(now)
+  if (wd === 'Tue' || wd === 'Wed') return buildEuropeMultiplex(dayMatches, dayKey, 'ucl')
+  if (wd === 'Thu') {
+    return buildEuropeMultiplex(dayMatches, dayKey, 'uel') ?? buildEuropeMultiplex(dayMatches, dayKey, 'uecl')
+  }
+  return null
 }
 
 export function resolveTalkFootMultiplex(matches: Match[], muxId: string): TalkFootMultiplex | null {
@@ -287,19 +296,19 @@ export function multiplexSyntheticMatch(mux: TalkFootMultiplex, now: Date = new 
     id: mux.id,
     competition: {
       id: mux.competitionId,
-      name: mux.title,
-      shortName: mux.competitionId === 'ucl' ? 'LDC' : mux.competitionId === 'uel' ? 'EL' : 'UECL',
+      name: competitionFullName(mux.competitionId, mux.title),
+      shortName: competitionFullName(mux.competitionId, mux.title),
     },
     home: {
-      id: 'mux-home',
-      name: mux.title,
-      shortName: mux.competitionId === 'ucl' ? 'C1' : mux.competitionId === 'uel' ? 'C3' : 'C4',
+      id: mux.competitionId,
+      name: competitionFullName(mux.competitionId, mux.title),
+      shortName: competitionFullName(mux.competitionId, mux.title),
       colors: { primary: '#1d4ed8', secondary: '#fbbf24' },
     },
     away: {
-      id: 'mux-away',
-      name: 'Tribune commune',
-      shortName: 'Salon',
+      id: `${mux.competitionId}-soir`,
+      name: 'Soirée',
+      shortName: 'Soirée',
       colors: { primary: '#0f172a', secondary: '#e2e8f0' },
     },
     kickoffAt,
@@ -344,7 +353,7 @@ export function pickTalkFootHomeBoard(
   const today = matchCalendarDayKeyParis(now)
   const weekEnd = addParisCalendarDays(today, 6)
   const dayMatches = matches.filter((m) => onParisDay(m, today))
-  const multiplex = pickEuropeMultiplex(dayMatches, today)
+  const multiplex = pickEuropeMultiplex(dayMatches, today, now)
 
   const forcedId = ed.forceByDay[today]
   const forced = forcedId ? matches.find((m) => m.id === forcedId) ?? null : null

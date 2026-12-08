@@ -115,7 +115,7 @@ export function MatchFavoriteButton({
           className={cn(
             TF_FOCUS_VISIBLE,
             'inline-flex shrink-0 items-center justify-center rounded-full border transition',
-            compact ? 'size-8' : 'size-9',
+            compact ? 'size-7' : 'size-9',
             on
               ? light
                 ? 'border-amber-400 bg-amber-100 text-amber-700'

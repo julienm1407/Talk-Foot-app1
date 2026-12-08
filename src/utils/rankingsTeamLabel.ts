@@ -18,17 +18,57 @@ function catalogShortName(teamId: string): string | null {
 function shortNameFromSportMonksId(smId: number | undefined): string | null {
   if (smId == null || !Number.isFinite(smId)) return null
   for (const [clubId, id] of Object.entries(SPORTMONKS_TEAM_ID_BY_CLUB_ID)) {
-    if (id === smId) return catalogShortName(clubId)
+    if (id === smId) return READABLE_BY_ID[clubId] ?? catalogShortName(clubId)
   }
   return null
 }
 
+/** Noms courts lisibles (jamais BRE / MAN / LEH). */
+const READABLE_BY_ID: Record<string, string> = {
+  psg: 'PSG',
+  om: 'OM',
+  parisfc: 'Paris FC',
+  lyon: 'OL',
+  monaco: 'Monaco',
+  lille: 'Lille',
+  brest: 'Brest',
+  nice: 'Nice',
+  rennes: 'Rennes',
+  lorient: 'Lorient',
+  lens: 'Lens',
+  toulouse: 'Toulouse',
+  lemans: 'Le Mans',
+  strasbourg: 'Strasbourg',
+  auxerre: 'Auxerre',
+  troyes: 'Troyes',
+  angers: 'Angers',
+  lehavre: 'Le Havre',
+  mci: 'Man City',
+  mun: 'Man United',
+  ars: 'Arsenal',
+  liv: 'Liverpool',
+  che: 'Chelsea',
+  tot: 'Tottenham',
+  rma: 'Real',
+  fcb: 'Barça',
+  atleti: 'Atlético',
+  bayern: 'Bayern',
+  bvb: 'Dortmund',
+}
+
 /**
- * Sigle lisible pour le classement (PSG, RMA, OM…).
+ * Sigle lisible pour le classement (PSG, OM, Paris FC…).
  * Priorité catalogue Talk Foot — évite les troncatures SM du type « PARGE » / « REAMA ».
  */
 export function rankingsTeamShort(leagueId: string, row: LeagueStandingRow): string {
+  if (READABLE_BY_ID[row.teamId]) return READABLE_BY_ID[row.teamId]
   const fromId = catalogShortName(row.teamId)
+  if (fromId && (fromId.length > 3 || fromId === 'PSG' || fromId === 'OM' || fromId === 'OL')) return fromId
+  const club = ALL_CLUBS_BY_ID[row.teamId]
+  if (club?.name) {
+    const loc = club.name.replace(/^(1\.\s*)?(fc|afc|cf|ac|as|sc|ogc|rc|aj|es)\s+/i, '').trim()
+    if (loc.length <= 14) return loc
+  }
   if (fromId) return fromId
 
   const fromSm = shortNameFromSportMonksId(row.sportMonksParticipantId)
@@ -37,8 +77,11 @@ export function rankingsTeamShort(leagueId: string, row: LeagueStandingRow): str
   const dn = row.displayName?.trim()
   if (dn) {
     const guessed = apiNameToOurId(dn)
+    if (READABLE_BY_ID[guessed]) return READABLE_BY_ID[guessed]
     const fromGuess = catalogShortName(guessed)
-    if (fromGuess) return fromGuess
+    if (fromGuess && (fromGuess.length > 3 || fromGuess === 'PSG' || fromGuess === 'OM' || fromGuess === 'OL')) {
+      return fromGuess
+    }
 
     const fromApi = shortNameFromApiTeamName(dn)
     if (fromApi && fromApi !== '?') return fromApi

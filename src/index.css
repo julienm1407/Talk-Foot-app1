@@ -3153,12 +3153,26 @@ body::before {
   overflow: visible;
 }
 
-/* Live : au-dessus de Match / Compo / Pronos (BottomNav absente). */
+@keyframes tf-soiree-score-blink {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.9);
+    border-color: rgb(244, 63, 94);
+  }
+}
+
+.tf-soiree-score-blink {
+  animation: tf-soiree-score-blink 0.5s ease-in-out 6;
+}
+
+/* Live : collée en bas (pas de BottomNav sur /channel). */
 .tf-chat-compose-mobile-shell--channel {
-  /* Au-dessus de Match / Compo / Pronos + barre système Android. */
-  bottom: calc(var(--tf-sys-bottom-inset, 0px) + 4.85rem) !important;
+  bottom: 0 !important;
+  padding-bottom: max(0.4rem, env(safe-area-inset-bottom, 0px));
   z-index: 2147482510 !important;
-  /* Le padding safe-area du shell ne doit pas laisser voir le terrain à travers. */
   background-color: #0b2440;
 }
 

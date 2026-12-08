@@ -26,6 +26,7 @@ import {
   SM_INCLUDE_PLAYER_LATEST,
   SM_INCLUDE_SEASON_TOPSCORERS,
   SM_INCLUDE_HEAD_TO_HEAD,
+  SM_TOPSCORER_TYPE_ASSISTS,
   SM_TOPSCORER_TYPE_GOALS,
 } from './includes'
 import { normalizeSmFixtureIncludes } from './normalizeSmFixtureIncludes'
@@ -463,12 +464,20 @@ export async function fetchSportMonksStandingsBySeason(token: string, seasonId: 
   )
 }
 
-/** Meilleurs buteurs d’une saison (`topscorers/seasons/{seasonId}`, type 208 = buts). */
-export async function fetchSportMonksSeasonTopscorers(token: string, seasonId: number) {
+/** Meilleurs buteurs / passeurs d’une saison (`topscorers/seasons/{seasonId}`). */
+export async function fetchSportMonksSeasonTopscorers(
+  token: string,
+  seasonId: number,
+  typeId: number = SM_TOPSCORER_TYPE_GOALS,
+) {
   return sportMonksFetchJson<SportMonksListEnvelope<unknown>>(`/topscorers/seasons/${seasonId}`, token, {
     include: SM_INCLUDE_SEASON_TOPSCORERS,
-    filters: `seasontopscorerTypes:${SM_TOPSCORER_TYPE_GOALS}`,
+    filters: `seasontopscorerTypes:${typeId}`,
   })
+}
+
+export async function fetchSportMonksSeasonAssists(token: string, seasonId: number) {
+  return fetchSportMonksSeasonTopscorers(token, seasonId, SM_TOPSCORER_TYPE_ASSISTS)
 }
 
 /** Confrontations directes (`GET /fixtures/head-to-head/{id}/{id}`). */

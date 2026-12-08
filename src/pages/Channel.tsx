@@ -87,12 +87,11 @@ import { useLiveMatchForClock } from '../hooks/useLiveMatchForClock'
 import { useEffectiveMatchStatus } from '../hooks/useEffectiveMatchStatus'
 import { useLinearDisplayedLiveMinute } from '../hooks/useLinearDisplayedLiveMinute'
 import { useAutoScroll } from '../hooks/useAutoScroll'
-import { formatChatAtLabel, formatKickoffLabel } from '../utils/time'
+import { formatChatAtLabel, formatKickoffLabel, matchCalendarDayKeyParis } from '../utils/time'
 import { talkFootCountdown, talkFootKickoffLine } from '../utils/talkFootMatchWhen'
 import { hubTeamLabel } from '../utils/teamCardLabel'
 import { competitionHubPath } from '../data/talkFootCompetitions'
 import { CompetitionMark } from '../components/brand/CompetitionMark'
-import { clubPathForId } from '../utils/clubRoute'
 import { formatCompetitionRoundLabel } from '../utils/competitionRoundLabel'
 import { formatGoalEventMinute } from '../utils/matchEventMinute'
 import { translateSportMonksLiveTextToFr } from '../utils/translateSportMonksLiveEnToFr'
@@ -160,6 +159,7 @@ import {
   isTalkFootMultiplexId,
   resolveTalkFootMultiplex,
 } from '../utils/talkFootMatchOfTheDay'
+import { EveningSoireePage } from './EveningSoireePage'
 import {
   autoTribuneCamp,
   readLiveTribuneCamp,
@@ -1060,6 +1060,14 @@ function MatchRow({
 }
 
 export function ChannelPage() {
+  const { matchId } = useParams()
+  if (matchId && isTalkFootMultiplexId(matchId)) {
+    return <EveningSoireePage matchId={matchId} />
+  }
+  return <MatchChannelPage />
+}
+
+function MatchChannelPage() {
   const appearance = useAppearanceOptional()
   const isLight = appearance?.appearance === 'light'
   const L = isLight
@@ -1719,7 +1727,15 @@ export function ChannelPage() {
   })
   const officialChatMessages = useMemo(() => {
     const seen = new Set<string>()
+    const todayKey = matchCalendarDayKeyParis()
+    const todaySalonDay = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(
+      new Date(),
+    )
     const unique = officialPosts.filter((p) => {
+      if (/Question du salon/i.test(p.body)) {
+        if (!match?.kickoffAt || matchCalendarDayKeyParis(match.kickoffAt) !== todayKey) return false
+        if (!p.body.includes(todaySalonDay)) return false
+      }
       const key = officialPostCollapseKey(p.body, p.minute)
       if (seen.has(key)) return false
       seen.add(key)
@@ -1740,7 +1756,7 @@ export function ChannelPage() {
           isOfficial: true,
         }
       })
-  }, [officialPosts])
+  }, [officialPosts, match?.kickoffAt])
   const filteredChatMessages = useMemo(() => {
     const zoneFiltered = (isFinished
       ? chatMessages
@@ -3448,7 +3464,7 @@ export function ChannelPage() {
       <header
         className={cn(
           'relative z-10 shrink-0 overflow-visible rounded-xl border shadow-[0_14px_30px_rgba(2,8,18,0.33),inset_0_1px_0_rgba(125,211,252,0.16)]',
-          'p-1.5 md:p-3',
+          'p-1.5 pr-11 md:p-3 md:pr-12',
           isLight ? 'border-[#8fb2d3] bg-[#f6fbff]' : 'border-[#2f5f8f] bg-[#0b2440]',
         )}
         style={
@@ -3474,31 +3490,8 @@ export function ChannelPage() {
         {status === 'live' && !showMobileChannelChrome ? (
           <div className="pointer-events-none absolute inset-0 z-0 rounded-xl border border-rose-400/80 animate-pulse" />
         ) : null}
-        {status !== 'finished' && !showMobileChannelChrome ? (
-          <div className="absolute right-2 top-2 z-20 flex items-center gap-1">
-            {match.home.id ? (
-              <Link
-                to={clubPathForId(match.home.id)}
-                className="grid size-8 place-items-center rounded-full bg-black/20 text-sm"
-                aria-label={`Page club ${match.home.shortName}`}
-              >
-                ☆
-              </Link>
-            ) : null}
-            <MatchFavoriteButton matchId={match.id} compact light={L} />
-          </div>
-        ) : null}
-        {showMobileChannelChrome && status !== 'finished' ? (
-          <div className="absolute right-1 top-1 z-30 flex items-center gap-1">
-            {match.home.id ? (
-              <Link
-                to={clubPathForId(match.home.id)}
-                className="grid size-8 place-items-center rounded-full bg-black/20 text-sm"
-                aria-label={`Page club ${match.home.shortName}`}
-              >
-                ☆
-              </Link>
-            ) : null}
+        {match && status !== 'finished' ? (
+          <div className="pointer-events-auto absolute right-2 top-2 z-20">
             <MatchFavoriteButton matchId={match.id} compact light={L} />
           </div>
         ) : null}
@@ -3740,13 +3733,13 @@ export function ChannelPage() {
         </Link>
       ) : null}
       {showMobileChannelChrome ? (
-        <nav className="relative z-10 mt-2 grid grid-cols-5 gap-0.5 rounded-xl border border-white/12 bg-[#082038]/90 p-0.5">
+        <nav className="relative z-10 mt-2 flex gap-0.5 overflow-x-auto rounded-xl border border-white/12 bg-[#082038]/90 p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {(
             [
               ['tribune', 'Tribune'],
               ['compo', 'Compos'],
               ['pronos', 'Pronos'],
-              ['classement', 'Clas.'],
+              ['classement', 'Classement'],
               ['infos', 'Infos'],
             ] as const
           ).map(([id, label]) => (
@@ -3755,7 +3748,7 @@ export function ChannelPage() {
               type="button"
               onClick={() => setChannelView(id)}
               className={cn(
-                'min-h-9 rounded-lg px-0.5 text-[10px] font-black uppercase tracking-wide',
+                'min-h-9 min-w-0 flex-1 shrink-0 rounded-lg px-1.5 text-[10px] font-black uppercase tracking-wide',
                 channelView === id ? 'bg-tf-cta text-white' : 'text-sky-100/75',
               )}
             >
@@ -4140,6 +4133,8 @@ export function ChannelPage() {
         <div
           className={cn(
             'tf-live-col tf-live-col-center min-w-0 rounded-xl border border-[#3470a0]/35 bg-[#082038]/92 p-2.5 shadow-[0_14px_30px_rgba(2,8,18,0.34),inset_0_1px_0_rgba(125,211,252,0.06)] flex min-h-0 flex-1 flex-col md:h-full',
+            showMobileChannelChrome &&
+              'max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:shadow-none',
             showMobileChannelChrome && channelView !== 'tribune' && 'hidden',
             isUpcoming
               ? 'space-y-2 max-md:overflow-hidden md:overflow-hidden'
@@ -4308,7 +4303,10 @@ export function ChannelPage() {
             <div
               ref={chatScrollRef}
               className={cn(
-                'tf-chat-scroll relative z-[1] space-y-1.5 overflow-y-auto rounded-lg bg-[#071525] p-1.5 shadow-[inset_0_0_0_1px_rgba(148,184,214,0.18)]',
+                'tf-chat-scroll relative z-[1] space-y-1.5 overflow-y-auto rounded-xl bg-[#071525] p-1.5',
+                showMobileChannelChrome
+                  ? 'shadow-none'
+                  : 'shadow-[inset_0_0_0_1px_rgba(148,184,214,0.18)]',
                 'min-h-0 h-full max-md:max-h-none md:min-h-[240px] md:h-[min(58vh,560px)]',
               )}
             >

@@ -38,10 +38,12 @@ export function CompactStandingsTable({
   leagueId,
   rows,
   highlightTeamIds = [],
+  showZones = true,
 }: {
   leagueId: string
   rows: LeagueStandingRow[]
   highlightTeamIds?: string[]
+  showZones?: boolean
 }) {
   const total = rows.length
   return (
@@ -66,13 +68,15 @@ export function CompactStandingsTable({
                 className={cn(hot ? 'bg-sky-500/15' : 'odd:bg-white/[0.03]')}
               >
                 <td className="relative px-1.5 py-1.5 font-black tabular-nums">
-                  <span
-                    className={cn(
-                      'absolute inset-y-1 left-0 w-1 rounded-r',
-                      zoneTone(leagueId, row.rank, total),
-                    )}
-                    aria-hidden
-                  />
+                  {showZones ? (
+                    <span
+                      className={cn(
+                        'absolute inset-y-1 left-0 w-1 rounded-r',
+                        zoneTone(leagueId, row.rank, total),
+                      )}
+                      aria-hidden
+                    />
+                  ) : null}
                   {row.rank}
                 </td>
                 <td className="min-w-0 px-1 py-1.5">
@@ -97,6 +101,7 @@ export function CompactStandingsTable({
           })}
         </tbody>
       </table>
+      {showZones ? (
       <p className="flex flex-wrap gap-x-3 gap-y-1 px-3 py-2 text-[10px] font-semibold text-sky-200/70">
         {isUefaLeaguePhase(leagueId) ? (
           <>
@@ -114,6 +119,7 @@ export function CompactStandingsTable({
           </>
         )}
       </p>
+      ) : null}
     </div>
   )
 }

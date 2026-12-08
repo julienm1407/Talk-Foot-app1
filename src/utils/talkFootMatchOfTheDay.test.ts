@@ -357,7 +357,7 @@ describe('pickTalkFootHomeBoard', () => {
     const board = pickTalkFootHomeBoard(matches, now, editorial)
     expect(board.featured?.id).toBe('psg-roma')
     expect(board.clubMatch?.id).toBe('psg-roma')
-    expect(board.multiplex?.id).toBe('m-mux-uel-2026-11-24')
+    expect(board.multiplex).toBeNull()
     expect(isTalkFootFeaturedMatch('psg-roma', matches, [], now)).toBe(true)
   })
 

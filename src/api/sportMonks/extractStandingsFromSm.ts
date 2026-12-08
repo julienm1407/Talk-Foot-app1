@@ -355,6 +355,54 @@ function parseDetailBlob(details: unknown): {
   return out
 }
 
+function parseVenueDetailBlob(details: unknown, venue: 'home' | 'away'): {
+  played: number
+  won: number
+  drawn: number
+  lost: number
+  gf: number
+  ga: number
+  points: number
+} {
+  const out = { played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, points: 0 }
+  if (!Array.isArray(details)) return out
+  const homeRe = /HOME|DOMICILE/
+  const awayRe = /AWAY|EXTERIEUR/
+  const want = venue === 'home' ? homeRe : awayRe
+  const other = venue === 'home' ? awayRe : homeRe
+
+  for (const raw of details) {
+    if (!raw || typeof raw !== 'object') continue
+    const d = raw as Record<string, unknown>
+    const typeObj = d.type
+    const dev =
+      typeObj && typeof typeObj === 'object'
+        ? String((typeObj as Record<string, unknown>).developer_name ?? '').toUpperCase()
+        : ''
+    const nm =
+      typeObj && typeof typeObj === 'object'
+        ? String((typeObj as Record<string, unknown>).name ?? '').toUpperCase()
+        : ''
+    const blob = `${dev} ${nm}`
+    if (!want.test(blob) || other.test(blob)) continue
+    const val = parseNum(d.value ?? d.total)
+    if (val == null) continue
+
+    if (/POINT/i.test(blob) && !/GOAL/i.test(blob)) out.points = val
+    else if (/PLAYED|GAMES?\s*PLAY|MATCHES?\s*PLAY|PJ\b|MP\b/i.test(blob)) out.played = val
+    else if (/WIN/i.test(blob) && !/DRAW/i.test(blob)) out.won = val
+    else if (/DRAW|TIE|NUL/i.test(blob)) out.drawn = val
+    else if (/LOSS|DEFEAT|LOST|DEFAITE/i.test(blob)) out.lost = val
+    else if (/GOAL.*FOR|GOALS?\s*FOR|GF\b|FAVOR|SCORED/i.test(blob)) out.gf = val
+    else if (/CONCED|AGAINST|GOALS?\s*AG|GA\b|ENCAISS/i.test(blob)) out.ga = val
+  }
+  if (out.played <= 0 && (out.won || out.drawn || out.lost)) {
+    out.played = out.won + out.drawn + out.lost
+  }
+  if (out.points <= 0) out.points = out.won * 3 + out.drawn
+  return out
+}
+
 function mergeStandingCore(
   base: ReturnType<typeof parseDetailBlob>,
   patch: Partial<{
@@ -724,6 +772,12 @@ export function extractLeagueStandingRowsFromSmStandingsEnvelope(
       form,
     })
     const idx = derivedIndices(cleaned)
+    const homeSplit = parseVenueDetailBlob(row.details, 'home')
+    const awaySplit = parseVenueDetailBlob(row.details, 'away')
+    const venueSplits =
+      homeSplit.played > 0 || awaySplit.played > 0
+        ? { home: homeSplit, away: awaySplit }
+        : undefined
 
     rows.push({
       rank,
@@ -740,6 +794,7 @@ export function extractLeagueStandingRowsFromSmStandingsEnvelope(
       ...(displayName ? { displayName } : {}),
       trend: trendFromResult(row.result),
       sportMonksParticipantId: pid,
+      venueSplits,
     })
   }
 

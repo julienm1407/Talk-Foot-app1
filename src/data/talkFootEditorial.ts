@@ -123,7 +123,7 @@ export const TALKFOOT_FORCE_PAIR_BY_DAY: Record<string, readonly [string, string
 }
 
 export const EUROPE_MULTIPLEX_TITLES: Record<EuropeCompetitionId, string> = {
-  ucl: 'Multiplex Ligue des champions',
-  uel: 'Multiplex Europa League',
-  uecl: 'Multiplex Conference League',
+  ucl: 'Ce soir en Ligue des champions',
+  uel: 'Ce soir en Ligue Europa',
+  uecl: 'Ce soir en Ligue Europa Conférence',
 }

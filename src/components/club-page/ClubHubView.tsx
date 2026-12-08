@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { Team } from '../../types/match'
+import type { Match, Team } from '../../types/match'
 import type { ClubPageMock } from '../../data/clubPageMock'
 import type { ClubScheduleListItem, SmSquadPlayerRow } from '../../api/sportMonks'
 import type { LeagueStandingRow } from '../../data/leagueStandings'
@@ -13,11 +13,12 @@ import { CompactStandingsTable } from '../rankings/CompactStandingsTable'
 import { GroupCard } from '../group/GroupCard'
 import { cn } from '../../utils/cn'
 import { hubTeamLabel } from '../../utils/teamCardLabel'
-import { talkFootCompKickoff } from '../../utils/talkFootMatchWhen'
+import { formatMatchDateLine } from '../../utils/talkFootMatchWhen'
 import { competitionFullName } from '../../utils/competitionRoundLabel'
 import { competitionHubPath } from '../../data/talkFootCompetitions'
 import { competitionThemes } from '../../data/competitionThemes'
 import { formatKickoff } from '../../utils/time'
+import { CalendarMatchRow } from '../match/CalendarMatchRow'
 
 type HubTab = 'matchs' | 'classement' | 'effectif'
 
@@ -124,7 +125,8 @@ export function ClubHubView({
       ? data.upcoming.league
       : null
   const kickIso = nextMatch?.kickoffAt ?? calendarFixtures.find((f) => f.matchId === data.upcoming.matchId)?.kickoffIso
-  const whenLine = kickIso ? talkFootCompKickoff(kickIso) : data.upcoming.kickoff
+  const dateLine = kickIso ? formatMatchDateLine(kickIso) : null
+  const timeLine = kickIso ? formatKickoff(kickIso) : null
 
   const upcomingList = calendarFixtures
     .filter((f) => !f.scoreLine)
@@ -192,9 +194,7 @@ export function ClubHubView({
         <article className="rounded-2xl border border-white/12 bg-white/[0.04] p-3">
           <p className="flex min-w-0 items-center gap-2 text-[11px] font-bold text-sky-100/80">
             {compId ? <CompetitionMark competitionId={compId} size={20} /> : null}
-            <span className="min-w-0">
-              {[compName, whenLine].filter(Boolean).join(' · ')}
-            </span>
+            <span className="min-w-0">{compName}</span>
           </p>
           <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
             <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
@@ -209,7 +209,14 @@ export function ClubHubView({
               />
               <p className="w-full text-[13px] font-black leading-snug text-white">{homeLabel}</p>
             </div>
-            <p className="text-[11px] font-black text-white/45">·</p>
+            <div className="flex flex-col items-center px-1 text-center">
+              {dateLine ? (
+                <p className="text-[11px] font-bold leading-tight text-sky-100/80">{dateLine}</p>
+              ) : null}
+              {timeLine ? (
+                <p className="text-2xl font-black tabular-nums leading-none text-white">{timeLine}</p>
+              ) : null}
+            </div>
             <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
               <ClubCrest
                 id={data.upcoming.awayCrest?.id ?? nextMatch?.away.id ?? 'away'}
@@ -257,7 +264,12 @@ export function ClubHubView({
               <h2 className="text-[11px] font-black uppercase tracking-wider text-sky-200/80">À venir</h2>
               <ul className="space-y-2">
                 {upcomingList.map((item) => (
-                  <ClubMatchRow key={item.matchId} item={item} />
+                  <CalendarMatchRow
+                    key={item.matchId}
+                    match={clubScheduleItemToMatch(item)}
+                    favoriteClubIds={[team.id]}
+                    highlightClubId={team.id}
+                  />
                 ))}
               </ul>
             </section>
@@ -269,7 +281,13 @@ export function ClubHubView({
               </h2>
               <ul className="space-y-2">
                 {lastResults.map((item) => (
-                  <ClubMatchRow key={item.matchId} item={item} showResult />
+                  <CalendarMatchRow
+                    key={item.matchId}
+                    match={clubScheduleItemToMatch(item)}
+                    favoriteClubIds={[team.id]}
+                    highlightClubId={team.id}
+                    resultBadge={item.result}
+                  />
                 ))}
               </ul>
             </section>
@@ -361,33 +379,40 @@ export function ClubHubView({
   )
 }
 
-function ClubMatchRow({ item, showResult = false }: { item: ClubScheduleListItem; showResult?: boolean }) {
-  const inner = (
-    <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/25 px-2.5 py-2">
-      {showResult && item.result ? (
-        <span
-          className={cn(
-            'grid size-6 shrink-0 place-items-center rounded-full text-[10px] font-black',
-            item.result === 'V' && 'bg-emerald-500/30 text-emerald-100',
-            item.result === 'N' && 'bg-white/15 text-white',
-            item.result === 'D' && 'bg-rose-500/30 text-rose-100',
-          )}
-        >
-          {item.result}
-        </span>
-      ) : null}
-      <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-black leading-snug text-white">
-          {item.homeName} · {item.awayName}
-        </p>
-        <p className="text-[11px] font-semibold text-sky-200/70">
-          {item.league}
-          {item.kickoffIso ? ` · ${formatKickoff(item.kickoffIso)}` : ''}
-          {item.scoreLine ? ` · ${item.scoreLine}` : ''}
-        </p>
-      </div>
-    </div>
-  )
-  if (!item.matchId) return inner
-  return <Link to={`/channel/${item.matchId}`}>{inner}</Link>
+function clubScheduleItemToMatch(item: ClubScheduleListItem): Match {
+  const parts = (item.scoreLine ?? '').split(/[-–]/).map((n) => Number.parseInt(n.trim(), 10))
+  const finished = Boolean(item.scoreLine)
+  const cid = competitionIdFromLeagueLabel(item.league)
+  const compName = cid ? competitionFullName(cid) : item.league
+  return {
+    id: item.matchId,
+    competition: {
+      id: cid ?? 'ligue-1',
+      name: compName || 'Match',
+      shortName: compName || 'Match',
+    },
+    home: {
+      id: item.homeCrest.id,
+      name: item.homeName,
+      shortName: item.homeCrest.shortName,
+      colors: item.homeCrest.colors,
+      logoUrl: item.homeLogoUrl,
+      sportMonksTeamId: item.homeCrest.sportMonksTeamId,
+    },
+    away: {
+      id: item.awayCrest.id,
+      name: item.awayName,
+      shortName: item.awayCrest.shortName,
+      colors: item.awayCrest.colors,
+      logoUrl: item.awayLogoUrl,
+      sportMonksTeamId: item.awayCrest.sportMonksTeamId,
+    },
+    kickoffAt: item.kickoffIso,
+    status: finished ? 'finished' : 'upcoming',
+    score:
+      finished && Number.isFinite(parts[0]) && Number.isFinite(parts[1])
+        ? { home: parts[0]!, away: parts[1]! }
+        : undefined,
+    roundName: item.matchday,
+  }
 }
