@@ -155,7 +155,7 @@ export function AppShell() {
           <div
             data-tf-route-scroll
             className={cn(
-              'min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y',
+              'min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y [-webkit-overflow-scrolling:touch]',
               isProfile && 'tf-profile-page-scroll',
               'w-full min-w-0 max-w-full px-[var(--tf-page-gutter)] pt-5 sm:pt-7',
               mainBottomPadMobile,

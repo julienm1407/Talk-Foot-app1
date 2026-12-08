@@ -38,7 +38,7 @@ import {
 } from '../components/channel/MatchLineupPlayerSheet'
 import { LiveMatchStandingsPanel } from '../components/channel/LiveMatchStandingsPanel'
 import { WcGroupCard } from '../components/cdm/WcGroupCard'
-import { BIG_FIVE_LEAGUE_IDS, type BigFiveLeagueId } from '../data/leagueStandings'
+import { isRankingsLeagueId } from '../data/leagueStandings'
 import { useSportMonksLeagueStandings } from '../hooks/useSportMonksLeagueStandings'
 import {
   projectStandingsWithLiveMatch,
@@ -205,10 +205,6 @@ import { resolveDisplayedLineupKind } from '../utils/lineupStatus'
 const KICKOFF_FULLSCREEN_GRACE_AFTER_MS = 2 * 60 * 1000
 
 type ChannelHubView = 'tribune' | 'compo' | 'pronos' | 'classement' | 'infos'
-
-function isBigFiveLeagueId(id: string): id is BigFiveLeagueId {
-  return (BIG_FIVE_LEAGUE_IDS as readonly string[]).includes(id)
-}
 
 type ChatMessageItem = LiveMatchChatMessageItem
 
@@ -1276,7 +1272,8 @@ function MatchChannelPage() {
     return match?.penaltyScore ?? null
   }, [shootoutDisplay, liveBundleFixture, match?.penaltyScore])
 
-  const standingsLeagueId = match && isBigFiveLeagueId(match.competition.id) ? match.competition.id : null
+  const standingsLeagueId =
+    match && isRankingsLeagueId(match.competition.id) ? match.competition.id : null
   const standingsFetchEnabled = Boolean(standingsLeagueId && match)
   const { standingsRows, standingsSource, standingsLoading, standingsError } =
     useSportMonksLeagueStandings(standingsLeagueId, standingsFetchEnabled)

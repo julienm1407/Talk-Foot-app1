@@ -249,7 +249,8 @@ export function BettorLeaderboard({
     },
   )
   const titleCount = extended ? totalActive : Math.min(totalActive, limit)
-  const listScrollable = embedded || extended
+  /** Nested scroll only for compact home preview — full Pronostic page must use AppShell scroll. */
+  const listScrollable = Boolean(embedded && !extended)
 
   return (
     <div
