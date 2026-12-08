@@ -56,6 +56,7 @@ export function RankingsLeaguesView() {
 
   const {
     standingsRows,
+    standingsSource,
     standingsSeasonMeta,
     standingsPreSeason,
     standingsLoading,
@@ -72,8 +73,9 @@ export function RankingsLeaguesView() {
   const { matches } = useMatches()
   const standings = useMemo(() => {
     const base = hasToken ? standingsRows : isUefaCup ? standingsRows : mockStandings
+    if (standingsSource === 'live') return base
     return projectLeagueStandingsFromTodayMatches(base, matches, leagueId)
-  }, [hasToken, standingsRows, isUefaCup, mockStandings, matches, leagueId])
+  }, [hasToken, standingsRows, standingsSource, isUefaCup, mockStandings, matches, leagueId])
   const seasonStartLabel = standingsSeasonMeta?.seasonStartsAt
     ? new Date(`${standingsSeasonMeta.seasonStartsAt}T12:00:00`).toLocaleDateString('fr-FR', {
         day: 'numeric',

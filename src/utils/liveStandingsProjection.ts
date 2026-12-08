@@ -112,9 +112,18 @@ export function projectLeagueStandingsFromTodayMatches(
     const hi = next.find((r) => r.teamId === m.home.id)
     const ai = next.find((r) => r.teamId === m.away.id)
     if (!hi || !ai) continue
-    // Live SM a souvent déjà incrémenté PJ — éviter Barça/City à 7 au lieu de 6.
+    // Live SM a souvent déjà incrémenté PJ (mode=6 + équipes live à 7, ou tout le monde à 7).
     const mode = mostCommonPlayed(next)
+    const maxP = next.reduce((m, r) => Math.max(m, r.played), 0)
     if (hi.played > mode || ai.played > mode) continue
+    if (
+      m.status === 'live' &&
+      hi.played === maxP &&
+      ai.played === maxP &&
+      next.filter((r) => r.played === maxP).length >= 4
+    ) {
+      continue
+    }
     next = projectStandingsWithLiveMatch(next, {
       homeTeamId: m.home.id,
       awayTeamId: m.away.id,

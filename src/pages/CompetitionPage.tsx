@@ -76,6 +76,7 @@ export function CompetitionPage() {
 
   const {
     standingsRows,
+    standingsSource,
     standingsLoading,
     standingsError,
   } = useSportMonksLeagueStandings(rankingsId)
@@ -93,8 +94,10 @@ export function CompetitionPage() {
   const standings = useMemo(() => {
     if (!rankingsId) return []
     const base = standingsRows.length ? standingsRows : mockStandings
+    // Live SM = déjà à jour (sinon +1 PJ fantôme, ex. Barça à 7).
+    if (standingsSource === 'live') return base
     return projectLeagueStandingsFromTodayMatches(base, matches, rankingsId)
-  }, [rankingsId, standingsRows, mockStandings, matches])
+  }, [rankingsId, standingsRows, standingsSource, mockStandings, matches])
   const formBoard = useMemo(
     () => formBoardFromMatches(standings, matches, competitionId),
     [standings, matches, competitionId],
