@@ -34,17 +34,17 @@ export const SM_LEAGUE_ID_TO_COMP: Record<number, string> = {
   564: 'laliga',
   384: 'serie-a',
   82: 'bund',
+  /** UEFA — ids SportMonks v3 (FAQ 2025/26). */
   2: 'ucl',
-  2286: 'uel',
-  1371: 'uecl',
-  271: 'uecl',
-  /** Coupe du Monde 2026 — ne pas mapper l’ancien id SM `5` (qualifs européennes chez SM). */
+  5: 'uel',
+  2286: 'uecl',
+  /** Coupe du Monde 2026 (pas l’id historique `5`, désormais Europa League). */
   732: 'wc-2026',
   /** Coupe de France (coverage SM). */
   307: 'cdf',
 }
 
-/** Ids ligue SportMonks pour `standings/live/leagues/{id}` (inverse de `SM_LEAGUE_ID_TO_COMP` Big 5). */
+/** Ids ligue SportMonks pour `standings/live/leagues/{id}` (inverse de `SM_LEAGUE_ID_TO_COMP`). */
 export const SM_LEAGUE_ID_BY_TALKFOOT_COMP: Record<string, number> = {
   'ligue-1': 301,
   epl: 8,
@@ -52,8 +52,8 @@ export const SM_LEAGUE_ID_BY_TALKFOOT_COMP: Record<string, number> = {
   'serie-a': 384,
   bund: 82,
   ucl: 2,
-  uel: 2286,
-  uecl: 1371,
+  uel: 5,
+  uecl: 2286,
   'wc-2026': 732,
   cdf: 307,
 }

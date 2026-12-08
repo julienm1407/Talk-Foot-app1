@@ -9,4 +9,8 @@ export const SPORTMONKS_STANDING_SEASON_ID_BY_LEAGUE: Readonly<Partial<Record<st
   laliga: 27965,
   'serie-a': 27895,
   bund: 28321,
+  /** UEFA 2025/26 (league phase). */
+  ucl: 25580,
+  uel: 25582,
+  uecl: 25581,
 }

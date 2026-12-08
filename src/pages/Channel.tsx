@@ -1286,13 +1286,15 @@ function MatchChannelPage() {
   const displayedStandingsRows = useMemo(() => {
     if (!standingsLeagueId || !standingsRows.length || !match) return []
     if (status !== 'live') return standingsRows
+    // Live SM a déjà compté le match en cours → ne pas +1 PJ (sinon Barça/City à 7).
+    if (standingsSource === 'live') return standingsRows
     return projectStandingsWithLiveMatch(standingsRows, {
       homeTeamId: match.home.id,
       awayTeamId: match.away.id,
       homeScore,
       awayScore,
     })
-  }, [standingsLeagueId, standingsRows, match, status, homeScore, awayScore])
+  }, [standingsLeagueId, standingsRows, standingsSource, match, status, homeScore, awayScore])
 
   const oddsStandingsPool = useMemo(() => {
     if (!match) return []
