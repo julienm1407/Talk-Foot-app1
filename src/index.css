@@ -195,16 +195,16 @@ html {
   --tf-sys-bottom-inset: env(safe-area-inset-bottom, 0px);
 }
 
-/* Android natif : la WebView passe sous la barre 3 boutons, env() est souvent à 0. */
+/* Android natif (API 35+/edge-to-edge) : env(safe-area) = 0, la WebView passe sous la nav.
+   --tf-android-nav-inset est poussé depuis MainActivity (hauteur réelle), sinon 56px. */
 html.tf-native-android {
-  /* Samsung 3 boutons : env() est souvent 0 alors que la WebView passe sous la barre. */
-  --tf-sys-bottom-inset: max(env(safe-area-inset-bottom, 0px), 56px);
+  --tf-sys-bottom-inset: max(
+    env(safe-area-inset-bottom, 0px),
+    var(--tf-android-nav-inset, 56px)
+  );
 }
 
-/* Clavier ouvert : le WebView est déjà au-dessus du clavier — plus de 56px fantômes. */
-html.tf-native-android.tf-keyboard-open {
-  --tf-sys-bottom-inset: env(safe-area-inset-bottom, 0px);
-}
+/* Clavier ouvert : NE PAS annuler l’inset — sur S24 la gesture/nav reste au-dessus du WebView. */
 
 /* App native : ne pas hériter de la grosse police Android (sinon tout explose). */
 html.tf-native-shell {
@@ -3170,9 +3170,8 @@ body::before {
 
 /* Live : collée en bas (pas de BottomNav sur /channel). */
 .tf-chat-compose-mobile-shell--channel {
-  bottom: 0 !important;
-  /* Android : env(safe-area) = 0 sous la barre 3 boutons → --tf-sys-bottom-inset (56px). */
-  padding-bottom: max(0.4rem, var(--tf-sys-bottom-inset, 0px));
+  bottom: var(--tf-sys-bottom-inset, 0px) !important;
+  padding-bottom: 0.4rem;
   z-index: 2147482510 !important;
   background-color: #0b2440;
 }
@@ -3185,10 +3184,10 @@ body:has(.tf-chat-compose-mobile-shell--channel .tf-chat-field:focus) .tf-channe
   padding-bottom: 0 !important;
 }
 
-/* Dock masqué (clavier ou focus) : coller la saisie en bas, sans réserver 4.85rem vides. */
+/* Dock masqué (clavier ou focus) : coller la saisie au-dessus de la barre système. */
 body:has(.tf-chat-compose-mobile-shell--channel .tf-chat-field:focus) .tf-chat-compose-mobile-shell--channel {
-  bottom: 0 !important;
-  padding-bottom: max(0.35rem, var(--tf-sys-bottom-inset, 0px));
+  bottom: var(--tf-sys-bottom-inset, 0px) !important;
+  padding-bottom: 0.35rem;
 }
 
 body:has(.tf-chat-compose-mobile-shell--channel .tf-chat-field:focus) .tf-channel-mobile-dock-shell,
@@ -3205,15 +3204,21 @@ html.tf-keyboard-open .tf-app-bottomnav-mobile-shell {
   pointer-events: none !important;
 }
 
-/* Android : le WebView se rétrécit — coller la saisie au bas, sans offset clavier. */
+/* Clavier ouvert : WebView se rétrécit (Android) — coller au bas *utile*, pas sous la nav. */
 html.tf-keyboard-open .tf-chat-compose-mobile-shell,
 html.tf-keyboard-open .tf-chat-compose-mobile-shell--channel,
 html.tf-keyboard-open .tf-group-join-mobile-shell {
-  bottom: 0 !important;
-  padding-bottom: max(0.35rem, var(--tf-sys-bottom-inset, 0px));
+  bottom: var(--tf-sys-bottom-inset, 0px) !important;
+  padding-bottom: 0.35rem;
 }
 
-/* iOS overlay : le clavier recouvre le WebView — remonter de la hauteur clavier. */
+/* Web / iOS (pas Android edge-to-edge) : coller à 0 ; iOS overlay remonte via --tf-keyboard-offset. */
+html.tf-keyboard-open:not(.tf-native-android) .tf-chat-compose-mobile-shell,
+html.tf-keyboard-open:not(.tf-native-android) .tf-chat-compose-mobile-shell--channel,
+html.tf-keyboard-open:not(.tf-native-android) .tf-group-join-mobile-shell {
+  bottom: 0 !important;
+}
+
 html.tf-keyboard-overlay.tf-keyboard-open .tf-chat-compose-mobile-shell,
 html.tf-keyboard-overlay.tf-keyboard-open .tf-chat-compose-mobile-shell--channel,
 html.tf-keyboard-overlay.tf-keyboard-open .tf-group-join-mobile-shell {
