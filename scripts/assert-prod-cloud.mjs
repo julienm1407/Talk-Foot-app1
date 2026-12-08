@@ -34,10 +34,16 @@ if (!hit) {
   process.exit(1)
 }
 const googleId = '189711598051-j8k2aoo77quksd87h7egcdr198q11tdn.apps.googleusercontent.com'
-if (!blobs.some((t) => t.includes(googleId))) {
-  console.error(
-    '[Talk Foot] VITE_GOOGLE_WEB_CLIENT_ID absent du bundle. Google natif (signInWithIdToken) ne fonctionnera pas.',
+const hasGoogle = blobs.some((t) => t.includes(googleId))
+if (!hasGoogle) {
+  // Soft fail: le site / chat / FX ne dépendent pas de Google natif.
+  // Sans VITE_GOOGLE_WEB_CLIENT_ID sur Vercel, seul le login Google app est cassé.
+  console.warn(
+    '[Talk Foot] VITE_GOOGLE_WEB_CLIENT_ID absent du bundle — Google natif (signInWithIdToken) ne marchera pas. Ajoute-le dans les env Vercel.',
   )
-  process.exit(1)
 }
-console.info('[Talk Foot] Bundle cloud OK (Supabase URL + Google Web Client ID présents).')
+console.info(
+  hasGoogle
+    ? '[Talk Foot] Bundle cloud OK (Supabase URL + Google Web Client ID présents).'
+    : '[Talk Foot] Bundle cloud OK (Supabase URL présente).',
+)

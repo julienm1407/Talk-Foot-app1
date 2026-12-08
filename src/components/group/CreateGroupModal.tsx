@@ -25,6 +25,7 @@ export function CreateGroupModal({
   open,
   onClose,
   onCreate,
+  defaultClubId = '',
 }: {
   open: boolean
   onClose: () => void
@@ -34,6 +35,8 @@ export function CreateGroupModal({
     | Promise<{ ok: true } | { ok: false; reason: string; limitKind?: 'join' | 'create' }>
     | { ok: true }
     | { ok: false; reason: string; limitKind?: 'join' | 'create' }
+  /** Préremplit l’affiliation club (ex. depuis la page club). */
+  defaultClubId?: string
 }) {
   const { plan, tier } = useSubscription()
   const themeCustomization = plan.flags.groupThemeCustomization
@@ -73,8 +76,8 @@ export function CreateGroupModal({
     setTagDraft('')
     setTagError(null)
     setAffiliationCountry('')
-    setAffiliationClubId('')
-  }, [open])
+    setAffiliationClubId(defaultClubId || '')
+  }, [open, defaultClubId])
 
   const countrySuggestions = useMemo(
     () =>

@@ -3171,19 +3171,14 @@ body::before {
 /* Live : collée en bas (pas de BottomNav sur /channel). */
 .tf-chat-compose-mobile-shell--channel {
   bottom: 0 !important;
-  padding-bottom: max(0.4rem, env(safe-area-inset-bottom, 0px));
+  /* Android : env(safe-area) = 0 sous la barre 3 boutons → --tf-sys-bottom-inset (56px). */
+  padding-bottom: max(0.4rem, var(--tf-sys-bottom-inset, 0px));
   z-index: 2147482510 !important;
   background-color: #0b2440;
 }
 
 html[data-tf-appearance='light'] .tf-chat-compose-mobile-shell--channel {
   background-color: #f8fafc;
-}
-
-html.tf-native-android .tf-chat-compose-mobile-shell,
-html.tf-native-android .tf-chat-compose-mobile-shell--channel,
-html.tf-native-android .tf-group-join-mobile-shell {
-  padding-bottom: 0.15rem;
 }
 
 body:has(.tf-chat-compose-mobile-shell--channel .tf-chat-field:focus) .tf-channel-shell {
@@ -3215,7 +3210,7 @@ html.tf-keyboard-open .tf-chat-compose-mobile-shell,
 html.tf-keyboard-open .tf-chat-compose-mobile-shell--channel,
 html.tf-keyboard-open .tf-group-join-mobile-shell {
   bottom: 0 !important;
-  padding-bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
+  padding-bottom: max(0.35rem, var(--tf-sys-bottom-inset, 0px));
 }
 
 /* iOS overlay : le clavier recouvre le WebView — remonter de la hauteur clavier. */

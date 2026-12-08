@@ -159,6 +159,7 @@ export type ClubLastMatchFromApi = {
   opponent: string
   kickoffIso: string
   league: string
+  competitionId: string
   venue: 'dom' | 'ext'
   /** Score brut domicile–extérieur (terrain). */
   scoreLine: string
@@ -199,6 +200,7 @@ export function findLastFinishedClubMatchFromTeamLatest(
     opponent: atHome ? m.away.name : m.home.name,
     kickoffIso: m.kickoffAt,
     league: m.competition.shortName,
+    competitionId: m.competition.id,
     venue: atHome ? 'dom' : 'ext',
     scoreLine: `${m.score.home}-${m.score.away}`,
     homeName: home.name,
@@ -220,6 +222,7 @@ export function findNextClubMatchFromTeamUpcoming(
   opponent: string
   kickoffIso: string
   league: string
+  competitionId: string
   venue: 'dom' | 'ext'
   matchday: string
   homeName: string
@@ -256,6 +259,7 @@ export function findNextClubMatchFromTeamUpcoming(
     opponent: atHome ? m.away.name : m.home.name,
     kickoffIso: m.kickoffAt,
     league: m.competition.shortName,
+    competitionId: m.competition.id,
     venue: atHome ? 'dom' : 'ext',
     matchday: formatScheduleRoundLabel(first.roundName),
     homeName: home.name,
@@ -277,6 +281,7 @@ export function findNextClubMatchFromSchedule(
   opponent: string
   kickoffIso: string
   league: string
+  competitionId: string
   venue: 'dom' | 'ext'
   matchday: string
   homeName: string
@@ -309,6 +314,7 @@ export function findNextClubMatchFromSchedule(
     opponent: atHome ? m.away.name : m.home.name,
     kickoffIso: m.kickoffAt,
     league: m.competition.shortName,
+    competitionId: m.competition.id,
     venue: atHome ? 'dom' : 'ext',
     matchday: formatScheduleRoundLabel(first.roundName),
     homeName: home.name,
@@ -387,6 +393,8 @@ export type ClubScheduleListItem = {
   opponent: string
   kickoffIso: string
   league: string
+  /** Id Talk Foot (ucl, ligue-1…) — source de vérité pour logo / libellé. */
+  competitionId?: string
   matchday: string
   venue: 'dom' | 'ext'
   /** Présent uniquement pour les matchs terminés. */
@@ -414,6 +422,7 @@ function toClubScheduleListItem(
     opponent: atHome ? m.away.name : m.home.name,
     kickoffIso: m.kickoffAt,
     league: m.competition.shortName,
+    competitionId: m.competition.id,
     matchday: formatScheduleRoundLabel(roundName),
     venue: atHome ? 'dom' : 'ext',
     ...(m.status === 'finished' && m.score

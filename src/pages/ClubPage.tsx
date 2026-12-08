@@ -305,6 +305,7 @@ export function ClubPage() {
           upcoming: next
             ? {
                 league: next.league,
+                competitionId: next.competitionId,
                 matchday: next.matchday,
                 opponent: next.opponent,
                 kickoff: formatKickoffLabel(next.kickoffIso),

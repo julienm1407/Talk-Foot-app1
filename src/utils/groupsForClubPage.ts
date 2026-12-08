@@ -1,29 +1,14 @@
-import { ALL_CLUBS_BY_ID } from '../data/allClubsCatalog'
 import type { SupporterGroup } from '../types/group'
 
+/** Uniquement les tribunes explicitement rattachées au club (pas de fallback ligue). */
 function pickGroupsForTeam(teamId: string, allGroups: SupporterGroup[]): SupporterGroup[] {
-  const forClub = allGroups.filter((g) => g.fanTags?.clubIds?.includes(teamId))
-  if (forClub.length) return forClub
-
-  const entry = ALL_CLUBS_BY_ID[teamId]
-  const leagueId = entry?.leagueId
-  if (!leagueId) return allGroups
-
-  const neutralLeague = allGroups.filter(
-    (g) => g.fanTags?.leagueIds?.includes(leagueId) && (g.fanTags.clubIds?.length ?? 0) === 0,
-  )
-  if (neutralLeague.length) return neutralLeague
-
-  const anyLeague = allGroups.filter((g) => g.fanTags?.leagueIds?.includes(leagueId))
-  if (anyLeague.length) return anyLeague
-
-  return allGroups
+  return allGroups.filter((g) => g.fanTags?.clubIds?.includes(teamId))
 }
 
 const sortByIntensity = (list: SupporterGroup[]) => [...list].sort((a, b) => b.intensity - a.intensity)
 
 /**
- * Tous les groupes rattachés au club (même règles de priorité que l’encart,
+ * Tous les groupes rattachés au club (même règles que l’encart,
  * sans limite de carte — comptage tribunes / liens hub).
  */
 export function getAllGroupsForClub(teamId: string, allGroups: SupporterGroup[]): SupporterGroup[] {
@@ -39,8 +24,8 @@ export function countSalonChannelsForClub(teamId: string, allGroups: SupporterGr
 }
 
 /**
- * Groupes / tribunes à montrer sur la page club : d’abord rattachés au `teamId`,
- * sinon tribunes « neutres » de la ligue, puis fallback large sur la ligue.
+ * Groupes / tribunes à montrer sur la page club : uniquement ceux tagués au `teamId`.
+ * Si aucun, la page affiche un CTA pour créer la première tribune du club.
  */
 export function getGroupsForClubPage(teamId: string, allGroups: SupporterGroup[], limit = 6): SupporterGroup[] {
   return getAllGroupsForClub(teamId, allGroups).slice(0, limit)

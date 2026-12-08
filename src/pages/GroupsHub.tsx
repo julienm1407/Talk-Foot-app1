@@ -1,5 +1,5 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSupporterGroups } from '../hooks/useSupporterGroups'
 import { GroupCard } from '../components/group/GroupCard'
 import { Card } from '../components/ui/Card'
@@ -42,12 +42,21 @@ export function GroupsHubPage() {
 
   const tabParam = searchParams.get('tab')
   const clubParam = searchParams.get('club')
+  const createParam = searchParams.get('create')
   const activeTab: HubTab =
     tabParam === 'discover' || tabParam === 'mine'
       ? tabParam
       : clubParam
         ? 'discover'
         : 'mine'
+
+  useEffect(() => {
+    if (createParam !== '1') return
+    setCreateOpen(true)
+    const next = new URLSearchParams(searchParams)
+    next.delete('create')
+    setSearchParams(next, { replace: true })
+  }, [createParam, searchParams, setSearchParams])
 
   const setTab = (t: HubTab) => {
     if (t === 'mine') {
@@ -346,6 +355,7 @@ export function GroupsHubPage() {
       <CreateGroupModal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
+        defaultClubId={clubParam ?? ''}
         onCreate={async (payload) => {
           const r = await createGroup(payload)
           if (!r.ok) return r

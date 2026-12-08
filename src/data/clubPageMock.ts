@@ -82,6 +82,8 @@ export type ClubPageMock = {
   /** Prochain match (mock) — remplit l’encart calendrier */
   upcoming: {
     league: string
+    /** Id compétition Talk Foot (ucl, ligue-1…) quand connu via SportMonks. */
+    competitionId?: string
     matchday: string
     opponent: string
     kickoff: string

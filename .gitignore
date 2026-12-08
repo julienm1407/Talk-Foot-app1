@@ -49,3 +49,7 @@ _import_club_kits/
 _import_club_kits_v2/
 
 .vercel
+
+# Captures App Store IAP (locaux)
+mobile/store/app-store/iap-review/
+

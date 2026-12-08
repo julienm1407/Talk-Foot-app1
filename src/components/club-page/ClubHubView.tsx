@@ -51,14 +51,15 @@ function competitionIdFromLeagueLabel(league: string): string | null {
   for (const [id, th] of Object.entries(competitionThemes)) {
     if (th.shortName.toLowerCase() === t || th.name.toLowerCase() === t) return id
   }
-  if (t.includes('champion')) return 'ucl'
-  if (t.includes('conference') || t.includes('conf.')) return 'uecl'
-  if (t.includes('europa')) return 'uel'
-  if (t.includes('premier')) return 'epl'
-  if (t.includes('serie')) return 'serie-a'
-  if (t.includes('bundes')) return 'bund'
-  if (t.includes('liga')) return 'laliga'
-  if (t.includes('coupe')) return 'cdf'
+  // Codes COMP_NAMES (ex. UCL → « C1 ») — sans ça la page club retombait en Ligue 1.
+  if (t === 'c1' || t.includes('champion')) return 'ucl'
+  if (t === 'ecl' || t.includes('conference') || t.includes('conf.')) return 'uecl'
+  if (t === 'el' || t.includes('europa')) return 'uel'
+  if (t === 'epl' || t.includes('premier')) return 'epl'
+  if (t === 'sa' || t.includes('serie')) return 'serie-a'
+  if (t === 'bun' || t.includes('bundes')) return 'bund'
+  if (t === 'll' || t.includes('liga')) return 'laliga'
+  if (t === 'cdf' || t.includes('coupe')) return 'cdf'
   if (t.includes('ligue 1') || t === 'l1') return 'ligue-1'
   return null
 }
@@ -117,8 +118,14 @@ export function ClubHubView({
         shortName: data.upcoming.awayCrest?.shortName,
       })
 
+  const upcomingCompId =
+    (typeof (data.upcoming as { competitionId?: string }).competitionId === 'string'
+      ? (data.upcoming as { competitionId?: string }).competitionId
+      : null) ||
+    calendarFixtures.find((f) => f.matchId === data.upcoming.matchId)?.competitionId ||
+    null
   const compId =
-    nextMatch?.competition.id ?? competitionIdFromLeagueLabel(data.upcoming.league)
+    nextMatch?.competition.id ?? upcomingCompId ?? competitionIdFromLeagueLabel(data.upcoming.league)
   const compName = compId
     ? competitionFullName(compId)
     : data.upcoming.league && data.upcoming.league !== '—'
@@ -355,26 +362,35 @@ export function ClubHubView({
         </div>
       ) : null}
 
-      {clubGroups.length ? (
-        <section className="space-y-2">
-          <h2 className="text-[13px] font-black text-white">Les tribunes du {team.shortName}</h2>
-          <ul className="space-y-2">
-            {clubGroups.slice(0, 4).map((g) => (
-              <li key={g.id}>
-                <Link to={`/group/${g.id}`} className="block">
-                  <GroupCard group={g} variant="encart" />
-                </Link>
-              </li>
-            ))}
-          </ul>
+      <section className="space-y-2">
+        <h2 className="text-[13px] font-black text-white">Les tribunes du {team.shortName}</h2>
+        {clubGroups.length ? (
+          <>
+            <ul className="space-y-2">
+              {clubGroups.slice(0, 4).map((g) => (
+                <li key={g.id}>
+                  <Link to={`/group/${g.id}`} className="block">
+                    <GroupCard group={g} variant="encart" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Link
+              to={`/groups?tab=discover&club=${encodeURIComponent(team.id)}`}
+              className="inline-flex text-[12px] font-black text-sky-300"
+            >
+              Voir toutes les tribunes
+            </Link>
+          </>
+        ) : (
           <Link
-            to={`/groups?tab=discover&club=${encodeURIComponent(team.id)}`}
-            className="inline-flex text-[12px] font-black text-sky-300"
+            to={`/groups?tab=discover&club=${encodeURIComponent(team.id)}&create=1`}
+            className="inline-flex w-full items-center justify-center rounded-2xl border border-sky-400/35 bg-sky-500/15 px-3 py-3 text-center text-[13px] font-black text-sky-100"
           >
-            Voir toutes les tribunes
+            Crée la première tribune {team.name}
           </Link>
-        </section>
-      ) : null}
+        )}
+      </section>
     </div>
   )
 }
@@ -382,14 +398,17 @@ export function ClubHubView({
 function clubScheduleItemToMatch(item: ClubScheduleListItem): Match {
   const parts = (item.scoreLine ?? '').split(/[-–]/).map((n) => Number.parseInt(n.trim(), 10))
   const finished = Boolean(item.scoreLine)
-  const cid = competitionIdFromLeagueLabel(item.league)
-  const compName = cid ? competitionFullName(cid) : item.league
+  const cid = item.competitionId || competitionIdFromLeagueLabel(item.league) || 'ext'
+  const compName = competitionFullName(cid, item.league)
+  const short =
+    competitionThemes[cid]?.shortName ??
+    (item.league && item.league !== '—' ? item.league : compName)
   return {
     id: item.matchId,
     competition: {
-      id: cid ?? 'ligue-1',
+      id: cid,
       name: compName || 'Match',
-      shortName: compName || 'Match',
+      shortName: short || 'Match',
     },
     home: {
       id: item.homeCrest.id,
