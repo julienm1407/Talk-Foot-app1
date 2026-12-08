@@ -3,7 +3,18 @@ import type { Match } from '../types/match'
 import { matchCalendarDayKeyParis, startOfParisCalendarDayMs } from './time'
 
 /** Fenêtre tchat débrief après le coup de sifflet final (écriture). */
-export const POST_MATCH_DEBRIEF_MS = 3 * 60 * 60 * 1000
+export const POST_MATCH_DEBRIEF_MS = 2 * 60 * 60 * 1000
+
+/** Libellé unique pour l’UI (« 2 h », « 1 h 15 », « 12 min »). */
+export function formatPostMatchDebriefLeft(minutesLeft: number): string {
+  const m = Math.max(0, Math.ceil(minutesLeft))
+  if (m <= 0) return '0 min'
+  if (m < 60) return `${m} min`
+  const h = Math.floor(m / 60)
+  const rest = m % 60
+  if (rest === 0) return `${h} h`
+  return `${h} h ${rest}`
+}
 
 /** Gros matchs (hero, chocs, PSG / club de cœur) : tchat 48 h avant le coup d’envoi. */
 export const FEATURED_CHAT_OPEN_BEFORE_MS = 48 * 60 * 60 * 1000

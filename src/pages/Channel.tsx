@@ -148,6 +148,7 @@ import {
   type LiveGoalTeamHints,
 } from '../utils/liveFootballOdds'
 import {
+  formatPostMatchDebriefLeft,
   isPostMatchDebriefOpen,
   matchChatOpensAtMs,
   postMatchDebriefMinutesLeft,
@@ -1661,6 +1662,13 @@ function MatchChannelPage() {
   const [paidFxLayers, setPaidFxLayers] = useState<PaidFxLayer[]>([])
   const seenReactionIdsRef = useRef(new Set<string>())
   const lastLocalFxAtRef = useRef(0)
+  /** Regroupe les msgs système FX du même user (même kind) pendant 30 s → « 🔥 Tom ×5 ». */
+  const fxChatCoalesceRef = useRef(
+    new Map<
+      string,
+      { localId: string; cloudId?: string; count: number; lastAt: number; baseText: string }
+    >(),
+  )
   const paidFxQueueRef = useRef<{ fx: ActivePaidFx; seed: number }[]>([])
   const paidFxBusyRef = useRef(false)
 
@@ -1737,18 +1745,36 @@ function MatchChannelPage() {
     const ok = await publishFx(kind)
     if (!ok || !match?.id) return
     const who = (authUser?.displayName ?? 'Un supporter').trim() || 'Un supporter'
-    const fxLabel =
-      kind === 'smoke'
-        ? '🔥 a lancé un fumigène'
-        : kind === 'clap'
-          ? '👏 a applaudi'
-          : kind === 'flash'
-            ? '📱 a flashé'
-            : kind === 'chant'
-              ? '📣 a lancé un chant'
-              : '⚽ crie BUT'
-    const text = `${who} ${fxLabel}`
+    const fxEmoji =
+      kind === 'smoke' ? '🔥' : kind === 'clap' ? '👏' : kind === 'flash' ? '📱' : kind === 'chant' ? '📣' : '⚽'
+    const whoKey = String(authUser?.id ?? who).trim().toLowerCase() || 'anon'
+    const coalesceKey = `${whoKey}:${kind}`
+    const now = Date.now()
+    const FX_CHAT_COALESCE_MS = 30_000
+    const baseText = `${fxEmoji} ${who}`
+    const existing = fxChatCoalesceRef.current.get(coalesceKey)
+    if (existing && now - existing.lastAt < FX_CHAT_COALESCE_MS) {
+      existing.count += 1
+      existing.lastAt = now
+      const text = `${existing.baseText} ×${existing.count}`
+      setChatMessages((prev) =>
+        prev.map((m) =>
+          m.id === existing.localId || (existing.cloudId != null && m.id === existing.cloudId)
+            ? { ...m, text }
+            : m,
+        ),
+      )
+      if (existing.cloudId) void editMessage(existing.cloudId, text)
+      return
+    }
+    const text = baseText
     const localId = `fx-sys-${Date.now()}`
+    fxChatCoalesceRef.current.set(coalesceKey, {
+      localId,
+      count: 1,
+      lastAt: now,
+      baseText,
+    })
     setChatMessages((prev) =>
       [
         ...prev,
@@ -1771,11 +1797,23 @@ function MatchChannelPage() {
       matchTribune: selectedTribune,
     }).then((res) => {
       if (!res.ok || !('message' in res) || !res.message) return
+      const entry = fxChatCoalesceRef.current.get(coalesceKey)
       const mapped = cloudMessageToUi(res.message)
+      if (entry && entry.localId === localId) {
+        entry.cloudId = mapped.id
+        if (entry.count > 1) {
+          mapped.text = `${entry.baseText} ×${entry.count}`
+          void editMessage(mapped.id, mapped.text)
+        }
+      }
       setChatMessages((prev) => {
         const withoutLocal = prev.filter((m) => m.id !== localId)
         const byId = new Map(withoutLocal.map((m) => [m.id, m]))
-        byId.set(mapped.id, mapped)
+        const prevCloud = entry?.cloudId ? byId.get(entry.cloudId) : undefined
+        byId.set(mapped.id, {
+          ...mapped,
+          text: entry && entry.count > 1 ? `${entry.baseText} ×${entry.count}` : (prevCloud?.text ?? mapped.text),
+        })
         return Array.from(byId.values())
           .sort((a, b) => (a.createdAtMs ?? 0) - (b.createdAtMs ?? 0) || a.id.localeCompare(b.id))
           .slice(-300)
@@ -4320,7 +4358,7 @@ function MatchChannelPage() {
             ) : null}
             {chatDebriefOpen ? (
               <p className="mt-1 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2 py-1 text-[11px] font-semibold text-amber-100">
-                Match terminé — débrief ouvert encore ~{debriefMinutesLeft} min (30 min max).
+                Match terminé · le débrief reste ouvert encore {formatPostMatchDebriefLeft(debriefMinutesLeft)}
               </p>
             ) : null}
             <div className="mt-0.5 flex items-start justify-end gap-1.5 md:items-center md:justify-between md:gap-2">

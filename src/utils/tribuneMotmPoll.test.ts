@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import { collectTribunePollPlayerNames, rankMotmPollNames } from './tribuneMotmPoll'
 
 describe('rankMotmPollNames', () => {
-  it('met un doublé et un gardien devant un titulaire sans stat', () => {
+  it('trie par note et ignore un remplaçant non entré', () => {
     const names = rankMotmPollNames({
       homeStarters: ['Gardien A', 'Milieu B', 'Attaquant C'],
       awayStarters: ['Gardien D', 'Attaquant E'],
@@ -16,16 +16,37 @@ describe('rankMotmPollNames', () => {
           {
             player: { display_name: 'Gardien A' },
             formation_position: 1,
-            details: [{ type: { developer_name: 'SAVES' }, value: 6 }],
+            details: [
+              { type: { developer_name: 'SAVES' }, value: 6 },
+              { type: { developer_name: 'RATING' }, value: 7.2 },
+            ],
+          },
+          {
+            player: { display_name: 'Attaquant C' },
+            formation_position: 9,
+            details: [{ type: { developer_name: 'RATING' }, value: 8.9 }],
+          },
+          {
+            player: { display_name: 'Banc Z' },
+            formation_position: 12,
+            details: [{ type: { developer_name: 'MINUTES_PLAYED' }, value: 0 }],
+          },
+          {
+            player: { display_name: 'Entré Y' },
+            formation_position: 14,
+            details: [
+              { type: { developer_name: 'MINUTES_PLAYED' }, value: 20 },
+              { type: { developer_name: 'RATING' }, value: 7.8 },
+            ],
           },
         ],
       },
-      max: 8,
+      max: 6,
     })
     assert.equal(names[0], 'Attaquant C')
-    assert.ok(names.includes('Gardien A'))
-    assert.ok(names.includes('Milieu B'))
-    assert.ok(names.indexOf('Gardien A') < names.indexOf('Gardien D'))
+    assert.ok(names.includes('Entré Y'))
+    assert.equal(names.includes('Banc Z'), false)
+    assert.ok(names.length <= 6)
   })
 
   it('ignore un commentaire de but à la place d’un joueur', () => {
@@ -52,7 +73,7 @@ describe('rankMotmPollNames', () => {
           scorerName: 'Vinicius Junior',
         },
       ],
-      max: 8,
+      max: 6,
     })
     assert.equal(
       names.some((n) => /shot|box|footed/i.test(n)),
@@ -61,15 +82,15 @@ describe('rankMotmPollNames', () => {
     assert.equal(names[0], 'Vinicius Junior')
   })
 
-  it('garde tous les titulaires pour ne pas en oublier', () => {
+  it('plafonne à 6 même avec deux onze', () => {
     const home = Array.from({ length: 11 }, (_, i) => `Dupont${i}`)
     const away = Array.from({ length: 11 }, (_, i) => `Martin${i}`)
     const names = rankMotmPollNames({
       homeStarters: home,
       awayStarters: away,
-      max: 22,
+      max: 6,
     })
-    assert.equal(names.length, 22)
+    assert.equal(names.length, 6)
   })
 
   it('collecte les deux onze sans les couper à six', () => {

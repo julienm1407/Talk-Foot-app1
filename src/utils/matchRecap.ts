@@ -1,12 +1,15 @@
 import type { Highlight } from '../data/highlights'
 import type { Match } from '../types/match'
 import { formatGoalScorerLabel } from './liveFootballOdds'
+import { formatGoalEventMinute } from './matchEventMinute'
 
 export type MatchRecapScorer = {
   name: string
   minute?: number
   side?: 'home' | 'away'
   assistName?: string
+  inSecondHalf?: boolean
+  inExtraTime?: boolean
 }
 
 export type MatchRecapTopMessage = {
@@ -44,6 +47,8 @@ export function scorersFromHighlights(highlights: Highlight[]): MatchRecapScorer
       minute: h.minute,
       side: h.side,
       ...(assist ? { assistName: assist } : {}),
+      ...(h.inSecondHalf ? { inSecondHalf: true } : {}),
+      ...(h.inExtraTime ? { inExtraTime: true } : {}),
     })
   }
   return out
@@ -54,7 +59,13 @@ export function formatScorersLine(scorers: MatchRecapScorer[]): string {
   return scorers
     .map((s) => {
       const label = formatGoalScorerLabel(s.name, s.assistName)
-      return s.minute != null ? `${label} ${s.minute}'` : label
+      if (s.minute == null) return label
+      const minLabel =
+        formatGoalEventMinute(s.minute, {
+          inSecondHalf: s.inSecondHalf,
+          inExtraTime: s.inExtraTime,
+        }) || `${s.minute}'`
+      return `${label} ${minLabel}`
     })
     .join(' · ')
 }

@@ -62,6 +62,7 @@ import { TF_FOCUS_VISIBLE } from '../theme/designSystem'
 import { TalkFootMatchAdminCard } from '../components/admin/TalkFootMatchAdminCard'
 import { HomeDebateAdminCard } from '../components/admin/HomeDebateAdminCard'
 import { AppUpdateConfigCard } from '../components/admin/AppUpdateConfigCard'
+import { MatchTribuneAudienceCard } from '../components/admin/MatchTribuneAudienceCard'
 
 type FormState = {
   id?: string
@@ -1387,6 +1388,12 @@ export function AdminPage() {
                   )}
                 </div>
               </Card>
+            </div>
+          ) : null}
+
+          {activeSection === 'audience' ? (
+            <div className="space-y-4">
+              <MatchTribuneAudienceCard />
             </div>
           ) : null}
 

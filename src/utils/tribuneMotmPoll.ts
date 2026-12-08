@@ -95,16 +95,8 @@ function motmScore(c: MotmCandidate): number {
   return c.goals * 52 + brace + c.assists * 30 + combo + keep + note + (c.played ? 0.2 : 0)
 }
 
-function isStandout(c: MotmCandidate): boolean {
-  return (
-    c.goals >= 1 ||
-    c.assists >= 1 ||
-    c.saves >= 3 ||
-    (c.rating != null && c.rating >= 7.3)
-  )
-}
-
 const POLL_PLAYER_CAP = 40
+const MOTM_POLL_MAX = 6
 
 function addUniqueName(out: string[], seen: Set<string>, name: string): void {
   const trimmed = name.trim()
@@ -145,7 +137,10 @@ export function collectTribunePollPlayerNames(input: {
   return out.slice(0, POLL_PLAYER_CAP)
 }
 
-/** Noms pour le sondage homme du match : d’abord ceux qui ont pesé, puis le reste des joueurs. */
+/**
+ * Homme du match : uniquement titulaires + entrés en jeu, triés par note, max 6.
+ * Les remplaçants non entrés ne sont jamais proposés.
+ */
 export function rankMotmPollNames(input: {
   homeStarters: string[]
   awayStarters: string[]
@@ -153,7 +148,7 @@ export function rankMotmPollNames(input: {
   fixture?: SmFixture | null
   max?: number
 }): string[] {
-  const max = input.max ?? POLL_PLAYER_CAP
+  const max = Math.min(Math.max(1, input.max ?? MOTM_POLL_MAX), MOTM_POLL_MAX)
   const map = new Map<string, MotmCandidate>()
 
   for (const name of [...input.homeStarters, ...input.awayStarters]) {
@@ -175,9 +170,10 @@ export function rankMotmPollNames(input: {
       const saves = lineupDetail(row, ['SAVES', 'GOALKEEPER_SAVES'])
       const rating = lineupDetail(row, ['RATING'])
       const assists = lineupDetail(row, ['ASSISTS'])
+      const minutes = lineupDetail(row, ['MINUTES_PLAYED'])
       const starter = isStarterRow(row)
       bump(map, name, {
-        played: starter,
+        played: starter || minutes > 0,
         saves,
         assists,
         rating: rating > 0 ? rating : null,
@@ -193,17 +189,17 @@ export function rankMotmPollNames(input: {
     }
   }
 
-  const all = [...map.values()].filter((c) => c.name.trim())
-  all.sort((a, b) => motmScore(b) - motmScore(a) || a.name.localeCompare(b.name, 'fr'))
-
-  const standouts = all.filter(isStandout)
-  const restPlayed = all.filter((c) => !isStandout(c) && c.played)
-  const rest = all.filter((c) => !isStandout(c) && !c.played)
-  const ordered = [...standouts, ...restPlayed, ...rest]
+  const all = [...map.values()].filter((c) => c.played && c.name.trim())
+  all.sort((a, b) => {
+    const ra = a.rating ?? -1
+    const rb = b.rating ?? -1
+    if (rb !== ra) return rb - ra
+    return motmScore(b) - motmScore(a) || a.name.localeCompare(b.name, 'fr')
+  })
 
   const out: string[] = []
   const seen = new Set<string>()
-  for (const c of ordered) {
+  for (const c of all) {
     const key = slug(c.name)
     if (!key || seen.has(key)) continue
     seen.add(key)

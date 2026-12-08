@@ -15,6 +15,7 @@ import {
   penaltyIncidentKey,
 } from '../utils/tribuneOfficialEvents'
 import { collectTribunePollPlayerNames, rankMotmPollNames } from '../utils/tribuneMotmPoll'
+import { formatGoalEventMinute } from '../utils/matchEventMinute'
 import type { SmFixture } from '../api/sportMonks/types'
 
 function isRealGoalHighlight(h: Highlight): boolean {
@@ -128,16 +129,22 @@ export function useTribuneAutoPolls({
         awayStarters,
         highlights,
         fixture,
+        max: 6,
       })
-      const fallback = collectTribunePollPlayerNames({ homeStarters, awayStarters, fixture })
-      const opts = playerOptions(motm.length >= 2 ? motm : fallback, 'motm')
-      if (opts.length >= 2) {
-        fire(`motm:v3:${match.id}`, {
+      const fallback = collectTribunePollPlayerNames({ homeStarters, awayStarters, fixture }).slice(0, 6)
+      const names = motm.length >= 2 ? motm : fallback
+      const opts = [
+        ...playerOptions(names, 'motm'),
+        { id: 'motm-other', label: 'Autre' },
+      ]
+      if (names.length >= 2) {
+        fire(`motm:v4:${match.id}`, {
           kind: 'motm',
-          triggerKey: `motm:v3:${match.id}`,
+          triggerKey: `motm:v4:${match.id}`,
           question: 'C’est qui, l’homme du match ?',
           options: opts,
-          officialBody: '80e minute — sondage : homme du match ? Tous les joueurs sont proposés.',
+          officialBody:
+            '80e minute — homme du match : titulaires + entrés (triés par note), 6 choix + Autre.',
           minute: 80,
         })
       }
@@ -260,9 +267,16 @@ export function useTribuneOfficialMatchPosts({
         const key = `goal:${match.id}:${min}:${(scorer ?? '').toLowerCase()}`
         if (seenKeys.current.has(key)) continue
         seenKeys.current.add(key)
+        const minLabel =
+          typeof h.minute === 'number'
+            ? formatGoalEventMinute(h.minute, {
+                inSecondHalf: h.inSecondHalf,
+                inExtraTime: h.inExtraTime,
+              }) || `${h.minute}'`
+            : "?'"
         void postOfficialTribune(
           match.id,
-          `${min ?? '?'}’ BUT${team ? ` ${team}` : ''}${scorer ? ` — ${scorer}` : frDetail ? ` — ${frDetail}` : ''}`.trim(),
+          `${minLabel} BUT${team ? ` ${team}` : ''}${scorer ? ` — ${scorer}` : frDetail ? ` — ${frDetail}` : ''}`.trim(),
           min,
           key,
         )
@@ -270,7 +284,14 @@ export function useTribuneOfficialMatchPosts({
         const key = `red:${match.id}:${min}`
         if (seenKeys.current.has(key)) continue
         seenKeys.current.add(key)
-        void postOfficialTribune(match.id, `${min ?? '?'}’ Carton rouge${team ? ` ${team}` : ''}`, min, key)
+        const minLabel =
+          typeof h.minute === 'number'
+            ? formatGoalEventMinute(h.minute, {
+                inSecondHalf: h.inSecondHalf,
+                inExtraTime: h.inExtraTime,
+              }) || `${h.minute}'`
+            : "?'"
+        void postOfficialTribune(match.id, `${minLabel} Carton rouge${team ? ` ${team}` : ''}`, min, key)
       } else if (isPenaltyMissedText(raw)) {
         const key = penaltyIncidentKey(match.id, min, 'miss')
         if (seenKeys.current.has(key)) continue

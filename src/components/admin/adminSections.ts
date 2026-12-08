@@ -3,6 +3,7 @@ export type AdminSectionId =
   | 'editorial'
   | 'moderation'
   | 'operations'
+  | 'audience'
   | 'team'
   | 'newsletter'
 
@@ -32,6 +33,11 @@ export const ADMIN_SECTIONS: AdminSectionDef[] = [
     id: 'operations',
     label: 'Opérations',
     description: 'Remboursements Stripe et gestion utilisateurs.',
+  },
+  {
+    id: 'audience',
+    label: 'Audience',
+    description: 'Auteurs uniques par tribune / match.',
   },
   {
     id: 'team',
