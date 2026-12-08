@@ -136,7 +136,14 @@ export async function ensureAnonymousChatSessionForSend(sb: SupabaseClient): Pro
   const existing = await resolveSupabaseChatSession(sb)
   if (existing?.user) return existing
   if (Date.now() < suppressAnonymousSignInUntil) return null
-  if (hasPersistedRealSupabaseUser()) return null
+  if (hasPersistedRealSupabaseUser()) {
+    const refreshed = await refreshSessionThrottled(sb)
+    if (refreshed?.user) return refreshed
+    // Session réelle morte (token expiré / Capacitor) : sinon le live reste bloqué
+    // (« sync cloud indisponible »). On bascule en invité local pour le chat public.
+    await sb.auth.signOut({ scope: 'local' }).catch(() => undefined)
+    invalidateSupabaseChatSessionCache()
+  }
   return signInAnonymouslyOnce(sb)
 }
 

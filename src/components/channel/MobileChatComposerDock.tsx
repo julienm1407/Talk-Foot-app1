@@ -35,8 +35,16 @@ export function MobileChatComposerDock({
     return (
       <>
         <div
-          className={cn('tf-chat-compose-spacer shrink-0 lg:hidden', gridRowClassName)}
-          style={{ height: spacerHeight }}
+          className={cn(
+            'tf-chat-compose-spacer shrink-0 lg:hidden',
+            variant === 'channel' && 'tf-chat-compose-spacer--channel',
+            gridRowClassName,
+          )}
+          style={
+            variant === 'channel'
+              ? undefined
+              : { height: spacerHeight }
+          }
           aria-hidden
         />
         {createPortal(

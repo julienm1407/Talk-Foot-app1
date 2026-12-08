@@ -192,12 +192,17 @@ html {
   /* Limite double-tap zoom rapide sans bloquer le zoom accessibilité iPad. */
   touch-action: manipulation;
   --tf-keyboard-offset: 0px;
+  --tf-sys-top-inset: env(safe-area-inset-top, 0px);
   --tf-sys-bottom-inset: env(safe-area-inset-bottom, 0px);
 }
 
-/* Android natif (API 35+/edge-to-edge) : env(safe-area) = 0, la WebView passe sous la nav.
-   --tf-android-nav-inset est poussé depuis MainActivity (hauteur réelle), sinon 56px. */
+/* Android natif (API 35+/edge-to-edge) : env(safe-area) = 0 sous status + nav.
+   Insets poussés depuis MainActivity (--tf-android-status-inset / --tf-android-nav-inset). */
 html.tf-native-android {
+  --tf-sys-top-inset: max(
+    env(safe-area-inset-top, 0px),
+    var(--tf-android-status-inset, 28px)
+  );
   --tf-sys-bottom-inset: max(
     env(safe-area-inset-bottom, 0px),
     var(--tf-android-nav-inset, 56px)
@@ -3070,7 +3075,7 @@ body::before {
 }
 
 .tf-app-topbar-spacer {
-  height: calc(3.75rem + env(safe-area-inset-top, 0px));
+  height: calc(3.75rem + var(--tf-sys-top-inset, env(safe-area-inset-top, 0px)));
   flex-shrink: 0;
 }
 
@@ -3330,6 +3335,15 @@ body:has([data-tf-channel-dock='true']) .tf-channel-shell {
     flex: 1 1 auto;
     min-height: 16rem;
     height: auto !important;
+    /* Laisse voir les derniers messages au-dessus de la barre fixe + nav système. */
+    padding-bottom: calc(5.75rem + var(--tf-sys-bottom-inset, 0px) + 0.75rem) !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+  }
+
+  .tf-chat-compose-spacer--channel {
+    height: calc(5.75rem + var(--tf-sys-bottom-inset, 0px)) !important;
   }
 }
 

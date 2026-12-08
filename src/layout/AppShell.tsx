@@ -22,11 +22,11 @@ import { useIsMobileTouchViewport } from '../hooks/useIsMobileTouchViewport'
 import { useRouteViewReset } from '../hooks/useRouteViewReset'
 
 const mainBottomPadMobile =
-  'max-lg:pb-[max(6rem,calc(6rem+env(safe-area-inset-bottom,0px)))] lg:pb-2'
+  'max-lg:pb-[max(6rem,calc(6rem+var(--tf-sys-bottom-inset,0px)))] lg:pb-2'
 const mainBottomPadChannel = 'pb-0'
 /** Réserve la zone tactile de la BottomNav fixe — le scroll ne doit pas s'étendre dessous. */
 const mobileMainClearBottomNav =
-  'max-lg:mb-[calc(4.25rem+env(safe-area-inset-bottom,0px))]'
+  'max-lg:mb-[calc(4.25rem+var(--tf-sys-bottom-inset,0px))]'
 /** Accueil desktop : pas de bottom nav — éviter le grand vide gris sous le hub. */
 const mainBottomPadHomeDesktop = 'lg:pb-2 xl:pb-3'
 

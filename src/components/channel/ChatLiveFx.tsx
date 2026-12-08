@@ -131,7 +131,7 @@ export function ChatFxBurstLayer({
   const short = clubShort(side === 'away' ? match.away : match.home)
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-[15] overflow-hidden rounded-lg">
+    <div className="pointer-events-none absolute inset-0 z-[15] overflow-hidden">
       {kickoffTifo ? (
         <div
           className="absolute inset-0 flex items-center justify-center"

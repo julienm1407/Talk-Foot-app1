@@ -13,9 +13,8 @@ import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
 
 /**
- * Edge-to-edge (Android 15+/target 36) : la WebView passe sous la barre de navigation.
- * On pousse la hauteur réelle de la nav en CSS (--tf-android-nav-inset) pour remonter
- * la barre « Écrire un message » (S24 Ultra, gesture ou 3 boutons).
+ * Edge-to-edge (Android 15+/target 36) : la WebView passe sous status + nav.
+ * On injecte les hauteurs réelles en CSS pour TopBar et « Écrire un message ».
  */
 public class MainActivity extends BridgeActivity {
   @Override
@@ -29,7 +28,7 @@ public class MainActivity extends BridgeActivity {
   public void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     lockWebViewZoom();
-    installNavigationInsetBridge();
+    installSystemInsetBridge();
   }
 
   @Override
@@ -47,27 +46,34 @@ public class MainActivity extends BridgeActivity {
     lockWebViewZoom();
   }
 
-  private void installNavigationInsetBridge() {
+  private void installSystemInsetBridge() {
     Bridge bridge = getBridge();
     if (bridge == null) return;
     WebView webView = bridge.getWebView();
     if (webView == null) return;
 
     ViewCompat.setOnApplyWindowInsetsListener(webView, (v, insets) -> {
+      Insets status = insets.getInsets(WindowInsetsCompat.Type.statusBars());
       Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
-      // Garder la nav même clavier ouvert : sur Samsung elle reste superposée au WebView.
-      int bottomPx = Math.max(nav.bottom, 0);
       DisplayMetrics dm = getResources().getDisplayMetrics();
       float density = dm != null && dm.density > 0 ? dm.density : 1f;
-      int cssPx = Math.max(0, Math.round(bottomPx / density));
-      // Plancher 48dp si le système renvoie 0 (certains firmwares Samsung).
-      if (cssPx < 48) cssPx = 48;
-      final int insetCss = cssPx;
+
+      int topCss = Math.max(0, Math.round(Math.max(status.top, 0) / density));
+      int bottomCss = Math.max(0, Math.round(Math.max(nav.bottom, 0) / density));
+      // Plancher Samsung / edge-to-edge quand le système renvoie 0.
+      if (topCss < 24) topCss = 28;
+      if (bottomCss < 48) bottomCss = 48;
+
+      final int top = topCss;
+      final int bottom = bottomCss;
       webView.post(
         () ->
           webView.evaluateJavascript(
-            "document.documentElement.style.setProperty('--tf-android-nav-inset','" +
-              insetCss +
+            "document.documentElement.style.setProperty('--tf-android-status-inset','" +
+              top +
+              "px');" +
+              "document.documentElement.style.setProperty('--tf-android-nav-inset','" +
+              bottom +
               "px');",
             null
           )

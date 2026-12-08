@@ -137,7 +137,7 @@ export function TopBar() {
       className={cn(
         'tf-app-topbar relative w-full min-w-0 shrink-0 overflow-visible border-b backdrop-blur-md',
         portalTopBar ? 'z-auto' : 'sticky top-0 z-50',
-        'pt-[env(safe-area-inset-top,0px)]',
+        'pt-[var(--tf-sys-top-inset,env(safe-area-inset-top,0px))]',
         L
           ? 'border-tf-dark/12 bg-[color:var(--tf-page-bg-light)] shadow-tf-elev-nav-light'
           : 'border-tf-dark-alt/40 bg-tf-dark shadow-tf-elev-nav-dark',

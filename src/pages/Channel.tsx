@@ -2178,7 +2178,11 @@ function MatchChannelPage() {
         setAnimationNotice(
           res.error === 'moderation'
             ? MODERATION_REFUSED_MESSAGE_FR
-            : "Impossible d'envoyer le message (sync cloud indisponible).",
+            : res.error === 'no_session'
+              ? 'Session expirée — reconnecte-toi ou réessaie dans un instant.'
+              : res.error === 'no_supabase' || res.error === 'no_client'
+                ? "Impossible d'envoyer le message (sync cloud indisponible)."
+                : `Impossible d'envoyer le message${typeof res.error === 'string' && res.error.length < 80 ? ` (${res.error})` : ''}.`,
         )
         window.setTimeout(() => setAnimationNotice(null), 2800)
       return
@@ -4353,14 +4357,19 @@ function MatchChannelPage() {
             )}
             <ChannelPrivateSalonGate matchId={match?.id} light={L}>
             <ChatPanelErrorBoundary light={L}>
-            <div className="relative min-h-0 flex-1">
-            {match && !isMuxSalon ? (
-              <ChatFxBurstLayer
-                match={match}
-                burst={tribuneBurst}
-                kickoffTifo={kickoffTifoOn ? pinnedTifo : null}
-                goalSide={goalSide && nowMs < goalUntil ? goalSide : null}
-              />
+            <div className="relative min-h-0 flex-1 overflow-hidden">
+            {match && !isMuxSalon && typeof document !== 'undefined' ? (
+              createPortal(
+                <div className="tf-live-goal-burst-portal pointer-events-none fixed inset-0 z-[2147482450] overflow-hidden">
+                  <ChatFxBurstLayer
+                    match={match}
+                    burst={tribuneBurst}
+                    kickoffTifo={kickoffTifoOn ? pinnedTifo : null}
+                    goalSide={goalSide && nowMs < goalUntil ? goalSide : null}
+                  />
+                </div>,
+                document.body,
+              )
             ) : null}
             <div
               ref={chatScrollRef}
