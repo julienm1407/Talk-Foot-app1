@@ -21,6 +21,7 @@ export function useRouteViewReset() {
 
     for (const id of ['tf-shop-modal-root', 'tf-app-modal-root'] as const) {
       const root = document.getElementById(id)
+      if (root?.querySelector('[data-tf-modal="true"]')) continue
       if (root?.childElementCount) root.replaceChildren()
     }
 

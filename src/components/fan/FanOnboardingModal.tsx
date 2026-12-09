@@ -15,6 +15,7 @@ import { ClubCrest } from '../brand/ClubCrest'
 import { findTeamInAnyLeague } from '../../data/allClubsCatalog'
 import { resolveClubCatalogLogoUrl } from '../../utils/catalogLogos'
 import { getModalPortalRoot } from '../../utils/modalPortalRoot'
+import { useModalBackdropGuard } from '../../utils/modalBackdropGuard'
 
 const MAX_CLUBS = 3
 
@@ -43,6 +44,7 @@ export function FanOnboardingModal() {
   const [leagueId, setLeagueId] = useState<string | null>(null)
   const [clubIds, setClubIds] = useState<string[]>([])
   const [clubQuery, setClubQuery] = useState('')
+  const { shouldIgnoreBackdropClose, backdropPointerEvents } = useModalBackdropGuard(onboardingOpen)
 
   useEffect(() => {
     if (!onboardingOpen) return
@@ -66,6 +68,11 @@ export function FanOnboardingModal() {
     )
   }, [])
 
+  const removeClub = (id: string) => {
+    setClubIds((prev) => prev.filter((x) => x !== id))
+    setClubQuery('')
+  }
+
   if (!onboardingOpen) return null
 
   const portalTarget = getModalPortalRoot()
@@ -84,7 +91,7 @@ export function FanOnboardingModal() {
       className={cn(
         'pointer-events-auto fixed inset-0 z-[1] flex touch-manipulation items-end justify-center overflow-hidden',
         'h-[100dvh] max-h-[100dvh]',
-        'p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))]',
+        'p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,calc(var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px))+0.5rem))]',
         'sm:items-center',
       )}
       data-no-swipe="true"
@@ -95,11 +102,19 @@ export function FanOnboardingModal() {
     >
       <button
         type="button"
-        className="absolute inset-0 bg-black/45"
-        onClick={closeOnboarding}
+        className="absolute inset-0 z-0 bg-black/45"
+        style={{ pointerEvents: backdropPointerEvents }}
+        onClick={() => {
+          if (shouldIgnoreBackdropClose()) return
+          closeOnboarding()
+        }}
         aria-label="Fermer"
       />
-      <div className="relative z-10 flex max-h-[min(calc(100dvh-2rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)),720px)] w-full max-w-lg flex-col overflow-hidden rounded-[28px] border border-tf-grey-pastel/60 bg-tf-white text-tf-dark shadow-[0_24px_80px_rgba(1,30,51,0.2)]">
+      <div
+        className="relative z-10 flex max-h-[min(calc(100dvh-2rem-env(safe-area-inset-top,0px)-var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px))),720px)] w-full max-w-lg flex-col overflow-hidden rounded-[28px] border border-tf-grey-pastel/60 bg-tf-white text-tf-dark shadow-[0_24px_80px_rgba(1,30,51,0.2)] pointer-events-auto"
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
         <div className="shrink-0 border-b border-tf-grey-pastel/50 bg-tf-ice/90 px-5 py-4">
           <div className="flex items-start gap-3">
             <LogoEncart isLight decorative={false} />
@@ -200,19 +215,17 @@ export function FanOnboardingModal() {
               {clubIds.length > 0 ? (
                 <div>
                   <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-slate-600">
-                    Sélectionnés ({clubIds.length}/{MAX_CLUBS})
+                    Sélectionnés ({clubIds.length}/{MAX_CLUBS}) — tape × pour retirer
                   </div>
                   <div className="flex flex-col gap-2">
                     {clubIds.map((id) => {
                       const meta = ALL_CLUBS_BY_ID[id]
                       const team = findTeamInAnyLeague(id)
+                      const label = meta ? `${meta.name} (${meta.leagueName})` : labelForClubId(id)
                       return (
-                        <button
+                        <div
                           key={id}
-                          type="button"
-                          onClick={() => setClubIds((prev) => prev.filter((x) => x !== id))}
-                          className="flex min-h-[2.75rem] w-full items-center gap-2.5 rounded-xl border-2 border-tf-dark bg-tf-dark px-3 py-2 text-left text-sm font-bold text-white transition hover:bg-slate-800"
-                          title="Retirer ce club"
+                          className="flex min-h-[3rem] w-full items-center gap-2.5 rounded-xl border-2 border-tf-dark bg-tf-dark px-2 py-1.5 text-sm font-bold text-white"
                         >
                           {team ? (
                             <ClubCrest
@@ -222,16 +235,24 @@ export function FanOnboardingModal() {
                               logoUrl={resolveClubCatalogLogoUrl(id) ?? undefined}
                               size={22}
                               clickable={false}
-                              className="rounded-full"
+                              className="pointer-events-none rounded-full"
                             />
                           ) : null}
-                          <span className="min-w-0 flex-1 truncate">
-                            {meta ? `${meta.name} (${meta.leagueName})` : labelForClubId(id)}
-                          </span>
-                          <span className="shrink-0 text-white/80" aria-hidden>
+                          <span className="min-w-0 flex-1 truncate px-1">{label}</span>
+                          <button
+                            type="button"
+                            aria-label={`Retirer ${label}`}
+                            onClick={(e) => {
+                              e.preventDefault()
+                              e.stopPropagation()
+                              removeClub(id)
+                            }}
+                            onPointerDown={(e) => e.stopPropagation()}
+                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-xl leading-none text-white active:bg-white/30"
+                          >
                             ×
-                          </span>
-                        </button>
+                          </button>
+                        </div>
                       )
                     })}
                   </div>
@@ -253,7 +274,10 @@ export function FanOnboardingModal() {
                         key={c.id}
                         type="button"
                         disabled={atMax}
-                        onClick={() => addClubFromCatalog(c)}
+                        onClick={() => {
+                          if (selected) removeClub(c.id)
+                          else addClubFromCatalog(c)
+                        }}
                         className={cn(
                           'flex min-h-[2.85rem] items-center justify-center gap-2 rounded-xl border-2 px-2.5 py-2 text-sm font-bold transition',
                           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tf-dark/35 focus-visible:ring-offset-1',
@@ -275,7 +299,7 @@ export function FanOnboardingModal() {
                             logoUrl={resolveClubCatalogLogoUrl(c.id) ?? undefined}
                             size={22}
                             clickable={false}
-                            className="shrink-0 rounded-full"
+                            className="pointer-events-none shrink-0 rounded-full"
                           />
                         ) : null}
                         <span className={cn('truncate', selected && 'text-white')}>{c.shortName}</span>

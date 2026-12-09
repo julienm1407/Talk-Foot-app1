@@ -125,6 +125,8 @@ export function ProfilePage() {
     document.body.style.overflow = ''
     for (const id of ['tf-shop-modal-root', 'tf-app-modal-root'] as const) {
       const root = document.getElementById(id)
+      // Ne pas détruire une modale ouverte (clubs favoris / shop).
+      if (root?.querySelector('[data-tf-modal="true"]')) continue
       if (root?.childElementCount) root.replaceChildren()
     }
     if (window.location.hash === '#notifications') {
