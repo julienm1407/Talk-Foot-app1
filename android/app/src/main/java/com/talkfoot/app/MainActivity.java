@@ -35,6 +35,8 @@ public class MainActivity extends BridgeActivity {
   public void onResume() {
     super.onResume();
     lockWebViewZoom();
+    // Réapplique les insets (BottomNav / chat) si le bridge n’était pas prêt au onCreate.
+    installSystemInsetBridge();
   }
 
   @Override

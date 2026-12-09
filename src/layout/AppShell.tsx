@@ -110,8 +110,8 @@ export function AppShell() {
               'max-lg:overflow-hidden max-lg:pt-1',
               'lg:min-h-0 lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-y-contain lg:pt-7',
               /* Dock chat fixe + marge BottomNav sur <main> : pas de grand padding bas en plus. */
-              'max-lg:pb-[env(safe-area-inset-bottom,0px)]',
-              'lg:pb-[max(1rem,env(safe-area-inset-bottom,0px))]',
+              'max-lg:pb-[var(--tf-sys-bottom-inset,0px)]',
+              'lg:pb-[max(1rem,var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px)))]',
             )}
           >
             <div
@@ -137,8 +137,8 @@ export function AppShell() {
               !isMobileTouch && 'lg:flex lg:min-h-0 lg:flex-col lg:overflow-y-auto lg:overscroll-y-contain',
               'w-full min-w-0 max-w-full px-[var(--tf-page-gutter)] pt-3 sm:pt-4 lg:pt-6',
               isMobileTouch
-                ? 'pb-[max(6rem,calc(6rem+env(safe-area-inset-bottom,0px)))]'
-                : 'max-lg:pb-[max(6rem,calc(6rem+env(safe-area-inset-bottom,0px)))]',
+                ? 'pb-[max(6rem,calc(6rem+var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px))))]'
+                : 'max-lg:pb-[max(6rem,calc(6rem+var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px))))]',
               mainBottomPadHomeDesktop,
             )}
           >

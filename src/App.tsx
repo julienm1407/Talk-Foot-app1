@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from 'react'
+import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
 import { AdsenseScriptLoader } from './components/ads/AdsenseScriptLoader'
 import { InterstitialAdsHost } from './components/ads/InterstitialAdsHost'
@@ -106,10 +106,22 @@ function AccountRestoreScreen({ label }: { label: string }) {
 function AccountRestoreGate({ children }: { children: React.ReactNode }) {
   const { user, isReady } = useAuth()
   const cloud = useOptionalCloudUserState()
+  const waitingCloud = Boolean(user && !user.isAnonymous && cloud && !cloud.syncReady)
+  const [forceOpen, setForceOpen] = useState(false)
+
+  useEffect(() => {
+    if (!waitingCloud) {
+      setForceOpen(false)
+      return
+    }
+    const t = window.setTimeout(() => setForceOpen(true), 6_000)
+    return () => window.clearTimeout(t)
+  }, [waitingCloud, user?.id])
+
   if (!isReady) {
     return <AccountRestoreScreen label="Connexion à ton compte…" />
   }
-  if (user && !user.isAnonymous && cloud && !cloud.syncReady) {
+  if (waitingCloud && !forceOpen) {
     return <AccountRestoreScreen label="Connexion à ton compte…" />
   }
   return <>{children}</>

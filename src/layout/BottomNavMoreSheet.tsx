@@ -76,8 +76,8 @@ export function BottomNavMoreSheet({
         aria-label="Plus d'options"
         className={cn(
           'tf-bottom-nav-more-sheet__panel absolute inset-x-0 bottom-0 mx-auto w-full max-w-tf-content rounded-t-[24px] border shadow-[0_-16px_48px_rgba(0,0,0,0.35)]',
-          'pb-[max(0.75rem,env(safe-area-inset-bottom))]',
-          'mb-[calc(4.25rem+env(safe-area-inset-bottom,0px))]',
+          'pb-[max(0.75rem,var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px)))]',
+          'mb-[calc(4.25rem+var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px)))]',
           L
             ? 'border-tf-dark/12 bg-[color:var(--tf-page-bg-light)]'
             : 'border-white/12 bg-tf-dark',

@@ -36,7 +36,12 @@ export async function castDebateVoteCloud(
     p_debate_id: debateId,
     p_option_index: choiceIndex,
   })
-  if (error || !data || typeof data !== 'object') return null
+  if (error || !data || typeof data !== 'object') {
+    if (import.meta.env.DEV || error) {
+      console.warn('[Talk Foot] cast_debate_vote', debateId, error?.message ?? 'empty')
+    }
+    return null
+  }
   const row = data as { picked?: number; counts?: unknown }
   const counts = parseCounts(row.counts, choiceCount)
   const picked =

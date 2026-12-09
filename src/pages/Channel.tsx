@@ -4250,8 +4250,7 @@ function MatchChannelPage() {
           {showLiveChat ? (
           <Card
             className={cn(
-              'tf-card-chat relative',
-              animationsOpen || livePanelOpen ? '!overflow-visible' : 'overflow-hidden',
+              'tf-card-chat relative overflow-hidden',
               isUpcoming
                 ? 'flex min-h-0 flex-1 flex-col max-md:min-h-0'
                 : 'flex min-h-0 flex-1 flex-col max-md:min-h-0 md:min-h-[360px]',
@@ -4418,7 +4417,7 @@ function MatchChannelPage() {
                 showMobileChannelChrome
                   ? 'shadow-none'
                   : 'shadow-[inset_0_0_0_1px_rgba(148,184,214,0.18)]',
-                'min-h-0 h-full max-md:max-h-none md:min-h-[240px] md:h-[min(58vh,560px)]',
+                'min-h-0 h-full max-md:h-0 max-md:flex-1 md:min-h-[240px] md:h-[min(58vh,560px)]',
               )}
             >
               {chatLocked ? (

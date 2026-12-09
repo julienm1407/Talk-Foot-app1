@@ -64,7 +64,7 @@ export function BottomNav() {
       <BottomNavMoreSheet open={moreOpen} onClose={closeMore} onNavigate={goTo} />
       <nav
         className={cn(
-          'tf-app-bottomnav border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-xl',
+          'tf-app-bottomnav border-t pb-[var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px))] backdrop-blur-xl',
           L
             ? 'border-tf-dark/12 bg-[color:var(--tf-page-bg-light)] shadow-[0_-8px_32px_rgba(2,52,88,0.08)]'
             : 'border-tf-dark-alt/50 bg-tf-dark shadow-[0_-12px_40px_rgba(0,0,0,0.35)]',

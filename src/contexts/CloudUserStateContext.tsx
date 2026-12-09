@@ -401,7 +401,11 @@ function CloudUserStateLoader({
     }
     if (isClerkAuthMode() && !clerkSessionId) {
       if (loadUserIdRef.current === user.id && readyRef.current) return
-      return
+      // Ne bloque pas indéfiniment l’UI (iOS WKWebView) si Clerk tarde.
+      const t = window.setTimeout(() => {
+        if (!readyRef.current) setReady(true)
+      }, 6_000)
+      return () => window.clearTimeout(t)
     }
     if (loadUserIdRef.current !== user.id) {
       loadUserIdRef.current = user.id
@@ -602,11 +606,15 @@ function CloudUserStateLoader({
           if (attempt > 0) await sleep(400 * attempt)
           if (cancelled) return
 
-          await ensureTalkFootSupabaseSession(sb)
+          await withTimeout(ensureTalkFootSupabaseSession(sb), 8_000, 'ensureTalkFootSupabaseSession')
           if (cancelled) return
 
           if (isClerkAuthMode()) {
-            const bindResult = await bindTalkfootActorSession(sb, user.id, clerkSessionId)
+            const bindResult = await withTimeout(
+              bindTalkfootActorSession(sb, user.id, clerkSessionId),
+              8_000,
+              'bindTalkfootActorSession',
+            )
             if (cancelled) return
             if (!bindResult.ok) {
               setLoadError(`Liaison session cloud échouée (${bindResult.error}). Recharge la page.`)
@@ -615,14 +623,22 @@ function CloudUserStateLoader({
             }
           }
 
-          let snapshot = await fetchTalkfootProfileSnapshot(sb, user.id)
+          let snapshot = await withTimeout(
+            fetchTalkfootProfileSnapshot(sb, user.id),
+            8_000,
+            'fetchTalkfootProfileSnapshot',
+          )
           if (cancelled) return
 
           if (!snapshot) {
-            const { data: authPayload } = await sb.auth.getUser()
+            const { data: authPayload } = await withTimeout(sb.auth.getUser(), 6_000, 'auth.getUser')
             const prov = authPayload.user?.app_metadata?.provider
             const oauthIncomplete = Boolean(prov && isTalkFootOAuthProvider(prov))
-            snapshot = await ensureTalkfootProfile(sb, user.id, displayName, !oauthIncomplete)
+            snapshot = await withTimeout(
+              ensureTalkfootProfile(sb, user.id, displayName, !oauthIncomplete),
+              8_000,
+              'ensureTalkfootProfile',
+            )
           }
 
           if (cancelled) return

@@ -3332,14 +3332,22 @@ body:has([data-tf-channel-dock='true']) .tf-channel-shell {
   }
 
   .tf-channel-live .tf-chat-scroll {
-    flex: 1 1 auto;
-    min-height: 16rem;
-    height: auto !important;
+    /* Hauteur bornée (flex) : sinon height:auto = pas de scroll sur Android WebView. */
+    flex: 1 1 0;
+    min-height: 0;
+    height: 0;
+    max-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
     /* Laisse voir les derniers messages au-dessus de la barre fixe + nav système. */
     padding-bottom: calc(5.75rem + var(--tf-sys-bottom-inset, 0px) + 0.75rem) !important;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain;
     touch-action: pan-y;
+  }
+
+  html.tf-native-android .tf-app-bottomnav {
+    padding-bottom: var(--tf-sys-bottom-inset, 48px);
   }
 
   .tf-chat-compose-spacer--channel {
