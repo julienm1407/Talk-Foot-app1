@@ -109,9 +109,24 @@ export function ChatFxBurstLayer({
 }) {
   const home = officialTeamColors(match.home)
   const away = officialTeamColors(match.away)
-  const side = burst?.camp === 'away' || kickoffTifo?.camp === 'away' || goalSide === 'away' ? 'away' : 'home'
-  const colors = side === 'away' ? away : home
-  const short = clubShort(side === 'away' ? match.away : match.home)
+  const neutralColors = { primary: '#64748b', secondary: '#94a3b8' } as const
+
+  // Ne pas retomber sur domicile quand le FX est en tribune neutre.
+  const fxCamp: TribuneCamp =
+    burst?.camp === 'away' || burst?.camp === 'home' || burst?.camp === 'neutral'
+      ? burst.camp
+      : kickoffTifo?.camp === 'away' || goalSide === 'away'
+        ? 'away'
+        : 'home'
+  const colors =
+    fxCamp === 'away' ? away : fxCamp === 'neutral' ? neutralColors : home
+  const chantLabels =
+    fxCamp === 'neutral'
+      ? (['Olé', 'Allez', 'Bravo'] as const)
+      : (['Olé', clubShort(fxCamp === 'away' ? match.away : match.home), 'Allez'] as const)
+  const tifoColors =
+    kickoffTifo?.camp === 'away' ? away : kickoffTifo?.camp === 'home' ? home : colors
+  const goalColors = goalSide === 'away' ? away : goalSide === 'home' ? home : colors
 
   return (
     <div className="pointer-events-none absolute inset-0 z-[15] overflow-hidden">
@@ -119,7 +134,7 @@ export function ChatFxBurstLayer({
         <div
           className="absolute inset-0 flex items-center justify-center"
           style={{
-            background: `repeating-linear-gradient(90deg, ${colors.primary} 0 18px, #fff 18px 24px, ${colors.secondary} 24px 42px)`,
+            background: `repeating-linear-gradient(90deg, ${tifoColors.primary} 0 18px, #fff 18px 24px, ${tifoColors.secondary} 24px 42px)`,
           }}
         >
           <div className="rounded-2xl bg-black/45 px-5 py-4 text-center shadow-2xl">
@@ -139,7 +154,7 @@ export function ChatFxBurstLayer({
       {goalSide ? (
         <div
           className="tf-live-goal-burst absolute inset-0"
-          style={{ background: `radial-gradient(circle at 50% 40%, ${colors.primary}cc, transparent 62%)` }}
+          style={{ background: `radial-gradient(circle at 50% 40%, ${goalColors.primary}cc, transparent 62%)` }}
         />
       ) : null}
 
@@ -174,7 +189,7 @@ export function ChatFxBurstLayer({
             <div className="absolute inset-x-0 bottom-0 h-full origin-bottom bg-white/20 [animation:tf-tribune-wave_0.95s_ease-in-out]" />
           ) : null}
           {burst.kind === 'chant'
-            ? ['Olé', short, 'Allez'].map((txt, i) => (
+            ? chantLabels.map((txt, i) => (
                 <span
                   key={txt}
                   className="absolute rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-black text-white"
