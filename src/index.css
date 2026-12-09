@@ -209,7 +209,11 @@ html.tf-native-android {
   );
 }
 
-/* Clavier ouvert : NE PAS annuler l’inset — sur S24 la gesture/nav reste au-dessus du WebView. */
+/* Clavier ouvert + Android adjustResize : le WebView est déjà au-dessus de l’IME.
+   Garder l’inset nav = gros trou entre clavier et « Écrire un message ». */
+html.tf-native-android.tf-keyboard-open {
+  --tf-sys-bottom-inset: 0px;
+}
 
 /* App native : ne pas hériter de la grosse police Android (sinon tout explose). */
 html.tf-native-shell {
@@ -3191,7 +3195,7 @@ body:has(.tf-chat-compose-mobile-shell--channel .tf-chat-field:focus) .tf-channe
 
 /* Dock masqué (clavier ou focus) : coller la saisie au-dessus de la barre système. */
 body:has(.tf-chat-compose-mobile-shell--channel .tf-chat-field:focus) .tf-chat-compose-mobile-shell--channel {
-  bottom: var(--tf-sys-bottom-inset, 0px) !important;
+  bottom: 0 !important;
   padding-bottom: 0.35rem;
 }
 
@@ -3209,18 +3213,15 @@ html.tf-keyboard-open .tf-app-bottomnav-mobile-shell {
   pointer-events: none !important;
 }
 
-/* Clavier ouvert : WebView se rétrécit (Android) — coller au bas *utile*, pas sous la nav. */
+/* Clavier ouvert : coller au bas utile (Android resize → inset déjà 0). */
 html.tf-keyboard-open .tf-chat-compose-mobile-shell,
 html.tf-keyboard-open .tf-chat-compose-mobile-shell--channel,
 html.tf-keyboard-open .tf-group-join-mobile-shell {
-  bottom: var(--tf-sys-bottom-inset, 0px) !important;
+  bottom: 0 !important;
   padding-bottom: 0.35rem;
 }
 
-/* Web / iOS (pas Android edge-to-edge) : coller à 0 ; iOS overlay remonte via --tf-keyboard-offset. */
-html.tf-keyboard-open:not(.tf-native-android) .tf-chat-compose-mobile-shell,
-html.tf-keyboard-open:not(.tf-native-android) .tf-chat-compose-mobile-shell--channel,
-html.tf-keyboard-open:not(.tf-native-android) .tf-group-join-mobile-shell {
+html.tf-native-android.tf-keyboard-open .tf-chat-compose-mobile-shell--channel {
   bottom: 0 !important;
 }
 
@@ -3240,8 +3241,13 @@ html.tf-keyboard-open body:has([data-tf-channel-dock='true']) .tf-channel-shell 
 }
 
 /* Uniquement la hauteur de la barre « Écrire un message », pas dock + nav. */
-html.tf-keyboard-open .tf-chat-compose-spacer {
-  height: 3.75rem !important;
+html.tf-keyboard-open .tf-chat-compose-spacer,
+html.tf-keyboard-open .tf-chat-compose-spacer--channel {
+  height: 3.5rem !important;
+}
+
+html.tf-keyboard-open .tf-channel-live .tf-chat-scroll {
+  padding-bottom: 0.35rem !important;
 }
 
 html.tf-keyboard-open:has(.tf-chat-compose-mobile-shell:focus-within) .tf-group-salon-tools,
@@ -3339,8 +3345,8 @@ body:has([data-tf-channel-dock='true']) .tf-channel-shell {
     max-height: 100%;
     overflow-x: hidden;
     overflow-y: auto;
-    /* Laisse voir les derniers messages au-dessus de la barre fixe + nav système. */
-    padding-bottom: calc(5.75rem + var(--tf-sys-bottom-inset, 0px) + 0.75rem) !important;
+    /* Le spacer gère la place du composer — ne pas re-compter inset/nav ici. */
+    padding-bottom: 0.5rem !important;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain;
     touch-action: pan-y;
@@ -3350,8 +3356,9 @@ body:has([data-tf-channel-dock='true']) .tf-channel-shell {
     padding-bottom: var(--tf-sys-bottom-inset, 48px);
   }
 
+  /* Hauteur barre « Écrire un message » seule (le composer fixed gère déjà l’inset). */
   .tf-chat-compose-spacer--channel {
-    height: calc(5.75rem + var(--tf-sys-bottom-inset, 0px)) !important;
+    height: 4.25rem !important;
   }
 }
 
@@ -3559,17 +3566,23 @@ body:has([data-tf-channel-dock='true']) .tf-channel-shell {
   min-height: 0;
 }
 
-.tf-bet-sheet-embedded .tf-bet-sheet--dense {
-  height: auto;
-  min-height: 0;
-  max-height: none;
-}
-
-/* Feuille de paris mobile — hauteur explicite (Safari iOS + flex-1). */
+/* Feuille de paris mobile — hauteur explicite (modale plein écran). */
 .tf-bet-sheet--dense {
   height: min(88dvh, 620px);
   min-height: min(72dvh, 480px);
   max-height: min(88dvh, 620px);
+}
+
+/* Pronos embarqués Channel : jamais de min 72dvh (sinon scroll parent bloqué). */
+.tf-bet-sheet-embedded.tf-bet-sheet--dense,
+.tf-bet-sheet-embedded .tf-bet-sheet--dense,
+.tf-channel-mobile-sheet-panel--paris .tf-bet-sheet--dense,
+.tf-bet-widget--embedded,
+.tf-bet-widget--embedded .tf-bet-sheet--dense {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
 }
 
 .tf-bet-sheet-layer {

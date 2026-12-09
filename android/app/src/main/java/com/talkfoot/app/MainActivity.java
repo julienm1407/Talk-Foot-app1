@@ -57,6 +57,7 @@ public class MainActivity extends BridgeActivity {
     ViewCompat.setOnApplyWindowInsetsListener(webView, (v, insets) -> {
       Insets status = insets.getInsets(WindowInsetsCompat.Type.statusBars());
       Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
+      Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
       DisplayMetrics dm = getResources().getDisplayMetrics();
       float density = dm != null && dm.density > 0 ? dm.density : 1f;
 
@@ -64,7 +65,12 @@ public class MainActivity extends BridgeActivity {
       int bottomCss = Math.max(0, Math.round(Math.max(nav.bottom, 0) / density));
       // Plancher Samsung / edge-to-edge quand le système renvoie 0.
       if (topCss < 24) topCss = 28;
-      if (bottomCss < 48) bottomCss = 48;
+      // Clavier ouvert (adjustResize) : ne pas forcer 48px → trou au-dessus de l’IME.
+      if (ime.bottom > 0) {
+        bottomCss = 0;
+      } else if (bottomCss < 48) {
+        bottomCss = 48;
+      }
 
       final int top = topCss;
       final int bottom = bottomCss;

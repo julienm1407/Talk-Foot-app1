@@ -670,8 +670,10 @@ export function BetWidget({
   return (
     <div
       className={cn(
-        'tf-bet-widget relative flex h-full flex-col overflow-hidden rounded-xl border bg-[#0b1f34] shadow-[0_10px_20px_rgba(2,8,18,0.26)]',
-        sheetEmbedded ? 'min-h-0 flex-1 border-0 bg-transparent p-0 shadow-none' : 'min-h-[12rem]',
+        'tf-bet-widget relative flex flex-col rounded-xl border bg-[#0b1f34] shadow-[0_10px_20px_rgba(2,8,18,0.26)]',
+        sheetEmbedded
+          ? 'tf-bet-widget--embedded h-auto min-h-0 flex-none overflow-visible border-0 bg-transparent p-0 shadow-none'
+          : 'h-full min-h-[12rem] overflow-hidden',
         compactProminent
           ? 'border-emerald-400/45 ring-1 ring-emerald-400/20'
           : 'border-[#3a6690]/55',
@@ -864,7 +866,7 @@ export function BetWidget({
         <div
           className={cn(
             sheetEmbedded
-              ? 'tf-bet-sheet-embedded flex min-h-0 flex-1 flex-col overflow-visible'
+              ? 'tf-bet-sheet-embedded flex h-auto min-h-0 flex-none flex-col overflow-visible'
               : cn(
                   'fixed inset-0 flex flex-col justify-end sm:justify-center sm:p-4',
                   sheetDense ? 'z-[2147482505]' : 'z-[88]',
@@ -889,7 +891,7 @@ export function BetWidget({
             className={cn(
               'relative z-10 mx-auto flex w-full flex-col border shadow-2xl tf-bet-sheet',
               sheetEmbedded
-                ? 'min-h-0 flex-1 overflow-visible rounded-xl tf-bet-sheet--dense'
+                ? 'h-auto min-h-0 flex-none overflow-visible rounded-xl tf-bet-sheet--dense'
                 : 'overflow-hidden rounded-t-3xl sm:rounded-3xl',
               sheetDense && !sheetEmbedded && 'tf-bet-sheet--dense max-w-lg',
               sheetLight

@@ -3864,7 +3864,13 @@ function MatchChannelPage() {
         </nav>
       ) : null}
       {showMobileChannelChrome && channelView !== 'tribune' ? (
-        <div className="relative z-10 mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-[#3470a0]/35 bg-[#082038]/92 p-2.5">
+        <div
+          className={cn(
+            'relative z-10 mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-[#3470a0]/35 bg-[#082038]/92 p-2.5',
+            channelView === 'pronos' &&
+              'tf-channel-mobile-paris tf-channel-mobile-sheet-panel--paris touch-pan-y',
+          )}
+        >
           {channelView === 'compo' ? (
             <div className="space-y-2">
               <div className="flex gap-1">
