@@ -5,7 +5,7 @@ import { renderMatchRecapStory } from '../../utils/renderMatchRecapStory'
 import { APP_ONELINK_URL } from '../../config/appStores'
 import { formatScorersLine, type MatchRecapModel } from '../../utils/matchRecap'
 import { TF_FOCUS_VISIBLE } from '../../theme/designSystem'
-import { ambiancePercents, readLiveTribuneCamp } from '../../utils/liveTribuneCamp'
+import { readLiveTribuneCamp } from '../../utils/liveTribuneCamp'
 import { renderTribuneSouvenir } from '../../utils/renderTribuneSouvenir'
 import { hubTeamLabel } from '../../utils/teamCardLabel'
 
@@ -33,7 +33,8 @@ export function MatchRecapCard({
             match,
             camp,
             campCount: 1,
-            ambiancePercent: ambiancePercents(1, 1).home,
+            scorersLine: scorersLine || undefined,
+            bestMoment: topMessages[0]?.text ?? null,
           })
         : await renderMatchRecapStory(recap)
       const vs = `${hubTeamLabel(match.home)}–${hubTeamLabel(match.away)}`

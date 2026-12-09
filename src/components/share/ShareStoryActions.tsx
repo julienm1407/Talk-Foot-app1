@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Bet } from '../../types/bet'
 import type { Match } from '../../types/match'
 import { useAuth } from '../../contexts/AuthContext'
 import { useUserBets } from '../../hooks/useUserBets'
 import { useLeaderboard } from '../../hooks/useLeaderboard'
+import { useMatches } from '../../contexts/MatchesContext'
+import { useFanPreferences } from '../../contexts/FanPreferencesContext'
 import { cn } from '../../utils/cn'
 import { resolveTeamLogoUrl } from '../../utils/catalogLogos'
 import {
@@ -18,16 +20,30 @@ import {
 } from '../../utils/tribuneShareLinks'
 import { nativeShareStory } from '../../utils/shareStoryCard'
 import { renderPronoShareCards } from '../../utils/renderPronoShareCard'
+import { renderTribuneSouvenir } from '../../utils/renderTribuneSouvenir'
 import { fetchMatchPronoTally } from '../../lib/supabase/matchPronoTally'
 import { publishPronoShare } from '../../lib/supabase/pronoShares'
 import type { PronoSharePayload } from '../../utils/pronoSharePayload'
 import { MIN_COMMUNITY_VOTES, randomShareId } from '../../utils/pronoSharePayload'
+import { formatScorersLine, scorersFromHighlights } from '../../utils/matchRecap'
+import type { Highlight } from '../../data/highlights'
+import { readLiveTribuneCamp, type TribuneCamp } from '../../utils/liveTribuneCamp'
+import { hubTeamLabel } from '../../utils/teamCardLabel'
+import { teamIsClub } from '../../utils/clubIdentity'
+import { talkFootKickoffLine } from '../../utils/talkFootMatchWhen'
+import { APP_ONELINK_URL } from '../../config/appStores'
 
 type Props = {
   match: Match
   bet?: Bet | null
   kind: 'prono' | 'tribune'
   bestMessage?: string | null
+  highlights?: Highlight[]
+  campCount?: number
+  messageCount?: number
+  smokeCount?: number
+  motmLabel?: string | null
+  camp?: TribuneCamp | null
   className?: string
   tone?: 'light' | 'dark'
 }
@@ -40,15 +56,52 @@ type Preview = {
   shareUrl: string
 }
 
-export function ShareStoryActions({ match, bet, kind, className, tone = 'dark' }: Props) {
+export function ShareStoryActions({
+  match,
+  bet,
+  kind,
+  bestMessage,
+  highlights = [],
+  campCount = 0,
+  messageCount = 0,
+  smokeCount = 0,
+  motmLabel = null,
+  camp: campProp = null,
+  className,
+  tone = 'dark',
+}: Props) {
   const { user } = useAuth()
   const [allBets] = useUserBets()
   const { myRank } = useLeaderboard()
+  const { matches } = useMatches()
+  const { favoriteClubIds } = useFanPreferences()
   const [busy, setBusy] = useState(false)
   const [hint, setHint] = useState<string | null>(null)
   const [preview, setPreview] = useState<Preview | null>(null)
   const displayName = user?.displayName?.trim() || 'Supporteur'
   const lost = kind === 'prono' && bet?.status === 'lost'
+
+  const nextMatch = useMemo(() => {
+    const clubIds = favoriteClubIds.filter(Boolean)
+    const pool = matches
+      .filter((m) => m.status === 'upcoming' && m.id !== match.id)
+      .sort((a, b) => +new Date(a.kickoffAt) - +new Date(b.kickoffAt))
+    if (clubIds.length) {
+      const hit = pool.find(
+        (m) => clubIds.some((id) => teamIsClub(m.home, id) || teamIsClub(m.away, id)),
+      )
+      if (hit) return hit
+    }
+    return (
+      pool.find(
+        (m) =>
+          teamIsClub(m.home, match.home.id) ||
+          teamIsClub(m.away, match.home.id) ||
+          teamIsClub(m.home, match.away.id) ||
+          teamIsClub(m.away, match.away.id),
+      ) ?? null
+    )
+  }, [matches, favoriteClubIds, match])
 
   useEffect(() => {
     return () => {
@@ -64,17 +117,42 @@ export function ShareStoryActions({ match, bet, kind, className, tone = 'dark' }
     setBusy(true)
     setHint(null)
     try {
-      const pick = bet
-        ? formatShareStoryPick(bet, match)
-        : {
-            marketLabel: 'Tribune',
-            hero: `J’étais là`,
-            outcome: 'J’ÉTAIS LÀ',
-            team: `${match.home.shortName}–${match.away.shortName}`,
-          }
+      if (kind === 'tribune') {
+        const camp = campProp ?? readLiveTribuneCamp(match.id) ?? 'neutral'
+        const scorersLine = formatScorersLine(scorersFromHighlights(highlights))
+        const pick = bet ? formatShareStoryPick(bet, match) : null
+        const blob = await renderTribuneSouvenir({
+          match,
+          camp,
+          campCount: Math.max(campCount, camp === 'neutral' ? 1 : campCount),
+          messageCount,
+          smokeCount,
+          scorersLine: scorersLine || undefined,
+          pronoLabel: pick ? pick.hero : null,
+          pronoWon: bet ? bet.status === 'won' : null,
+          bestMoment: bestMessage ?? null,
+          motmLabel,
+          nextMatchLabel: nextMatch
+            ? `${hubTeamLabel(nextMatch.home)} – ${hubTeamLabel(nextMatch.away)}`
+            : null,
+          nextMatchWhen: nextMatch ? talkFootKickoffLine(nextMatch.kickoffAt) : null,
+        })
+        const shareUrl = tribuneShareUrl(match.id, 'share_tribune')
+        if (preview?.objectUrl) URL.revokeObjectURL(preview.objectUrl)
+        setPreview({
+          objectUrl: URL.createObjectURL(blob),
+          blob,
+          fileName: 'talk-foot-tribune.png',
+          text: `J’étais en tribune ${match.home.shortName}–${match.away.shortName} 👉 ${APP_ONELINK_URL.replace(/^https?:\/\//, '')}`,
+          shareUrl,
+        })
+        return
+      }
+
+      const pick = formatShareStoryPick(bet!, match)
       const vote = await fetchMatchPronoTally(match.id)
       const form = recentFormLine(allBets)
-      const state = kind === 'tribune' ? 'open' : bet?.status === 'won' ? 'won' : bet?.status === 'lost' ? 'lost' : 'open'
+      const state = bet?.status === 'won' ? 'won' : bet?.status === 'lost' ? 'lost' : 'open'
       const sharerId = user?.id ?? 'anon'
       const payload: PronoSharePayload = {
         v: 1,
@@ -124,19 +202,13 @@ export function ShareStoryActions({ match, bet, kind, className, tone = 'dark' }
         invite: '',
       }
       const reservedId = randomShareId()
-      let shareUrl =
-        kind === 'prono'
-          ? pronoSharePageUrl(reservedId, { src: 'share_prono', from: sharerId })
-          : tribuneShareUrl(match.id, 'share_tribune')
-      const inviteDraft = bet
-        ? formatPronoShareInvite(bet, match, shareUrl)
-        : `J’étais en tribune ${match.home.shortName}–${match.away.shortName} 👉 ${shareUrl.replace(/^https?:\/\//, '')}`
-      payload.invite = inviteDraft
+      let shareUrl = pronoSharePageUrl(reservedId, { src: 'share_prono', from: sharerId })
+      payload.invite = formatPronoShareInvite(bet!, match, shareUrl)
       let { story: finalStory, og } = await renderPronoShareCards(payload, shareUrl)
       const published = await publishPronoShare({ id: reservedId, payload, story: finalStory, og })
-      if (kind === 'prono' && published.id !== reservedId) {
+      if (published.id !== reservedId) {
         shareUrl = pronoSharePageUrl(published.id, { src: 'share_prono', from: sharerId })
-        payload.invite = bet ? formatPronoShareInvite(bet, match, shareUrl) : inviteDraft
+        payload.invite = formatPronoShareInvite(bet!, match, shareUrl)
         const again = await renderPronoShareCards(payload, shareUrl)
         finalStory = again.story
       }
@@ -144,7 +216,7 @@ export function ShareStoryActions({ match, bet, kind, className, tone = 'dark' }
       setPreview({
         objectUrl: URL.createObjectURL(finalStory),
         blob: finalStory,
-        fileName: kind === 'prono' ? 'talk-foot-prono.png' : 'talk-foot-tribune.png',
+        fileName: 'talk-foot-prono.png',
         text: payload.invite,
         shareUrl,
       })
@@ -218,34 +290,26 @@ export function ShareStoryActions({ match, bet, kind, className, tone = 'dark' }
                 <p className="text-[10px] font-black uppercase tracking-[0.16em] text-sky-200/80">Aperçu story</p>
                 <img
                   src={preview.objectUrl}
-                  alt="Carte Talk Foot à partager"
-                  className="mt-2 w-full rounded-xl bg-[#0b1b2f]"
+                  alt=""
+                  className="mt-2 w-full rounded-xl border border-white/10"
                 />
-                <div className="mt-3 flex flex-col gap-2">
+                <div className="mt-3 flex gap-2">
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => void shareFromPreview()}
-                    className="rounded-full bg-tf-cta px-3 py-2.5 text-xs font-black text-white"
+                    className="flex-1 rounded-xl bg-tf-cta py-2.5 text-sm font-black text-white disabled:opacity-60"
                   >
-                    {busy ? 'Ouverture…' : 'Partager (Instagram, Snapchat, WhatsApp…)'}
+                    Partager
                   </button>
                   <button
                     type="button"
-                    disabled={busy}
-                    onClick={() => void shareFromPreview()}
-                    className="rounded-full border border-white/20 px-3 py-2.5 text-xs font-black text-white"
+                    onClick={closePreview}
+                    className="rounded-xl border border-white/20 px-3 py-2.5 text-sm font-bold text-white/80"
                   >
-                    Story Instagram
-                  </button>
-                  <button type="button" onClick={closePreview} className="py-1 text-xs font-semibold text-sky-200/80">
                     Fermer
                   </button>
                 </div>
-                {hint ? <p className="mt-2 text-[11px] font-semibold text-sky-100">{hint}</p> : null}
-                <p className="mt-2 text-[10px] font-semibold leading-snug text-sky-200/70">
-                  Dans la feuille, choisis Instagram (story) ou Snapchat. Le QR ouvre le lien court.
-                </p>
               </div>
             </div>,
             document.body,

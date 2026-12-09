@@ -10,7 +10,7 @@ import { markGuestFirstAction } from '../../utils/guestFirstAction'
 import { getSupabaseBrowserClient } from '../../lib/supabase/client'
 import { isSupabaseConfigured } from '../../lib/supabase/isEnabled'
 import { castDebateVoteCloud, fetchDebateVoteStats } from '../../lib/supabase/debateVotes'
-import { ensureTalkFootSupabaseSession } from '../../lib/supabase/talkfootSession'
+import { ensureAnonymousChatSessionForSend } from '../../lib/supabase/ensureSession'
 import { useAuth } from '../../contexts/AuthContext'
 
 export function DebateQuickVote({
@@ -24,7 +24,8 @@ export function DebateQuickVote({
 }) {
   const opts = choices.map((c) => c.trim()).filter(Boolean).slice(0, 3)
   const { user, isReady } = useAuth()
-  const [rec, setRec] = useState<DebateVoteRecord | null>(() => readDebateVote(debateId))
+  const voterKey = user?.id?.trim() || 'guest'
+  const [rec, setRec] = useState<DebateVoteRecord | null>(() => readDebateVote(debateId, voterKey))
   const [busy, setBusy] = useState(false)
   const [cloudError, setCloudError] = useState<string | null>(null)
   const voters = rec ? rec.counts.reduce((s, n) => s + Math.max(0, n), 0) : 0
@@ -40,15 +41,23 @@ export function DebateQuickVote({
     if (!sb) return
     const next = await fetchDebateVoteStats(sb, debateId, opts.length)
     if (next) {
-      setRec(next)
+      const localPick = readDebateVote(debateId, voterKey)
+      setRec({
+        counts: next.counts,
+        picked: next.picked >= 0 ? next.picked : localPick?.picked ?? -1,
+      })
       setCloudError(null)
     }
-  }, [debateId, opts.length])
+  }, [debateId, opts.length, voterKey])
 
   useEffect(() => {
     if (!isReady) return
     void refreshCloud()
   }, [isReady, refreshCloud])
+
+  useEffect(() => {
+    setRec(readDebateVote(debateId, voterKey))
+  }, [debateId, voterKey])
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return
@@ -79,24 +88,28 @@ export function DebateQuickVote({
     setBusy(true)
     setCloudError(null)
     try {
-      const loggedIn = Boolean(user && !user.isAnonymous)
-      if (isSupabaseConfigured() && loggedIn) {
+      if (isSupabaseConfigured()) {
         const sb = getSupabaseBrowserClient()
         if (sb) {
-          await ensureTalkFootSupabaseSession(sb)
-          const next = await castDebateVoteCloud(sb, debateId, i, opts.length)
-          if (next) {
-            setRec(next)
-            return
+          const session = await ensureAnonymousChatSessionForSend(sb, {
+            forceForSend: true,
+            displayName: user?.displayName,
+          })
+          if (session?.user) {
+            const next = await castDebateVoteCloud(sb, debateId, i, opts.length)
+            if (next) {
+              setRec(next)
+              castDebateVoteLocal(debateId, i, opts.length, session.user.id, next.counts)
+              return
+            }
+            setCloudError('Vote non synchronisé — réessaie.')
+          } else {
+            setCloudError('Session invité indisponible — active Anonymous ou reconnecte-toi.')
           }
-          setCloudError('Vote non synchronisé — réessaie.')
-          // Optimistic local seulement en secours (ne remplace pas le cloud).
-          setRec(castDebateVoteLocal(debateId, i, opts.length))
-          return
         }
       }
-      // Invité / non connecté : local uniquement.
-      setRec(castDebateVoteLocal(debateId, i, opts.length))
+      // Secours offline : pick local scoped par votant (ne bloque pas les autres appareils).
+      setRec(castDebateVoteLocal(debateId, i, opts.length, voterKey, rec?.counts))
     } finally {
       setBusy(false)
     }
@@ -110,10 +123,10 @@ export function DebateQuickVote({
             <button
               key={`${debateId}-bar-${i}`}
               type="button"
-              disabled={busy || !user || user.isAnonymous}
+              disabled={busy}
               onClick={() => void onVote(i)}
               className="block w-full text-left disabled:opacity-80"
-              title={user && !user.isAnonymous ? 'Changer de vote' : 'Connecte-toi pour voter'}
+              title="Changer de vote"
             >
               <div className="mb-0.5 flex items-center justify-between gap-2 text-[11px] font-black text-white">
                 <span className="min-w-0">{label}</span>

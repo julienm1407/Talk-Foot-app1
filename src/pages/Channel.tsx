@@ -1918,16 +1918,24 @@ function MatchChannelPage() {
     }))
     const camp = liveCamp ?? readLiveTribuneCamp(match.id)
     const campLabel =
-      camp === 'away' ? match.away.shortName : camp === 'home' ? match.home.shortName : match.home.shortName
-    const pct = camp === 'away' ? tribuneAmbiance.matchAwayPct : tribuneAmbiance.matchHomePct
-    const n = camp === 'away' ? tribuneCounts.away : tribuneCounts.home
+      camp === 'away' ? match.away.shortName : camp === 'home' ? match.home.shortName : 'Neutre'
+    const pct =
+      camp === 'away'
+        ? tribuneAmbiance.matchAwayPct
+        : camp === 'home'
+          ? tribuneAmbiance.matchHomePct
+          : null
+    const n =
+      camp === 'away' ? tribuneCounts.away : camp === 'home' ? tribuneCounts.home : tribuneCounts.neutral
     const nLabel = formatSocialCount(n)
-    const palier = tifoTierThreshold(n)
+    const palier = camp === 'home' || camp === 'away' ? tifoTierThreshold(n) : 0
     const parts =
-      pct == null
-        ? ['Ambiance : pas encore assez de monde']
+      camp === 'neutral' || pct == null
+        ? nLabel
+          ? [`Tribune Neutre · ${nLabel} supporter${n > 1 ? 's' : ''}`]
+          : ['Tribune Neutre']
         : [`Ambiance du match ${campLabel} ${pct} %`]
-    if (nLabel) parts.push(`${nLabel} supporters`)
+    if (nLabel && camp !== 'neutral') parts.push(`${nLabel} supporter${n > 1 ? 's' : ''}`)
     if (palier > 0) parts.push(`Tifo palier ${palier}`)
     return {
       match,
@@ -4505,12 +4513,39 @@ function MatchChannelPage() {
                           ? 'Les meilleurs messages, puis tout le fil.'
                           : 'Le fil reste lisible après le match.'}
                       </p>
-                      {match && (tribuneShareBet || bestOwnLikedMessage) ? (
+                      {match ? (
                         <ShareStoryActions
                           match={match}
                           bet={tribuneShareBet}
                           kind="tribune"
                           bestMessage={bestOwnLikedMessage}
+                          highlights={smTimelineHighlights}
+                          camp={liveCamp}
+                          campCount={
+                            liveCamp === 'away'
+                              ? tribuneCounts.away
+                              : liveCamp === 'home'
+                                ? tribuneCounts.home
+                                : tribuneCounts.neutral
+                          }
+                          messageCount={filteredChatMessages.filter((m) => m.userId !== 'system').length}
+                          motmLabel={(() => {
+                            const motm = polls.find((p) => p.kind === 'motm' || /homme du match/i.test(p.question))
+                            if (!motm?.options?.length) return null
+                            let best = motm.options[0]
+                            let bestN = motm.counts[best.id] ?? 0
+                            for (const o of motm.options) {
+                              const n = motm.counts[o.id] ?? 0
+                              if (n > bestN) {
+                                best = o
+                                bestN = n
+                              }
+                            }
+                            if (bestN <= 0) return null
+                            const total = Object.values(motm.counts).reduce((s, n) => s + n, 0)
+                            const pct = total > 0 ? Math.round((bestN / total) * 100) : 0
+                            return `${best.label} · ${pct} %`
+                          })()}
                           tone={L ? 'light' : 'dark'}
                         />
                       ) : null}

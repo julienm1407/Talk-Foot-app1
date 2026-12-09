@@ -307,13 +307,21 @@ export function useTribuneOfficialMatchPosts({
         if (seenKeys.current.has(key)) continue
         seenKeys.current.add(key)
         void postOfficialTribune(match.id, `${min ?? '?'}’ Penalty${team ? ` ${team}` : ''}`, min, key)
-      } else if (/changement|substitution|remplacé|replaced/i.test(raw)) {
+      } else if (/changement|substitution|remplacé|replaced|remplace|comes on for/i.test(raw)) {
         const key = `sub:${match.id}:${min}:${frDetail.slice(0, 40).toLowerCase()}`
         if (seenKeys.current.has(key)) continue
         seenKeys.current.add(key)
+        const body = frDetail
+          .replace(/^(changement|remplacement)\s*(pour|:)?\s*/i, '')
+          .replace(/\.\s*$/, '')
+          .trim()
+        const minLabel = min != null ? `${min}'` : "?'"
+        const teamPart = team ? ` ${team}` : ''
         void postOfficialTribune(
           match.id,
-          `${min ?? '?'}’ Changement${frDetail ? ` — ${frDetail}` : ''}`,
+          body
+            ? `🔁 ${minLabel} Remplacement${teamPart} : ${body}`
+            : `🔁 ${minLabel} Remplacement${teamPart}`.trim(),
           min,
           key,
         )

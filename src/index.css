@@ -3338,9 +3338,9 @@ body:has([data-tf-channel-dock='true']) .tf-channel-shell {
   }
 
   .tf-channel-live .tf-chat-scroll {
-    /* Tribune : le fil doit occuper au moins ~60 % de l’écran. */
+    /* Remplit toute la hauteur jusqu’au composer — pas de min 60dvh (grand vide). */
     flex: 1 1 0;
-    min-height: min(60dvh, 60%);
+    min-height: 0;
     height: 0;
     max-height: 100%;
     overflow-x: hidden;
@@ -3532,7 +3532,11 @@ body:has([data-tf-channel-dock='true']) .tf-channel-shell {
 .tf-channel-mobile-paris {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: visible;
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   touch-action: pan-y;
 }
 

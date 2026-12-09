@@ -31,7 +31,8 @@ function clubShort(team: Match['home']): string {
 
 function supporterLine(count: number): string | null {
   const n = formatSocialCount(count)
-  return n ? `${n} supporters` : null
+  if (!n) return null
+  return count === 1 ? '1 supporter' : `${n} supporters`
 }
 
 export function MatchLiveTribune({
@@ -145,8 +146,7 @@ export function MatchLiveTribune({
       const blob = await renderTribuneSouvenir({
         match,
         camp,
-        campCount: myCount,
-        ambiancePercent: camp === 'away' ? awayPct : homePct,
+        campCount: Math.max(1, myCount),
       })
       const vs = `${homeName}–${awayName}`
       const out = await nativeShareStory({

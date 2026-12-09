@@ -124,10 +124,10 @@ function frenchEventSentence(
   if (u.includes('SUBSTITUT') || u === 'SUB' || u.includes('SUBSTITUTION')) {
     const outName = eventPlayerLabel(ev)
     const inName = eventPlayerLabel(ev, true)
-    if (outName && inName) return `Changement : ${outName} remplacé par ${inName}.`
-    if (inName) return `Entrée de ${inName}.`
-    if (outName) return `Sortie de ${outName}.`
-    return 'Changement.'
+    if (outName && inName) return `${inName} remplace ${outName}`
+    if (inName) return `Entrée de ${inName}`
+    if (outName) return `Sortie de ${outName}`
+    return 'Remplacement'
   }
   if (type === 'But' && scorerName) {
     const og = eventDevIsOwnGoal(u) ? ' contre son camp' : ''

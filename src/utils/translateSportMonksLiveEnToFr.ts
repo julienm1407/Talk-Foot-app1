@@ -58,7 +58,23 @@ const SENTENCE_RULES: Array<{ re: RegExp; fr: string }> = [
   },
   {
     re: /^Substitution,?\s*(.+?)\.\s*(.+?)\s+replaces\s+(.+?)\.?$/i,
-    fr: 'Changement pour $1 : $3 remplacé par $2.',
+    fr: 'Remplacement $1 : $2 remplace $3.',
+  },
+  {
+    re: /^(?:for\s+)?(.+?):\s*(.+?)\s+comes on for\s+(.+?)\.?$/i,
+    fr: 'Remplacement $1 : $2 remplace $3.',
+  },
+  {
+    re: /^(.+?)\s+comes on for\s+(.+?)\.?$/i,
+    fr: '$1 remplace $2.',
+  },
+  {
+    re: /^(.+?)\s+replaces\s+(.+?)\.?$/i,
+    fr: '$1 remplace $2.',
+  },
+  {
+    re: /^Substitution\s*[—–:-]?\s*(.+?)\.?$/i,
+    fr: 'Remplacement : $1.',
   },
   {
     re: /^Corner,?\s*(.+?)\.\s*Conceded by (.+?)\.?$/i,
@@ -394,6 +410,8 @@ function finalizeLiveTextFr(s: string): string {
     .replace(/\ben attack\b/gi, 'en attaque')
     .replace(/\bdefense\b/gi, 'défense')
     .replace(/\bbegins\b/gi, 'Coup d’envoi')
+    // Doublons type « 90' Changement — Changement : … »
+    .replace(/\b(changement|remplacement)\s*[—–:-]\s*\1\s*:?/gi, '$1 :')
     .replace(/\.\.$/, '.')
     .trim()
 }
@@ -409,7 +427,7 @@ export function translateSportMonksLiveTextToFr(raw: string): string {
   if (fromRules !== stripped) return finalizeLiveTextFr(fromRules)
 
   const looksEn =
-    /\b(the|and|after|before|awarded|corner|kick|foul|card|substitution|referee|goal|goals?|offside|penalty|attempt|saved|missed|blocked|concession|injury|stoppage|leading|ends|won|wins|defense|attack|underway|save|against|with|half|match|shown|beat|beating|begins|replaces|conceded|footed|assisted|header)\b/i.test(
+    /\b(the|and|after|before|awarded|corner|kick|foul|card|substitution|referee|goal|goals?|offside|penalty|attempt|saved|missed|blocked|concession|injury|stoppage|leading|ends|won|wins|defense|attack|underway|save|against|with|half|match|shown|beat|beating|begins|replaces|comes|conceded|footed|assisted|header)\b/i.test(
       stripped,
     )
 
