@@ -84,7 +84,7 @@ export function CreateMatchPrivateSalonButton({
         className={cn(
           'touch-manipulation rounded-full font-black',
           compact
-            ? 'inline-flex min-h-7 items-center justify-center px-2 py-1 text-[10px] whitespace-nowrap'
+            ? 'inline-flex h-7 w-7 items-center justify-center rounded-full px-0 text-[13px]'
             : 'px-3 py-1.5 text-[11px]',
           light
             ? compact
@@ -96,7 +96,7 @@ export function CreateMatchPrivateSalonButton({
           busy && 'opacity-50',
         )}
       >
-        {compact ? '🔒 Salon privé' : 'Créer mon salon pour ce match'}
+        {compact ? '🔒' : 'Créer mon salon pour ce match'}
       </button>
       {hint && !compact ? <p className="mt-1 text-[10px] font-semibold text-rose-300">{hint}</p> : null}
       {hint && compact && portalRoot

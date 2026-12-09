@@ -659,6 +659,7 @@ function LiveHeaderScorers({
   goals,
   align,
   light,
+  maxVisible = 3,
 }: {
   goals: {
     name: string
@@ -668,8 +669,21 @@ function LiveHeaderScorers({
   }[]
   align: 'left' | 'right'
   light: boolean
+  maxVisible?: number
 }) {
   if (!goals.length) return null
+  const lines = goals.flatMap((g) =>
+    (g.minutes.length ? g.minutes : [{ minute: 0 }]).map((m) => ({
+      name: g.name,
+      assistName: g.assistName,
+      ownGoal: g.ownGoal,
+      minuteLabel:
+        formatGoalEventMinute(m.minute, { inSecondHalf: m.inSecondHalf, inExtraTime: m.inExtraTime }) ||
+        (m.minute > 0 ? `${m.minute}'` : ''),
+    })),
+  )
+  const shown = lines.slice(0, Math.max(1, maxVisible))
+  const extra = lines.length - shown.length
   return (
     <ul
       className={cn(
@@ -678,42 +692,33 @@ function LiveHeaderScorers({
       )}
       aria-label={align === 'right' ? 'Buteurs extérieur' : 'Buteurs domicile'}
     >
-      {goals.map((g, i) => {
-        const minuteLabels = g.minutes
-          .map((m) =>
-            formatGoalEventMinute(m.minute, { inSecondHalf: m.inSecondHalf, inExtraTime: m.inExtraTime }) ||
-            `${m.minute}'`,
-          )
-          .join(', ')
+      {shown.map((g, i) => {
+        const name = formatGoalScorerLabel(g.name, g.assistName, { ownGoal: g.ownGoal })
         return (
           <li
-            key={`${g.name}-${g.minutes.map((m) => m.minute).join(',')}-${i}`}
+            key={`${g.name}-${g.minuteLabel}-${i}`}
             className={cn(
-              'flex max-w-full min-w-0 flex-nowrap items-baseline gap-1 text-[10px] font-bold leading-none sm:text-[11px]',
+              'max-w-full min-w-0 truncate whitespace-nowrap text-[11px] font-bold leading-none',
               light ? 'text-emerald-800' : 'text-cyan-100',
+              g.ownGoal && (light ? 'text-red-700' : 'text-red-400'),
             )}
+            title={`${name} ${g.minuteLabel}`.trim()}
           >
-            <span
-              className={cn(
-                'min-w-0 truncate whitespace-nowrap',
-                g.ownGoal && (light ? 'text-red-700' : 'text-red-400'),
-              )}
-            >
-              ⚽ {formatGoalScorerLabel(g.name, g.assistName, { ownGoal: g.ownGoal })}
-            </span>
-            {minuteLabels ? (
-              <span
-                className={cn(
-                  'shrink-0 whitespace-nowrap tabular-nums opacity-90',
-                  light ? 'text-emerald-900/80' : 'text-cyan-200/85',
-                )}
-              >
-                {minuteLabels}
-              </span>
-            ) : null}
+            ⚽ {name}
+            {g.minuteLabel ? ` ${g.minuteLabel}` : ''}
           </li>
         )
       })}
+      {extra > 0 ? (
+        <li
+          className={cn(
+            'text-[11px] font-black leading-none',
+            light ? 'text-emerald-800/80' : 'text-cyan-200/80',
+          )}
+        >
+          +{extra}
+        </li>
+      ) : null}
     </ul>
   )
 }
@@ -790,14 +795,9 @@ function LiveHeaderTeamEvents({
 }) {
   if (!goals.length && !cards.length) return null
   return (
-    <div
-      className={cn(
-        'w-full min-w-0',
-        compact && 'max-h-[2.7rem] overflow-y-auto overscroll-y-contain touch-pan-y [-webkit-overflow-scrolling:touch]',
-      )}
-    >
-      <LiveHeaderScorers goals={goals} align={align} light={light} />
-      <LiveHeaderCards cards={cards} align={align} light={light} />
+    <div className="w-full min-w-0 px-0">
+      <LiveHeaderScorers goals={goals} align={align} light={light} maxVisible={3} />
+      {compact ? null : <LiveHeaderCards cards={cards} align={align} light={light} />}
     </div>
   )
 }
@@ -1204,6 +1204,7 @@ function MatchChannelPage() {
   const showMobileChannelChrome = useIsMobileTouchViewport()
   const [standingsModalOpen, setStandingsModalOpen] = useState(false)
   const [channelView, setChannelView] = useState<ChannelHubView>('tribune')
+  const [headerCollapsed, setHeaderCollapsed] = useState(false)
   const [desktopFeedTab, setDesktopFeedTab] = useState<'stats' | 'tat' | 'actions' | 'classement'>('actions')
   const { starters, bench, formations, lineupSource, lineupFixture } = useSportMonksFixtureLineups(
     match?.sportMonksFixtureId,
@@ -2130,6 +2131,19 @@ function MatchChannelPage() {
     [match?.id, status],
   )
   const pageScrollRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!showMobileChannelChrome || channelView !== 'tribune') {
+      setHeaderCollapsed(false)
+      return
+    }
+    const el = chatScrollRef.current
+    if (!el) return
+    const onScroll = () => setHeaderCollapsed(el.scrollTop > 28)
+    onScroll()
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => el.removeEventListener('scroll', onScroll)
+  }, [showMobileChannelChrome, channelView, match?.id, chatScrollRef])
 
   useEffect(() => {
     if (searchParams.get('paris') !== '1' || !match) return
@@ -3570,7 +3584,8 @@ function MatchChannelPage() {
       <header
         className={cn(
           'relative z-10 shrink-0 overflow-visible rounded-xl border shadow-[0_14px_30px_rgba(2,8,18,0.33),inset_0_1px_0_rgba(125,211,252,0.16)]',
-          'p-1.5 pr-11 md:p-3 md:pr-12',
+          'px-3 py-1.5 md:p-3',
+          showMobileChannelChrome && headerCollapsed && 'h-14 overflow-hidden py-1',
           isLight ? 'border-[#8fb2d3] bg-[#f6fbff]' : 'border-[#2f5f8f] bg-[#0b2440]',
         )}
         style={
@@ -3597,7 +3612,7 @@ function MatchChannelPage() {
           <div className="pointer-events-none absolute inset-0 z-0 rounded-xl border border-rose-400/80 animate-pulse" />
         ) : null}
         {match && status !== 'finished' ? (
-          <div className="pointer-events-auto absolute right-2 top-2 z-20">
+          <div className="pointer-events-auto absolute right-2 top-1 z-20 md:right-3 md:top-2">
             <MatchFavoriteButton matchId={match.id} compact light={L} />
           </div>
         ) : null}
@@ -3633,6 +3648,7 @@ function MatchChannelPage() {
                 sportMonksTeamId={match?.home.sportMonksTeamId}
                 nationFlagSrc={homeFlagSrc}
               />
+              {headerCollapsed ? null : (
               <Link
                 to={homeTeamPath ?? '#'}
                 title={homeName}
@@ -3642,6 +3658,7 @@ function MatchChannelPage() {
               >
                 {homeHeaderLabel}
               </Link>
+              )}
             </div>
             <div className="flex shrink-0 flex-col items-center gap-0.5 px-2">
               {isUpcoming ? (
@@ -3674,6 +3691,7 @@ function MatchChannelPage() {
                         : 'border-white/25 bg-white/10 text-white'
                     }
                   />
+                  {headerCollapsed ? null : (
                   <p className={`text-center text-[11px] font-semibold leading-none ${status === 'live' ? 'text-rose-400' : L ? 'text-[#3d5670]' : 'text-sky-200/80'}`}>
                     {status === 'live' ? (
                       <span className="inline-flex items-center justify-center gap-1">
@@ -3684,6 +3702,7 @@ function MatchChannelPage() {
                       timerText
                     )}
                   </p>
+                  )}
                 </>
               )}
             </div>
@@ -3696,6 +3715,7 @@ function MatchChannelPage() {
                 sportMonksTeamId={match?.away.sportMonksTeamId}
                 nationFlagSrc={awayFlagSrc}
               />
+              {headerCollapsed ? null : (
               <Link
                 to={awayTeamPath ?? '#'}
                 title={awayName}
@@ -3705,11 +3725,12 @@ function MatchChannelPage() {
               >
                 {awayHeaderLabel}
               </Link>
+              )}
             </div>
           </div>
-          {isUpcoming ? null : status === 'live' || status === 'finished' ? (
-          <div className="grid grid-cols-2 gap-x-2">
-                <div className="min-w-0 justify-self-start">
+          {headerCollapsed || isUpcoming ? null : status === 'live' || status === 'finished' ? (
+          <div className="grid grid-cols-2 gap-x-3">
+                <div className="min-w-0 justify-self-stretch pr-1">
                   <LiveHeaderTeamEvents
                     goals={headerHomeScorers}
                     cards={headerHomeCards}
@@ -3718,7 +3739,7 @@ function MatchChannelPage() {
                     compact
                   />
           </div>
-                <div className="min-w-0 justify-self-end">
+                <div className="min-w-0 justify-self-stretch pl-1">
                   <LiveHeaderTeamEvents
                     goals={headerAwayScorers}
                     cards={headerAwayCards}
@@ -3826,6 +3847,7 @@ function MatchChannelPage() {
           className={cn(
             'relative z-10 mt-1.5 flex items-center justify-center gap-1.5 text-center text-[11px] font-black uppercase tracking-wide hover:underline',
             L ? 'text-[#3d5670]' : 'text-sky-200/85',
+            showMobileChannelChrome && headerCollapsed && 'hidden',
           )}
         >
           <CompetitionMark competitionId={match.competition.id} size={20} />
@@ -4325,7 +4347,7 @@ function MatchChannelPage() {
                   canVote={Boolean(pollVoterKey)}
                   onVote={(optionId) => void vote(activePoll.id, optionId)}
                   light={L}
-                  compact={showMobileChannelChrome}
+                      compact
                 />
               </div>
             ) : null}
@@ -4341,7 +4363,7 @@ function MatchChannelPage() {
                 />
               </div>
             ) : null}
-            {status === 'live' && showMobileChannelChrome && !europeMultiplex && latestHighlight ? (
+            {status === 'live' && showMobileChannelChrome && !headerCollapsed && !europeMultiplex && latestHighlight ? (
               <p className="mt-1 shrink-0 truncate rounded-md bg-[#122940] px-2 py-0.5 text-[10px] font-semibold text-sky-100/90">
                 {highlightMinuteLabel(latestHighlight)} {latestHighlightText}
               </p>

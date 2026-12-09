@@ -1,10 +1,8 @@
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import type { TribunePollOption, TribunePollRow } from '../../lib/supabase/tribunePolls'
 import { cn } from '../../utils/cn'
 import { isPlausibleGoalScorerName } from '../../utils/liveFootballOdds'
-import { getModalPortalRoot } from '../../utils/modalPortalRoot'
 
 function pollChoices(poll: TribunePollRow): TribunePollOption[] {
   if (poll.kind !== 'motm') return poll.options
@@ -85,119 +83,62 @@ export function TribuneLivePoll({
   replay?: boolean
   compact?: boolean
 }) {
-  const [sheetOpen, setSheetOpen] = useState(false)
+  const [open, setOpen] = useState(false)
   const voted = Boolean(poll.myOptionId)
   const isReplay = Boolean(replay)
   const showResults = voted || !canVote || isReplay
   const mine = pollChoices(poll).find((o) => o.id === poll.myOptionId) ?? poll.options.find((o) => o.id === poll.myOptionId)
-  const portalTarget = sheetOpen ? getModalPortalRoot() : null
+
+  const handleVote = (id: string) => {
+    onVote(id)
+    setOpen(false)
+  }
 
   if (compact) {
     return (
-      <>
+      <div className="min-w-0 flex-1">
         <button
           type="button"
-          onClick={() => setSheetOpen(true)}
+          onClick={() => setOpen((v) => !v)}
           className={cn(
-            'flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left',
+            'flex h-7 w-full min-w-0 items-center gap-1 rounded-full border px-2 text-left',
             light ? 'border-slate-200 bg-white/90' : 'border-[#3a6690]/50 bg-[#0c2339]/70',
           )}
         >
-          <span className="min-w-0 flex-1">
-            <span className={cn('block truncate text-[10px] font-black', light ? 'text-slate-800' : 'text-sky-50')}>
-              Sondage · {poll.question}
-            </span>
-            <span className={cn('mt-0.5 block truncate text-[10px] font-semibold', light ? 'text-slate-500' : 'text-sky-200/80')}>
-              {mine ? `Ton vote : ${mine.label} · tu peux changer` : 'Touche pour voter'}
-            </span>
+          <span className={cn('min-w-0 flex-1 truncate text-[10px] font-black', light ? 'text-slate-800' : 'text-sky-50')}>
+            {mine ? `✓ ${mine.label}` : poll.question}
           </span>
-          <span className={cn('shrink-0 text-[11px] font-black', light ? 'text-slate-400' : 'text-sky-200/70')} aria-hidden>
-            ›
+          <span className={cn('shrink-0 text-[10px] font-black', light ? 'text-slate-400' : 'text-sky-200/70')} aria-hidden>
+            {open ? '▴' : '▾'}
           </span>
         </button>
-        {sheetOpen && portalTarget
-          ? createPortal(
-              <div
-                className={cn(
-                  'pointer-events-auto fixed inset-0 z-[2147482955] flex touch-manipulation items-end justify-center sm:items-center',
-                  'h-[100dvh] max-h-[100dvh] overflow-hidden',
-                  'p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,calc(var(--tf-sys-bottom-inset,0px)+0.75rem))]',
-                )}
-                data-no-swipe="true"
-                data-tf-modal="true"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="tf-tribune-poll-title"
-              >
-                <button
-                  type="button"
-                  className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
-                  aria-label="Fermer"
-                  onClick={() => setSheetOpen(false)}
-                />
-                <div
-                  className={cn(
-                    'relative z-10 flex max-h-[min(88dvh,36rem)] w-full max-w-sm flex-col overflow-hidden rounded-2xl border shadow-2xl',
-                    light ? 'border-slate-200 bg-white text-slate-900' : 'border-white/15 bg-[#0b2440] text-sky-50',
-                  )}
-                >
-                  <div className="flex shrink-0 items-start justify-between gap-3 px-4 pb-2 pt-3">
-                    <div className="min-w-0">
-                      <p
-                        className={cn(
-                          'text-[11px] font-black uppercase tracking-[0.16em]',
-                          light ? 'text-slate-500' : 'text-sky-200/80',
-                        )}
-                      >
-                        {isReplay ? 'Sondage' : 'Sondage en cours'}
-                      </p>
-                      <h2 id="tf-tribune-poll-title" className="mt-1 text-base font-black leading-snug">
-                        {poll.question}
-                      </h2>
-                    </div>
-                    <button
-                      type="button"
-                      className={cn(
-                        'shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black',
-                        light ? 'bg-slate-100 text-slate-700' : 'bg-white/10 text-sky-50',
-                      )}
-                      onClick={() => setSheetOpen(false)}
-                    >
-                      Fermer
-                    </button>
-                  </div>
-                  <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-1">
-                    {canVote && !isReplay ? (
-                      <p className={cn('mb-2 text-[11px] font-semibold', light ? 'text-slate-500' : 'text-sky-200/80')}>
-                        {voted ? 'Touche un autre choix pour changer ton vote.' : 'Un tap pour voter — tu pourras changer ensuite.'}
-                      </p>
-                    ) : null}
-                    <PollOptions
-                      poll={poll}
-                      canVote={canVote}
-                      replay={isReplay}
-                      showResults={showResults}
-                      light={light}
-                      stacked
-                      onVote={(id) => {
-                        onVote(id)
-                      }}
-                    />
-                    {!canVote && !voted && !isReplay ? (
-                      <p className="mt-3 text-[11px] font-semibold text-sky-200/80">
-                        Les résultats s’affichent après un vote.{' '}
-                        <Link to="/login" className="underline">
-                          Créer un compte pour voter
-                        </Link>
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-              </div>,
-              portalTarget,
-            )
-          : null}
-      </>
+        {open ? (
+          <div
+            className={cn(
+              'relative z-20 mt-1 rounded-lg border px-2 py-2 shadow-lg',
+              light ? 'border-slate-200 bg-white text-slate-900' : 'border-white/15 bg-[#0b2440] text-sky-50',
+            )}
+          >
+            <p className="mb-1.5 text-[11px] font-black leading-snug">{poll.question}</p>
+            <PollOptions
+              poll={poll}
+              canVote={canVote}
+              replay={isReplay}
+              showResults={showResults}
+              light={light}
+              stacked
+              onVote={handleVote}
+            />
+            {!canVote && !voted && !isReplay ? (
+              <p className="mt-2 text-[10px] font-semibold text-sky-200/80">
+                <Link to="/login" className="underline">
+                  Compte pour voter
+                </Link>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     )
   }
 
@@ -222,7 +163,7 @@ export function TribuneLivePoll({
           showResults={showResults}
           light={light}
           stacked
-          onVote={onVote}
+          onVote={handleVote}
         />
       </div>
       {!canVote && !voted && !isReplay ? (
