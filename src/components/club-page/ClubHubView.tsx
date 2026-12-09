@@ -19,6 +19,7 @@ import { competitionHubPath } from '../../data/talkFootCompetitions'
 import { competitionThemes } from '../../data/competitionThemes'
 import { formatKickoff } from '../../utils/time'
 import { CalendarMatchRow } from '../match/CalendarMatchRow'
+import { playerPathForId } from '../../utils/playerRoute'
 
 type HubTab = 'matchs' | 'classement' | 'effectif'
 
@@ -333,27 +334,29 @@ export function ClubHubView({
               </h2>
               <ul className="space-y-1.5">
                 {group.players.map((p) => (
-                  <li
-                    key={p.playerSmId}
-                    className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-black/25 px-2.5 py-2"
-                  >
-                    {p.photoUrl ? (
-                      <img
-                        src={p.photoUrl}
-                        alt=""
-                        className="size-10 shrink-0 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-[11px] font-black text-white">
-                        {p.number || '·'}
-                      </span>
-                    )}
-                    <span className="min-w-0 flex-1 text-sm font-bold text-white">{p.label}</span>
-                    {p.number ? (
-                      <span className="shrink-0 text-[12px] font-black tabular-nums text-sky-200/80">
-                        {p.number}
-                      </span>
-                    ) : null}
+                  <li key={p.playerSmId}>
+                    <Link
+                      to={playerPathForId(p.playerSmId)}
+                      className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-black/25 px-2.5 py-2 hover:border-sky-400/35"
+                    >
+                      {p.photoUrl ? (
+                        <img
+                          src={p.photoUrl}
+                          alt=""
+                          className="size-10 shrink-0 rounded-full object-cover"
+                        />
+                      ) : (
+                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-[11px] font-black text-white">
+                          {p.number || '?'}
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1 text-sm font-bold text-white">{p.label}</span>
+                      {p.number ? (
+                        <span className="shrink-0 text-[12px] font-black tabular-nums text-sky-200/80">
+                          {p.number}
+                        </span>
+                      ) : null}
+                    </Link>
                   </li>
                 ))}
               </ul>

@@ -27,6 +27,7 @@ import {
   ChannelPage,
   ChannelStadiumPage,
   ClubPage,
+  PlayerPage,
   DataSourcesSettingsPage,
   DebateDetailPage,
   DebatesPage,
@@ -58,6 +59,7 @@ import { AppShellProviders } from './providers/AppShellProviders'
 import { FrenchSpellcheckRoot } from './components/FrenchSpellcheckRoot'
 import { KickoffAlertsHost } from './lib/push/KickoffAlertsHost'
 import { LiveMatchAlertsHost } from './lib/push/LiveMatchAlertsHost'
+import { PlayerSearchIndexHost } from './components/search/PlayerSearchIndexHost'
 import { OAuthCallbackCatch } from './components/auth/OAuthCallbackCatch'
 
 function RouteSuspense({ children }: { children: ReactNode }) {
@@ -202,6 +204,7 @@ export default function App() {
               <MonEspaceDrawerProvider>
                 <KickoffAlertsHost />
                 <LiveMatchAlertsHost />
+                <PlayerSearchIndexHost />
                 <AppShell />
               </MonEspaceDrawerProvider>
             </MainAppProviders>
@@ -362,6 +365,14 @@ export default function App() {
             element={
               <RouteSuspense>
                 <ClubPage />
+              </RouteSuspense>
+            }
+          />
+          <Route
+            path="joueur/:playerId"
+            element={
+              <RouteSuspense>
+                <PlayerPage />
               </RouteSuspense>
             }
           />

@@ -14,6 +14,7 @@ import { ClubCrest } from '../brand/ClubCrest'
 import { LeagueStandingsTable } from '../rankings/LeagueStandingsTable'
 import { UltraAvatarFrame } from '../subscription/UltraAvatarFrame'
 import { formatKickoffLabel } from '../../utils/time'
+import { playerPathForId } from '../../utils/playerRoute'
 
 type ClubReadingLink = {
   id: string
@@ -905,9 +906,17 @@ export function ClubPageGrid({
                     {selectedPlayer.role}
                     {selectedPlayer.position ? ` · ${selectedPlayer.position}` : ''}
                   </p>
-                  <p className="truncate text-lg font-black text-white sm:text-xl">{selectedPlayer.label}</p>
+                  <Link
+                    to={playerPathForId(selectedPlayer.playerSmId)}
+                    className="truncate text-lg font-black text-white underline-offset-2 hover:underline sm:text-xl"
+                  >
+                    {selectedPlayer.label}
+                  </Link>
                   <p className="mt-0.5 text-xs font-semibold text-sky-100/75">
-                    N°{selectedPlayer.number} · sélectionné
+                    {selectedPlayer.number ? `N°${selectedPlayer.number} · ` : null}
+                    <Link to={playerPathForId(selectedPlayer.playerSmId)} className="text-sky-300 underline-offset-2 hover:underline">
+                      Voir la fiche
+                    </Link>
                   </p>
                 </div>
               </div>
@@ -931,10 +940,10 @@ export function ClubPageGrid({
                       const active = selectedPlayer?.playerSmId === p.playerSmId
                       return (
                         <li key={p.playerSmId}>
-                          <button
-                            type="button"
+                          <Link
+                            to={playerPathForId(p.playerSmId)}
                             onClick={() => setSelPlayerId(p.playerSmId)}
-                            aria-pressed={active}
+                            aria-current={active ? 'page' : undefined}
                             className={cn(
                               'tf-interactive-press flex w-full min-h-tf-touch items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition',
                               active
@@ -958,7 +967,7 @@ export function ClubPageGrid({
                                 </span>
                               ) : null}
                             </span>
-                          </button>
+                          </Link>
                         </li>
                       )
                     })}

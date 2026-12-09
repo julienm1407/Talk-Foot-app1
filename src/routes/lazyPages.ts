@@ -54,6 +54,9 @@ export const ArticlePage = lazyWithRetry(() =>
 export const ClubPage = lazyWithRetry(() =>
   import('../pages/ClubPage').then((m) => ({ default: m.ClubPage })),
 )
+export const PlayerPage = lazyWithRetry(() =>
+  import('../pages/PlayerPage').then((m) => ({ default: m.PlayerPage })),
+)
 export const AdminPage = lazyWithRetry(() =>
   import('../pages/AdminPage').then((m) => ({ default: m.AdminPage })),
 )

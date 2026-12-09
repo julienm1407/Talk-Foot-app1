@@ -136,6 +136,7 @@ import {
   cardColorFromHighlightText,
   cardEventIdentityKey,
   cardsAreSameCardEvent,
+  compactScorerDisplayName,
   formatGoalScorerLabel,
   formatCardPlayerDisplayName,
   groupGoalRowsForHeader,
@@ -147,6 +148,8 @@ import {
   toAnytimeScorerSettleEvent,
   type LiveGoalTeamHints,
 } from '../utils/liveFootballOdds'
+import { PlayerNameLink } from '../components/player/PlayerNameLink'
+import { playerPathForId } from '../utils/playerRoute'
 import {
   formatPostMatchDebriefLeft,
   isPostMatchDebriefOpen,
@@ -693,7 +696,12 @@ function LiveHeaderScorers({
       aria-label={align === 'right' ? 'Buteurs extérieur' : 'Buteurs domicile'}
     >
       {shown.map((g, i) => {
-        const name = formatGoalScorerLabel(g.name, g.assistName, { ownGoal: g.ownGoal })
+        const scorer = compactScorerDisplayName(g.name)
+        const assist =
+          !g.ownGoal && g.assistName?.trim()
+            ? compactScorerDisplayName(g.assistName)
+            : ''
+        const title = `${formatGoalScorerLabel(g.name, g.assistName, { ownGoal: g.ownGoal })} ${g.minuteLabel}`.trim()
         return (
           <li
             key={`${g.name}-${g.minuteLabel}-${i}`}
@@ -702,9 +710,30 @@ function LiveHeaderScorers({
               light ? 'text-emerald-800' : 'text-cyan-100',
               g.ownGoal && (light ? 'text-red-700' : 'text-red-400'),
             )}
-            title={`${name} ${g.minuteLabel}`.trim()}
+            title={title}
           >
-            ⚽ {name}
+            ⚽{' '}
+            <PlayerNameLink
+              name={scorer}
+              className={cn(
+                'underline-offset-2',
+                light ? 'decoration-emerald-800/35' : 'decoration-cyan-100/35',
+              )}
+            />
+            {g.ownGoal ? ' (CSC)' : null}
+            {assist ? (
+              <>
+                {' ('}
+                <PlayerNameLink
+                  name={assist}
+                  className={cn(
+                    'underline-offset-2',
+                    light ? 'decoration-emerald-800/35' : 'decoration-cyan-100/35',
+                  )}
+                />
+                {')'}
+              </>
+            ) : null}
             {g.minuteLabel ? ` ${g.minuteLabel}` : ''}
           </li>
         )
@@ -3165,6 +3194,10 @@ function MatchChannelPage() {
 
   const onSelectLineupPlayer = useCallback(
     (p: LineupPlayerPick) => {
+      if (typeof p.playerId === 'number' && p.playerId > 0) {
+        navigate(playerPathForId(p.playerId))
+        return
+      }
       const homeIds = new Set(
         [...(starters?.home ?? []), ...(bench?.home ?? []), ...(lineupSubstitutes.home ?? [])]
           .map((x) => ('playerId' in x ? x.playerId : undefined))
@@ -3174,7 +3207,7 @@ function MatchChannelPage() {
         typeof p.playerId === 'number' && homeIds.has(p.playerId) ? match?.home.id : match?.away.id
       setLineupPlayerPick(teamId ? { ...p, teamId } : p)
     },
-    [starters, bench, lineupSubstitutes.home, match?.home.id, match?.away.id],
+    [navigate, starters, bench, lineupSubstitutes.home, match?.home.id, match?.away.id],
   )
 
   const lineupScorerPicks = useMemo(() => {

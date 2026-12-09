@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { Link } from 'react-router-dom'
+import { useNavigate, useSearchParams, Link } from 'react-router-dom'
+import { playerPathForId } from '../../utils/playerRoute'
+import { upsertPlayerSearchEntries } from '../../data/playerSearchIndex'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Card } from '../ui/Card'
 import { competitionThemes } from '../../data/competitionThemes'
@@ -23,7 +24,6 @@ import { useSportMonksLeagueStandings } from '../../hooks/useSportMonksLeagueSta
 import { useSportMonksSeasonTopscorers } from '../../hooks/useSportMonksSeasonTopscorers'
 import { getSportMonksToken } from '../../utils/apiTokens'
 import { useAppearance } from '../../contexts/AppearanceContext'
-import { MatchLineupPlayerSheet, type LineupPlayerPick } from '../channel/MatchLineupPlayerSheet'
 import { useMatches } from '../../contexts/MatchesContext'
 import { projectLeagueStandingsFromTodayMatches } from '../../utils/liveStandingsProjection'
 
@@ -45,7 +45,7 @@ export function RankingsLeaguesView() {
   const [mainTab, setMainTab] = useState<MainTab>('ligues')
   const [leagueId, setLeagueId] = useState<RankingsLeagueId>('ligue-1')
   const [boardTab, setBoardTab] = useState<LeagueBoardTab>('table')
-  const [playerPick, setPlayerPick] = useState<LineupPlayerPick | null>(null)
+  const navigate = useNavigate()
   const reducedMotion = useReducedMotion()
 
   const leagueFromUrl = searchParams.get('league')?.trim() ?? ''
@@ -69,6 +69,21 @@ export function RankingsLeaguesView() {
     leagueId,
     hasToken && boardTab === 'scorers',
   )
+  useEffect(() => {
+    if (!topscorers.length) return
+    upsertPlayerSearchEntries(
+      topscorers.map((r) => ({
+        playerId: r.playerId,
+        name: r.name,
+        photoUrl: r.photoUrl,
+        teamId: r.teamId,
+        teamName: r.team,
+        teamLogoUrl: r.teamLogo,
+        position: r.position,
+        nationality: r.nationality,
+      })),
+    )
+  }, [topscorers])
   const isUefaCup = (UEFA_CUP_LEAGUE_IDS as readonly string[]).includes(leagueId)
   const { matches } = useMatches()
   const standings = useMemo(() => {
@@ -279,13 +294,7 @@ export function RankingsLeaguesView() {
                       <LeagueTopscorersTable
                         leagueId={leagueId}
                         rows={topscorers}
-                        onPlayerClick={(row) =>
-                          setPlayerPick({
-                            playerId: row.playerId,
-                            name: row.name,
-                            photoUrl: row.photoUrl,
-                          })
-                        }
+                        onPlayerClick={(row) => navigate(playerPathForId(row.playerId))}
                       />
                     ) : !topscorersLoading && !topscorersError ? (
                       <p className="text-sm font-semibold text-tf-grey">Aucun buteur pour cette compétition.</p>
@@ -347,9 +356,6 @@ export function RankingsLeaguesView() {
         ) : null}
       </AnimatePresence>
 
-      {playerPick ? (
-        <MatchLineupPlayerSheet player={playerPick} light={L} onClose={() => setPlayerPick(null)} />
-      ) : null}
     </div>
   )
 }

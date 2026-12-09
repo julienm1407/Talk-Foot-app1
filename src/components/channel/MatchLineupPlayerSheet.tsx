@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
 import { useSportMonksPlayerProfile } from '../../hooks/useSportMonksPlayerProfile'
 import { useFanPreferences } from '../../contexts/FanPreferencesContext'
+import { playerPathForId } from '../../utils/playerRoute'
 import { type PlayerRecentMatch } from '../../api/sportMonks/extractPlayerRecentMatchesFromSm'
 import {
   careerSpellLabel,
@@ -278,8 +280,20 @@ export function MatchLineupPlayerSheet({
               id="tf-player-sheet-title"
               className={cn('truncate font-display text-[1.35rem] font-black leading-tight', light ? 'text-slate-900' : 'text-white')}
             >
-              {displayName}
+              <Link to={playerPathForId(player.playerId)} onClick={onClose} className="hover:underline">
+                {displayName}
+              </Link>
             </h2>
+            <Link
+              to={playerPathForId(player.playerId)}
+              onClick={onClose}
+              className={cn(
+                'mt-1 inline-flex text-[11px] font-black underline-offset-2 hover:underline',
+                light ? 'text-sky-700' : 'text-sky-300',
+              )}
+            >
+              Voir la fiche →
+            </Link>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               {profile?.currentTeamLogo || profile?.currentTeam ? (
                 <span className="inline-flex items-center gap-1">

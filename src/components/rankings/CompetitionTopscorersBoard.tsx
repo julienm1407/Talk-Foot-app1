@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { SeasonTopscorerRow } from '../../api/sportMonks/extractSeasonTopscorersFromSm'
 import { ClubCrest } from '../brand/ClubCrest'
 import { teams } from '../../data/teams'
 import { rankingsTeamShort } from '../../utils/rankingsTeamLabel'
+import { playerPathForId } from '../../utils/playerRoute'
 import { cn } from '../../utils/cn'
 
 function crestColors(teamId: string): { primary: string; secondary: string } {
@@ -85,8 +87,14 @@ function ScorerLine({
     momentumIndex: 0,
     displayName: row.team,
   })
+  const goals = row.goals > 0 ? row.goals : null
+  const assists = row.assists != null && row.assists > 0 ? row.assists : null
+  const main = mode === 'assists' ? assists : goals
   return (
-    <div className="flex items-center gap-2.5 px-2.5 py-2">
+    <Link
+      to={playerPathForId(row.playerId)}
+      className="flex items-center gap-2.5 px-2.5 py-2"
+    >
       <span className="w-6 shrink-0 text-center text-[12px] font-black tabular-nums text-sky-200/80">
         {medal ?? row.rank}
       </span>
@@ -104,17 +112,17 @@ function ScorerLine({
           <span className="truncate">{clubLabel}</span>
         </p>
       </div>
-      <div className="shrink-0 text-right">
-        <p className="text-[18px] font-black tabular-nums leading-none text-white">
-          {mode === 'assists' ? row.assists ?? 0 : row.goals}
-        </p>
-        {mode === 'assists' ? (
-          <p className="mt-0.5 text-[10px] font-bold tabular-nums text-sky-200/70">{row.goals} buts</p>
-        ) : row.assists != null ? (
-          <p className="mt-0.5 text-[10px] font-bold tabular-nums text-sky-200/70">{row.assists} passes</p>
-        ) : null}
-      </div>
-    </div>
+      {main != null ? (
+        <div className="shrink-0 text-right">
+          <p className="text-[18px] font-black tabular-nums leading-none text-white">{main}</p>
+          {mode === 'assists' && goals != null ? (
+            <p className="mt-0.5 text-[10px] font-bold tabular-nums text-sky-200/70">{goals} buts</p>
+          ) : mode === 'goals' && assists != null ? (
+            <p className="mt-0.5 text-[10px] font-bold tabular-nums text-sky-200/70">{assists} passes</p>
+          ) : null}
+        </div>
+      ) : null}
+    </Link>
   )
 }
 

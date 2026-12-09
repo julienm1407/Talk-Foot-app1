@@ -9,8 +9,16 @@ import {
   COMPETITION_SEARCH_ENTRIES,
 } from '../data/competitionSearchCatalog'
 import { clubPathForId } from './clubRoute'
+import {
+  normalizeSearchText,
+  readPlayerSearchIndex,
+  scorePlayerAgainstQuery,
+  type PlayerSearchEntry,
+} from '../data/playerSearchIndex'
+import { playerPathForId } from './playerRoute'
 
 export type SiteSearchResultKind =
+  | 'player'
   | 'match'
   | 'group'
   | 'debate'
@@ -26,15 +34,17 @@ export type SiteSearchResult = {
   subtitle?: string
   href: string
   score: number
+  /** Métadonnées optionnelles (ex. photo joueur). */
+  meta?: {
+    photoUrl?: string
+    teamLogoUrl?: string
+    teamName?: string
+    positionShort?: string
+  }
 }
 
 function normalize(s: string) {
-  return s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .replace(/\s+/g, ' ')
-    .trim()
+  return normalizeSearchText(s)
 }
 
 function scoreBlob(blob: string, queryNorm: string, words: string[]): number {
@@ -88,6 +98,7 @@ export function runSiteSearch(
     groups: SupporterGroup[]
     debates: Debate[]
     news: NewsItem[]
+    players?: PlayerSearchEntry[]
   },
   limit = 14,
 ): SiteSearchResult[] {
@@ -97,6 +108,27 @@ export function runSiteSearch(
   const queryNorm = normalize(q)
   const words = queryNorm.split(/\s+/).filter((w) => w.length > 0)
   const out: SiteSearchResult[] = []
+
+  const playerPool = ctx.players?.length ? ctx.players : readPlayerSearchIndex()
+  for (const pl of playerPool) {
+    const sc = scorePlayerAgainstQuery(pl, queryNorm, words)
+    if (sc <= 0) continue
+    const bits = [pl.teamName, pl.positionShort].filter(Boolean).join(' · ')
+    out.push({
+      kind: 'player',
+      id: String(pl.playerId),
+      title: pl.name,
+      subtitle: bits || undefined,
+      href: playerPathForId(pl.playerId),
+      score: sc + 8,
+      meta: {
+        photoUrl: pl.photoUrl,
+        teamLogoUrl: pl.teamLogoUrl,
+        teamName: pl.teamName,
+        positionShort: pl.positionShort,
+      },
+    })
+  }
 
   for (const p of STATIC_PAGES) {
     const blob = normalize(`${p.title} ${p.subtitle} ${p.kw}`)
@@ -238,10 +270,12 @@ export function runSiteSearch(
 
 export function kindLabel(kind: SiteSearchResultKind): string {
   switch (kind) {
+    case 'player':
+      return 'Joueur'
     case 'match':
       return 'Match'
     case 'group':
-      return 'Groupe'
+      return 'Tribune'
     case 'debate':
       return 'Débat'
     case 'article':
@@ -255,4 +289,68 @@ export function kindLabel(kind: SiteSearchResultKind): string {
     default:
       return ''
   }
+}
+
+export const SITE_SEARCH_SECTION_ORDER: SiteSearchResultKind[] = [
+  'player',
+  'club',
+  'match',
+  'competition',
+  'group',
+  'debate',
+  'article',
+  'page',
+]
+
+export function sectionTitle(kind: SiteSearchResultKind): string {
+  switch (kind) {
+    case 'player':
+      return 'Joueurs'
+    case 'club':
+      return 'Clubs'
+    case 'match':
+      return 'Matchs'
+    case 'competition':
+      return 'Compétitions'
+    case 'group':
+    case 'debate':
+      return 'Tribunes / Débats'
+    case 'article':
+      return 'Actus'
+    case 'page':
+      return 'Pages'
+    default:
+      return kindLabel(kind)
+  }
+}
+
+/** Regroupe les résultats pour l’UI (3 max / section, tribunes+débats fusionnés). */
+export function groupSiteSearchResults(
+  results: SiteSearchResult[],
+  perSection = 3,
+): { key: string; title: string; items: SiteSearchResult[]; total: number }[] {
+  const buckets = new Map<string, SiteSearchResult[]>()
+  for (const r of results) {
+    const key = r.kind === 'group' || r.kind === 'debate' ? 'tribune-debate' : r.kind
+    const list = buckets.get(key) ?? []
+    list.push(r)
+    buckets.set(key, list)
+  }
+  const order = ['player', 'club', 'match', 'competition', 'tribune-debate', 'article', 'page']
+  const out: { key: string; title: string; items: SiteSearchResult[]; total: number }[] = []
+  for (const key of order) {
+    const list = buckets.get(key)
+    if (!list?.length) continue
+    const title =
+      key === 'tribune-debate'
+        ? 'Tribunes / Débats'
+        : sectionTitle(key as SiteSearchResultKind)
+    out.push({
+      key,
+      title,
+      items: list.slice(0, perSection),
+      total: list.length,
+    })
+  }
+  return out
 }

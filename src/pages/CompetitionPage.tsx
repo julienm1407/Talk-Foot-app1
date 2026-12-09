@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { upsertPlayerSearchEntries } from '../data/playerSearchIndex'
 import { useMatches } from '../contexts/MatchesContext'
 import { useAppearance } from '../contexts/AppearanceContext'
 import { useFanPreferences } from '../contexts/FanPreferencesContext'
@@ -86,6 +87,21 @@ export function CompetitionPage() {
     rankingsId,
     Boolean(rankingsId) && hasToken && tab === 'classement' && sub === 'buteurs',
   )
+  useEffect(() => {
+    if (!topscorers.length) return
+    upsertPlayerSearchEntries(
+      topscorers.map((r) => ({
+        playerId: r.playerId,
+        name: r.name,
+        photoUrl: r.photoUrl,
+        teamId: r.teamId,
+        teamName: r.team,
+        teamLogoUrl: r.teamLogo,
+        position: r.position,
+        nationality: r.nationality,
+      })),
+    )
+  }, [topscorers])
 
   const mockStandings = useMemo(
     () => (rankingsId ? getStandingsForLeague(rankingsId) : []),

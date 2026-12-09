@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import type { TribunePollOption, TribunePollRow } from '../../lib/supabase/tribunePolls'
 import { cn } from '../../utils/cn'
 import { isPlausibleGoalScorerName } from '../../utils/liveFootballOdds'
+import { PlayerNameLink } from '../player/PlayerNameLink'
 
 function pollChoices(poll: TribunePollRow): TribunePollOption[] {
   if (poll.kind !== 'motm') return poll.options
@@ -58,7 +59,13 @@ function PollOptions({
               <span className="absolute inset-y-0 left-0 bg-tf-cta/25" style={{ width: `${pct}%` }} />
             ) : null}
             <span className={cn('relative z-10', stacked ? 'flex items-center justify-between gap-3' : 'block truncate')}>
-              <span className={stacked ? 'min-w-0 break-words' : undefined}>{opt.label}</span>
+              <span className={stacked ? 'min-w-0 break-words' : undefined}>
+                {poll.kind === 'motm' ? (
+                  <PlayerNameLink name={opt.label} className="decoration-white/30" />
+                ) : (
+                  opt.label
+                )}
+              </span>
               {showResults ? <span className={cn('shrink-0 opacity-80', stacked ? 'text-[12px]' : 'ml-0.5')}>{pct}%</span> : null}
             </span>
           </button>
