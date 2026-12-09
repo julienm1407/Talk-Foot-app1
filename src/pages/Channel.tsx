@@ -2185,22 +2185,15 @@ function MatchChannelPage() {
     if (isUnfilledMatchChatPromptDraft(text, homeHeaderLabel, awayHeaderLabel)) return
     chatSendingRef.current = true
     setChatSending(true)
-    // Vider tout de suite pour éviter 5 clics → 5 envois quand le cloud est lent.
-    chatDraftRef.current = ''
-    if (chatInputRef.current) chatInputRef.current.value = ''
     try {
       const precheck = moderateChatText(text)
       if (!precheck.ok) {
-        chatDraftRef.current = text
-        if (chatInputRef.current) chatInputRef.current.value = text
         setAnimationNotice(precheck.message)
         window.setTimeout(() => setAnimationNotice(null), 2800)
         return
       }
       const chatGate = checkChatSend()
       if (!chatGate.ok) {
-        chatDraftRef.current = text
-        if (chatInputRef.current) chatInputRef.current.value = text
         setAnimationNotice(chatGate.reason ?? 'Envoi de message limité pour ta formule.')
         window.setTimeout(() => setAnimationNotice(null), 3200)
         return
@@ -2219,28 +2212,38 @@ function MatchChannelPage() {
           /* sync best-effort */
         }
       }
-      const res = await publishMessage({
+      const payload = {
         matchId: match.id,
         text,
         matchTribune: selectedTribune,
         displayName: guestChatWriter ? guestPseudo ?? undefined : authUser?.displayName,
         clerkActorKey: guestChatWriter ? undefined : authUser?.id,
-      })
-    if (!res.ok) {
+      }
+      let res = await publishMessage(payload)
+      // 2e tentative silencieuse (refresh / nouvel invité) — le texte reste dans le champ.
+      if (!res.ok && (res.error === 'no_session' || res.error === 'no_client')) {
+        await new Promise((r) => window.setTimeout(r, 350))
+        res = await publishMessage(payload)
+      }
+      if (!res.ok) {
         chatDraftRef.current = text
         if (chatInputRef.current) chatInputRef.current.value = text
         setAnimationNotice(
           res.error === 'moderation'
             ? MODERATION_REFUSED_MESSAGE_FR
-            : res.error === 'no_session'
-              ? 'Session expirée — reconnecte-toi ou réessaie dans un instant.'
-              : res.error === 'no_supabase' || res.error === 'no_client'
-                ? "Impossible d'envoyer le message (sync cloud indisponible)."
-                : `Impossible d'envoyer le message${typeof res.error === 'string' && res.error.length < 80 ? ` (${res.error})` : ''}.`,
+            : res.error === 'anonymous_disabled'
+              ? 'Chat invité indisponible (auth anonyme désactivée côté cloud). Réessaie dans un instant.'
+              : res.error === 'no_session'
+                ? 'Session expirée — reconnecte-toi ou réessaie dans un instant.'
+                : res.error === 'no_supabase' || res.error === 'no_client'
+                  ? "Impossible d'envoyer le message (sync cloud indisponible)."
+                  : `Impossible d'envoyer le message${typeof res.error === 'string' && res.error.length < 80 ? ` (${res.error})` : ''}.`,
         )
         window.setTimeout(() => setAnimationNotice(null), 2800)
-      return
-    }
+        return
+      }
+      chatDraftRef.current = ''
+      if (chatInputRef.current) chatInputRef.current.value = ''
       recordChatSend()
       const answeredPrompt = matchChatPromptIdFromReply(text)
       if (answeredPrompt && authUser?.id) {

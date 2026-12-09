@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
 import { getSupabaseBrowserClient } from '../lib/supabase/client'
+import {
+  ensureAnonymousChatSessionForSend,
+  isAuthFailureMessage,
+  recoverChatSessionAfterAuthFailure,
+} from '../lib/supabase/ensureSession'
 import { upsertCloudGroupMembership } from '../lib/supabase/groupMembership'
 import { isSupabaseConfigured } from '../lib/supabase/isEnabled'
+import { logChatSendError } from '../lib/supabase/logChatSendError'
 import { postgresChangesEqFilter } from '../lib/supabase/realtimeEqFilter'
 import { syncRealtimeAuth } from '../lib/supabase/syncRealtimeAuth'
 import { useTalkFootCloudSession } from './useTalkFootCloudSession'
@@ -131,8 +137,24 @@ export function useSupporterGroupChannelSync(options: {
       const sb = getSupabaseBrowserClient()
       if (!sb) return { ok: false as const, error: 'no_client' }
 
-      const session = await ensureCloudSession()
-      if (!session) return { ok: false as const, error: 'no_session' }
+      const preferredName = msg.displayName?.trim() || undefined
+      let session = await ensureCloudSession()
+      if (!session?.user) {
+        session = await ensureAnonymousChatSessionForSend(sb, {
+          displayName: preferredName,
+          forceForSend: true,
+        })
+      }
+      if (!session?.user) {
+        void logChatSendError({
+          matchId: msg.groupId,
+          errorCode: 'no_session',
+          errorMessage: 'group channel: no session after anonymous ensure',
+          isAnonymous: true,
+          metadata: { step: 'pre_insert', channelId: msg.channelId },
+        })
+        return { ok: false as const, error: 'no_session' }
+      }
 
       const body = msg.text ?? ''
       if (!validateOutgoingChatPayload({ text: body, groupScarf: msg.groupScarf }).ok) {
@@ -149,27 +171,49 @@ export function useSupporterGroupChannelSync(options: {
         metadata.debate_id = msg.debateId.trim()
       }
 
-      const displayName =
-        msg.displayName?.trim() || displayNameFromSession(session.user)
+      const displayName = preferredName || displayNameFromSession(session.user)
 
-      const { data, error } = await sb
-        .from('supporter_group_channel_messages')
-        .insert({
-          group_id: msg.groupId,
-          channel_id: msg.channelId,
-          user_id: session.user.id,
-          display_name: displayName,
-          body,
-          metadata,
-        })
-        .select(GROUP_MSG_COLUMNS)
-        .single()
+      const insertOnce = async (userId: string) =>
+        sb
+          .from('supporter_group_channel_messages')
+          .insert({
+            group_id: msg.groupId,
+            channel_id: msg.channelId,
+            user_id: userId,
+            display_name: displayName,
+            body,
+            metadata,
+          })
+          .select(GROUP_MSG_COLUMNS)
+          .single()
+
+      let { data, error } = await insertOnce(session.user.id)
+
+      if ((error || !data) && isAuthFailureMessage(error?.message ?? error?.code)) {
+        const recovered = await recoverChatSessionAfterAuthFailure(sb, preferredName)
+        if (recovered?.user) {
+          session = recovered
+          ;({ data, error } = await insertOnce(recovered.user.id))
+        }
+      }
 
       if (error || !data) {
         if (isSupabaseModerationError(error?.message)) {
           return { ok: false as const, error: 'moderation' as const }
         }
-        return { ok: false as const, error: error?.message ?? 'insert_failed' }
+        const code = error?.code ?? 'insert_failed'
+        const message = error?.message ?? 'insert_failed'
+        void logChatSendError({
+          matchId: msg.groupId,
+          errorCode: code,
+          errorMessage: message,
+          isAnonymous: Boolean(session.user.is_anonymous),
+          metadata: { step: 'insert', channelId: msg.channelId, userId: session.user.id },
+        })
+        if (isAuthFailureMessage(message)) {
+          return { ok: false as const, error: 'no_session' }
+        }
+        return { ok: false as const, error: message }
       }
 
       return { ok: true as const, message: rowToMessage(data as GroupMsgRow) }

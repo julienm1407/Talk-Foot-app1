@@ -7,16 +7,16 @@ export function isClerkAuthMode(): boolean {
 }
 
 /**
- * Session Supabase utilisable pour le registre groupes / tribunes.
- * Comptes Clerk : session anonyme Supabase (même navigateur) si pas de JWT OAuth Supabase.
+ * Session Supabase utilisable pour le registre groupes / tribunes / chat public.
+ * Compte réel si présent, sinon session chat déjà ouverte (y compris invité anonyme).
+ * Ne crée pas d’invité — voir ensureAnonymousChatSessionForSend à l’envoi.
  */
 export async function ensureTalkFootSupabaseSession(
   sb: SupabaseClient,
 ): Promise<Session | null> {
   const authenticated = await ensureSupabaseAuthenticatedSession(sb)
   if (authenticated) return authenticated
-  if (isClerkAuthMode()) return ensureSupabaseChatSession(sb)
-  return null
+  return ensureSupabaseChatSession(sb)
 }
 
 /**
