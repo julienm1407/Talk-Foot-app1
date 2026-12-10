@@ -259,8 +259,13 @@ export function TopBar() {
             !belowXl && cn('col-start-3 pl-3', L ? 'border-l border-tf-dark/10' : 'border-l border-white/10'),
           )}
         >
-          {location.pathname.startsWith('/pronostic') ? (
-            <NavWalletBalances className="relative z-[1]" compact dense={mobileDenseHeader} />
+          {authUser && !authUser.isAnonymous ? (
+            <NavWalletBalances
+              className="relative z-[1]"
+              compact
+              dense={mobileDenseHeader}
+              tokensOnly
+            />
           ) : null}
           <button
             type="button"

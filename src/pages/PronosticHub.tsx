@@ -204,7 +204,7 @@ export function PronosticHubPage() {
           ) : null}
           <PronoStatsPanel className="border-t-0 pt-0 sm:pt-0" />
           <FriendsParieurMiniRank />
-          <Card className="p-5 sm:p-6" elevation="soft">
+          <Card className="relative z-[1] mb-8 p-5 sm:p-6" elevation="soft">
             <BettorLeaderboard extended embedded />
           </Card>
         </section>

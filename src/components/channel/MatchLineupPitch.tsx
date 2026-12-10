@@ -67,8 +67,10 @@ function LineupPlayerToken({
   onSelect?: (player: { playerId: number; name: string; photoUrl?: string; number?: string }) => void
 }) {
   const [photoFailed, setPhotoFailed] = useState(false)
-  const bubbleSize = compact ? 'h-9 w-9' : 'h-10 w-10'
-  const textSize = compact ? 'text-[7px]' : 'text-[8px]'
+  const bubbleSize = compact
+    ? 'h-[clamp(2.25rem,13%,3.25rem)] w-[clamp(2.25rem,13%,3.25rem)]'
+    : 'h-[clamp(2.5rem,13%,3.75rem)] w-[clamp(2.5rem,13%,3.75rem)]'
+  const textSize = compact ? 'text-[10px] sm:text-[11px]' : 'text-[11px] sm:text-xs'
   const subbedOff = overlay?.subbedOffMinute != null
   const goals = overlay?.goals ?? 0
   const ownGoals = overlay?.ownGoals ?? 0
@@ -79,7 +81,7 @@ function LineupPlayerToken({
 
   const clickable = Boolean(playerId && onSelect)
   const tokenClass =
-    'absolute top-1/2 z-10 w-[3.25rem] max-w-[15vw] -translate-x-1/2 -translate-y-1/2 tf-lineup-player-token'
+    'absolute top-1/2 z-10 w-[13%] min-w-[3.25rem] max-w-[4.5rem] -translate-x-1/2 -translate-y-1/2 tf-lineup-player-token'
   const tokenStyle = { left: `${leftPct}%` }
   const inner = (
       <div className={cn('relative mx-auto w-fit', subbedOff && 'opacity-55')}>
@@ -165,9 +167,10 @@ function LineupPlayerToken({
 
         <p
           className={cn(
-            'mt-0.5 truncate text-center font-bold leading-tight',
+            'mt-0.5 max-w-full truncate text-center font-black leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]',
             textSize,
-            light ? 'text-[#023458]' : 'text-sky-50',
+            'min-[768px]:text-[12px]',
+            light ? 'text-[#023458]' : 'text-white',
           )}
         >
           {name}
@@ -225,15 +228,26 @@ export function MatchLineupPitch({
     <div className={cn('w-full min-w-0 space-y-2', className)}>
       <div
         className={cn(
-          'tf-lineup-pitch relative w-full min-w-0 overflow-hidden rounded-lg border border-emerald-300/35 bg-[#14543f]',
+          'tf-lineup-pitch relative w-full min-w-0 overflow-hidden rounded-lg border border-emerald-300/35',
           compact
             ? 'aspect-[4/5] min-h-[240px] w-full max-w-full'
             : isUpcoming
-              ? 'h-[280px] w-full md:h-[min(36vh,280px)]'
-              : 'h-[320px] w-full md:h-[min(40vh,320px)]',
+              ? 'h-[min(52vw,340px)] w-full md:h-[min(42vh,380px)]'
+              : 'h-[min(58vw,380px)] w-full md:h-[min(48vh,420px)]',
         )}
         style={{
-          background: `linear-gradient(180deg, color-mix(in srgb, ${homeToneColor} ${light ? '30%' : '24%'}, #14543f) 0%, #14543f 46%, color-mix(in srgb, ${awayToneColor} ${light ? '28%' : '22%'}, #14543f) 100%)`,
+          background: `
+            repeating-linear-gradient(
+              90deg,
+              #0f6b45 0px,
+              #0f6b45 28px,
+              #128554 28px,
+              #128554 56px
+            ),
+            linear-gradient(180deg, color-mix(in srgb, ${homeToneColor} 22%, #0d5a3a) 0%, #0f6b45 48%, color-mix(in srgb, ${awayToneColor} 20%, #0d5a3a) 100%)
+          `,
+          backgroundBlendMode: 'soft-light, normal',
+          boxShadow: 'inset 0 18px 40px rgba(0,0,0,0.22), inset 0 -14px 28px rgba(0,0,0,0.18)',
         }}
       >
         <div
@@ -247,19 +261,19 @@ export function MatchLineupPitch({
         <div className={cn('absolute left-1/2 top-0 h-full w-px -translate-x-1/2', pitchMark)} />
         <div
           className={cn(
-            'absolute left-1/2 top-1/2 h-[24%] w-[40%] -translate-x-1/2 -translate-y-1/2 rounded-full border',
+            'absolute left-1/2 top-1/2 h-[24%] w-[40%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2',
             pitchLine,
           )}
         />
-        <div className={cn('absolute left-[8%] right-[8%] top-[6%] h-[38%] rounded-md border', pitchLine)} />
-        <div className={cn('absolute bottom-[6%] left-[8%] right-[8%] h-[38%] rounded-md border', pitchLine)} />
-        <div className={cn('absolute left-[8%] right-[8%] top-[6%] h-[16%] rounded-sm border-x border-t', pitchLine)} />
-        <div className={cn('absolute bottom-[6%] left-[8%] right-[8%] h-[16%] rounded-sm border-x border-b', pitchLine)} />
+        <div className={cn('absolute left-[8%] right-[8%] top-[6%] h-[38%] rounded-md border-2', pitchLine)} />
+        <div className={cn('absolute bottom-[6%] left-[8%] right-[8%] h-[38%] rounded-md border-2', pitchLine)} />
+        <div className={cn('absolute left-[8%] right-[8%] top-[6%] h-[16%] rounded-sm border-x-2 border-t-2', pitchLine)} />
+        <div className={cn('absolute bottom-[6%] left-[8%] right-[8%] h-[16%] rounded-sm border-x-2 border-b-2', pitchLine)} />
 
         {rows.map((row) => (
           <div
             key={`lineup-row-${row.row}`}
-            className="tf-lineup-pitch-row absolute inset-x-[2%] h-14 sm:inset-x-[3%]"
+            className="tf-lineup-pitch-row absolute inset-x-[1.5%] h-[13%] min-h-[3.25rem] sm:inset-x-[2.5%]"
             style={{
               top: `${row.topPct}%`,
               transform: 'translateY(-50%)',

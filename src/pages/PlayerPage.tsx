@@ -13,6 +13,7 @@ import { formatHubDayLabel } from '../utils/time'
 import { cn } from '../utils/cn'
 import { TF_FOCUS_VISIBLE } from '../theme/designSystem'
 import { formatLineupRating, lineupRatingBackground } from '../utils/lineupPlayerRatingColor'
+import { careerSpellLabel } from '../api/sportMonks/extractPlayerProfileFromSm'
 
 function resolveTeamId(teamName?: string, hintId?: string): string | null {
   if (hintId && ALL_CLUBS_CATALOG.some((c) => c.id === hintId)) return hintId
@@ -31,6 +32,20 @@ function frPosition(raw?: string): string | undefined {
   if (/mid|milieu/.test(k)) return 'Milieu'
   if (/defen|arrière|latéral|défenseur/.test(k)) return 'Défenseur'
   if (/goal|gardien|keeper|^gk\b/.test(k)) return 'Gardien'
+  return raw
+}
+
+function frCompetition(raw?: string): string | undefined {
+  if (!raw) return undefined
+  const k = raw.toLowerCase()
+  if (/champions\s*league|\bucl\b|ligue des champions/.test(k)) return 'Ligue des champions'
+  if (/europa\s*conference|conference\s*league|\buecl\b/.test(k)) return 'Ligue Europa Conférence'
+  if (/europa\s*league|\buel\b/.test(k)) return 'Ligue Europa'
+  if (/premier\s*league/.test(k)) return 'Premier League'
+  if (/ligue\s*1/.test(k)) return 'Ligue 1'
+  if (/la\s*liga|laliga/.test(k)) return 'La Liga'
+  if (/serie\s*a/.test(k)) return 'Serie A'
+  if (/bundesliga/.test(k)) return 'Bundesliga'
   return raw
 }
 
@@ -75,7 +90,9 @@ export function PlayerPage() {
       .slice(0, 4)
   }, [debates, profile?.name, indexHit?.name])
 
-  const recent = (profile?.matches ?? []).slice(0, 5)
+  const recent = (profile?.matches ?? []).slice(0, 20)
+  const career = profile?.career ?? []
+  const transfers = profile?.transfers ?? []
   const stats = (profile?.seasonStats ?? [])
     .filter((s) => {
       if (/^passes$/i.test(s.label) && !/d[ée]cis|réuss/i.test(s.label)) return false
@@ -133,7 +150,11 @@ export function PlayerPage() {
 
             <div className="flex items-start gap-3">
               {photo ? (
-                <img src={photo} alt="" className="h-20 w-20 rounded-full object-cover ring-2 ring-white/20" />
+                <img
+                  src={photo}
+                  alt=""
+                  className="h-20 w-20 rounded-full object-cover object-[center_top] ring-2 ring-white/20"
+                />
               ) : (
                 <span className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-white/10 text-2xl font-black text-white">
                   {displayName.slice(0, 1)}
@@ -152,6 +173,11 @@ export function PlayerPage() {
                       <img src={profile.countryFlagUrl} alt="" className="h-3 w-4 rounded-[2px] object-cover" />
                     ) : null}
                     <span>{country}</span>
+                  </p>
+                ) : null}
+                {profile?.marketValueLabel ? (
+                  <p className="mt-1.5 text-xs font-black text-emerald-200/90">
+                    Valeur marchande · {profile.marketValueLabel}
                   </p>
                 ) : null}
               </div>
@@ -189,7 +215,7 @@ export function PlayerPage() {
           {stats.length > 0 ? (
             <section className="mt-4">
               <h2 className="px-1 text-[10px] font-black uppercase tracking-[0.16em] text-sky-300/80">
-                {profile?.seasonLabel ? `Saison · ${profile.seasonLabel}` : 'Saison'}
+                {profile?.seasonLabel ? `Saison · ${frCompetition(profile.seasonLabel) ?? profile.seasonLabel}` : 'Saison'}
               </h2>
               <div className="mt-2 grid grid-cols-5 gap-1.5">
                 {stats.map((s) => (
@@ -199,6 +225,62 @@ export function PlayerPage() {
                   </div>
                 ))}
               </div>
+            </section>
+          ) : null}
+
+          {career.length > 0 ? (
+            <section className="mt-4">
+              <h2 className="px-1 text-[10px] font-black uppercase tracking-[0.16em] text-sky-300/80">Carrière</h2>
+              <ul className="mt-2 space-y-1.5">
+                {career.map((spell) => (
+                  <li
+                    key={`${spell.team}-${spell.start ?? ''}-${spell.end ?? ''}`}
+                    className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#0a1c30] px-3 py-2"
+                  >
+                    {spell.logoUrl ? (
+                      <img src={spell.logoUrl} alt="" className="h-7 w-7 shrink-0 object-contain" />
+                    ) : (
+                      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-[10px] font-black text-white">
+                        {spell.team.slice(0, 1)}
+                      </span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-black text-white">{spell.team}</p>
+                      <p className="text-[11px] font-semibold text-sky-100/75">
+                        {careerSpellLabel(spell)}
+                        {spell.matches != null ? ` · ${spell.matches} matchs` : ''}
+                        {spell.goals != null ? ` · ${spell.goals} buts` : ''}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {transfers.length > 0 ? (
+            <section className="mt-4">
+              <h2 className="px-1 text-[10px] font-black uppercase tracking-[0.16em] text-sky-300/80">Transferts</h2>
+              <ul className="mt-2 space-y-1.5">
+                {transfers.map((t, i) => (
+                  <li
+                    key={`${t.date ?? ''}-${t.fromTeam ?? ''}-${t.toTeam ?? ''}-${i}`}
+                    className="rounded-xl border border-white/10 bg-[#0a1c30] px-3 py-2"
+                  >
+                    <p className="text-[10px] font-bold text-sky-200/70">{t.date ?? 'Date inconnue'}</p>
+                    <div className="mt-1 flex min-w-0 items-center gap-2 text-sm font-black text-white">
+                      {t.fromLogoUrl ? <img src={t.fromLogoUrl} alt="" className="h-4 w-4 object-contain" /> : null}
+                      <span className="min-w-0 truncate">{t.fromTeam ?? '—'}</span>
+                      <span className="shrink-0 text-sky-300">→</span>
+                      {t.toLogoUrl ? <img src={t.toLogoUrl} alt="" className="h-4 w-4 object-contain" /> : null}
+                      <span className="min-w-0 truncate">{t.toTeam ?? '—'}</span>
+                    </div>
+                    {t.amountLabel ? (
+                      <p className="mt-0.5 text-[11px] font-semibold text-emerald-200/85">{t.amountLabel}</p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
             </section>
           ) : null}
 
@@ -215,10 +297,16 @@ export function PlayerPage() {
           {recent.length > 0 ? (
             <section className="mt-4">
               <h2 className="px-1 text-[10px] font-black uppercase tracking-[0.16em] text-sky-300/80">
-                5 derniers matchs
+                20 derniers matchs
               </h2>
               <ul className="mt-2 space-y-1.5">
                 {recent.map((m) => {
+                  const dateLabel =
+                    m.kickoffAt && !Number.isNaN(Date.parse(m.kickoffAt))
+                      ? formatHubDayLabel(m.kickoffAt)
+                      : '—'
+                  const venue = m.isHome ? 'Domicile' : 'Extérieur'
+                  const comp = frCompetition(m.competition)
                   const line = [
                     m.goals > 0 ? `${m.goals} but${m.goals > 1 ? 's' : ''}` : null,
                     m.assists > 0 ? `${m.assists} passe${m.assists > 1 ? 's' : ''} D` : null,
@@ -226,24 +314,44 @@ export function PlayerPage() {
                   return (
                     <li
                       key={m.fixtureId}
-                      className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#0a1c30] px-3 py-2"
+                      className="rounded-xl border border-white/10 bg-[#0a1c30] px-3 py-2.5"
                     >
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-black text-white">
-                          {m.isHome ? `vs ${m.opponent}` : `@ ${m.opponent}`} · {m.scoreHome}-{m.scoreAway}
-                        </p>
-                        {line.length ? (
-                          <p className="text-[11px] font-semibold text-sky-100/75">{line.join(' · ')}</p>
+                      <div className="flex items-start gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[10px] font-bold text-sky-200/70">
+                            {dateLabel}
+                            {comp ? ` · ${comp}` : ''}
+                          </p>
+                          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm font-black text-white">
+                            {m.competitionLogoUrl ? (
+                              <img src={m.competitionLogoUrl} alt="" className="h-3.5 w-3.5 object-contain" />
+                            ) : null}
+                            {m.opponentLogoUrl ? (
+                              <img src={m.opponentLogoUrl} alt="" className="h-4 w-4 object-contain" />
+                            ) : null}
+                            <span className="min-w-0 truncate">{m.opponent}</span>
+                          </p>
+                          <p className="mt-0.5 text-[11px] font-semibold text-sky-100/80">
+                            {venue} · {m.scoreHome}-{m.scoreAway}
+                            {m.absence === 'injured'
+                              ? ' · 🩹 Blessé'
+                              : m.absence === 'suspended'
+                                ? ' · 🟥 Suspendu'
+                                : m.minutes != null
+                                  ? ` · ${m.minutes}′`
+                                  : ''}
+                            {line.length ? ` · ${line.join(' · ')}` : ''}
+                          </p>
+                        </div>
+                        {m.rating != null && m.rating > 0 && !m.absence ? (
+                          <span
+                            className="rounded-md px-1.5 py-0.5 text-xs font-black text-white"
+                            style={{ background: lineupRatingBackground(m.rating) }}
+                          >
+                            {formatLineupRating(m.rating)}
+                          </span>
                         ) : null}
                       </div>
-                      {m.rating != null && m.rating > 0 ? (
-                        <span
-                          className="rounded-md px-1.5 py-0.5 text-xs font-black text-white"
-                          style={{ background: lineupRatingBackground(m.rating) }}
-                        >
-                          {formatLineupRating(m.rating)}
-                        </span>
-                      ) : null}
                     </li>
                   )
                 })}

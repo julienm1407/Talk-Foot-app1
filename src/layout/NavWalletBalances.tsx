@@ -19,12 +19,15 @@ export function NavWalletBalances({
   className,
   compact = true,
   dense = false,
+  tokensOnly = false,
 }: {
   className?: string
   /** Une ligne icône + chiffre (nav). Labels empilés si false. */
   compact?: boolean
   /** Barre mobile avec bouton Retour — pastille plus compacte. */
   dense?: boolean
+  /** Header : uniquement le chip jetons (médailles → profil / boutique). */
+  tokensOnly?: boolean
 }) {
   const { user } = useAuth()
   const { appearance } = useAppearance()
@@ -145,6 +148,27 @@ export function NavWalletBalances({
             : 'Déjà récupéré'}
       </span>
     ) : null
+
+  if (tokensOnly) {
+    return (
+      <div className="relative z-[1] inline-flex flex-col items-end">
+        <div
+          className={cn(
+            shell,
+            'inline-flex gap-1 px-2 py-1',
+            dense && 'px-1.5 py-0.5',
+          )}
+          title={`${wallet.tokens} jetons`}
+        >
+          <span aria-hidden className="text-[13px] leading-none">
+            🪙
+          </span>
+          <span className={value}>{tokens}</span>
+        </div>
+        {claimToast}
+      </div>
+    )
+  }
 
   if (compact) {
     return (

@@ -347,7 +347,7 @@ export function BettorLeaderboard({
             listScrollable &&
               'max-h-[min(17.5rem,42vh)] touch-pan-y overflow-y-auto overscroll-y-contain pr-0.5 [-webkit-overflow-scrolling:touch] [scrollbar-width:thin]',
             extended &&
-              'sm:grid sm:max-h-[min(520px,55vh)] sm:grid-cols-2 sm:gap-x-4 sm:gap-y-1.5 sm:space-y-0',
+              'relative z-[1] xl:grid xl:max-h-none xl:grid-cols-2 xl:gap-x-4 xl:gap-y-1.5 xl:space-y-0',
           )}
           role="list"
         >

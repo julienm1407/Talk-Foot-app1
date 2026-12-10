@@ -2260,24 +2260,20 @@ function MatchChannelPage() {
         clerkActorKey: guestChatWriter ? undefined : authUser?.id,
       }
       let res = await publishMessage(payload)
-      // 2e tentative silencieuse (refresh / nouvel invité) — le texte reste dans le champ.
-      if (!res.ok && (res.error === 'no_session' || res.error === 'no_client')) {
+      // Tentatives auto (refresh / nouvel invité) — le texte reste dans le champ.
+      if (!res.ok && res.error !== 'moderation') {
         await new Promise((r) => window.setTimeout(r, 350))
+        res = await publishMessage(payload)
+      }
+      if (!res.ok && res.error !== 'moderation') {
+        await new Promise((r) => window.setTimeout(r, 500))
         res = await publishMessage(payload)
       }
       if (!res.ok) {
         chatDraftRef.current = text
         if (chatInputRef.current) chatInputRef.current.value = text
         setAnimationNotice(
-          res.error === 'moderation'
-            ? MODERATION_REFUSED_MESSAGE_FR
-            : res.error === 'anonymous_disabled'
-              ? 'Chat invité indisponible (auth anonyme désactivée côté cloud). Réessaie dans un instant.'
-              : res.error === 'no_session'
-                ? 'Session expirée — reconnecte-toi ou réessaie dans un instant.'
-                : res.error === 'no_supabase' || res.error === 'no_client'
-                  ? "Impossible d'envoyer le message (sync cloud indisponible)."
-                  : `Impossible d'envoyer le message${typeof res.error === 'string' && res.error.length < 80 ? ` (${res.error})` : ''}.`,
+          res.error === 'moderation' ? MODERATION_REFUSED_MESSAGE_FR : 'Oups, réessaie dans un instant',
         )
         window.setTimeout(() => setAnimationNotice(null), 2800)
         return
@@ -3684,7 +3680,13 @@ function MatchChannelPage() {
             </div>
           </div>
         ) : null}
-        <div className={cn('flex flex-col gap-1 md:hidden', europeMultiplex && 'hidden')}>
+        <div
+          className={cn(
+            'flex flex-col gap-1',
+            !showMobileChannelChrome && 'hidden',
+            europeMultiplex && 'hidden',
+          )}
+        >
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2">
             <div className="flex min-w-0 flex-col items-center gap-0.5">
               <TeamLogoLink
@@ -3800,7 +3802,8 @@ function MatchChannelPage() {
         </div>
         <div
           className={cn(
-            'hidden grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-x-3 gap-y-0.5 sm:gap-4 md:grid',
+            'grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-x-3 gap-y-0.5 sm:gap-4',
+            showMobileChannelChrome ? 'hidden' : 'grid',
             isUpcoming ? 'grid-rows-[auto_auto]' : 'grid-rows-[auto_auto_auto]',
             europeMultiplex && '!hidden',
           )}
@@ -4065,7 +4068,7 @@ function MatchChannelPage() {
       >
         <div
           className={cn(
-            'tf-live-col tf-live-col-side hidden min-w-0 rounded-xl border border-[#2b5d87]/35 bg-[#071c31]/90 shadow-[0_12px_24px_rgba(2,8,18,0.26),inset_0_1px_0_rgba(255,255,255,0.05)] md:flex md:h-full md:min-h-0 md:flex-col md:[scrollbar-width:thin]',
+            'tf-live-col tf-live-col-side hidden min-w-0 rounded-xl border border-[#2b5d87]/35 bg-[#071c31]/90 shadow-[0_12px_24px_rgba(2,8,18,0.26),inset_0_1px_0_rgba(255,255,255,0.05)] xl:flex xl:h-full xl:min-h-0 xl:flex-col xl:[scrollbar-width:thin]',
             isUpcoming ? 'space-y-2 p-2 md:overflow-y-auto' : 'space-y-3 p-2 md:overflow-y-auto',
           )}
         >
@@ -5055,8 +5058,8 @@ function MatchChannelPage() {
 
         <div
           className={cn(
-            'tf-live-col tf-live-col-side hidden min-w-0 rounded-xl border border-[#2b5d87]/35 bg-[#071c31]/90 p-1.5 shadow-[0_12px_24px_rgba(2,8,18,0.26),inset_0_1px_0_rgba(255,255,255,0.05)] md:h-full md:min-h-0 md:flex-col md:overflow-y-auto md:[scrollbar-width:thin]',
-            showMobileChannelChrome ? 'lg:flex' : 'md:flex',
+            'tf-live-col tf-live-col-side hidden min-w-0 rounded-xl border border-[#2b5d87]/35 bg-[#071c31]/90 p-1.5 shadow-[0_12px_24px_rgba(2,8,18,0.26),inset_0_1px_0_rgba(255,255,255,0.05)] xl:h-full xl:min-h-0 xl:flex-col xl:overflow-y-auto xl:[scrollbar-width:thin]',
+            showMobileChannelChrome ? 'xl:flex' : 'xl:flex',
             'space-y-2',
           )}
         >

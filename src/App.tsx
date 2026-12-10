@@ -339,9 +339,9 @@ export default function App() {
           <Route
             path="formules"
             element={
-              <RequireAuthRoute>
+              <RouteSuspense>
                 <SubscriptionPlansPage />
-              </RequireAuthRoute>
+              </RouteSuspense>
             }
           />
           <Route

@@ -91,21 +91,26 @@ export function DebateQuickVote({
       if (isSupabaseConfigured()) {
         const sb = getSupabaseBrowserClient()
         if (sb) {
-          const session = await ensureAnonymousChatSessionForSend(sb, {
-            forceForSend: true,
-            displayName: user?.displayName,
-          })
-          if (session?.user) {
-            const next = await castDebateVoteCloud(sb, debateId, i, opts.length)
-            if (next) {
-              setRec(next)
-              castDebateVoteLocal(debateId, i, opts.length, session.user.id, next.counts)
-              return
-            }
-            setCloudError('Vote non synchronisé — réessaie.')
-          } else {
-            setCloudError('Session invité indisponible — active Anonymous ou reconnecte-toi.')
+          const tryCloud = async () => {
+            const session = await ensureAnonymousChatSessionForSend(sb, {
+              forceForSend: true,
+              displayName: user?.displayName,
+            })
+            if (!session?.user) return null
+            return castDebateVoteCloud(sb, debateId, i, opts.length)
           }
+          let next = await tryCloud()
+          if (!next) {
+            await new Promise((r) => window.setTimeout(r, 400))
+            next = await tryCloud()
+          }
+          if (next) {
+            setRec(next)
+            castDebateVoteLocal(debateId, i, opts.length, user?.id ?? voterKey, next.counts)
+            return
+          }
+          setCloudError('Oups, réessaie dans un instant')
+          window.setTimeout(() => setCloudError(null), 3200)
         }
       }
       // Secours offline : pick local scoped par votant (ne bloque pas les autres appareils).
@@ -129,8 +134,10 @@ export function DebateQuickVote({
               title="Changer de vote"
             >
               <div className="mb-0.5 flex items-center justify-between gap-2 text-[11px] font-black text-white">
-                <span className="min-w-0">{label}</span>
-                <span className="shrink-0 tabular-nums">{pcts![i]} %</span>
+                <span className="min-w-0 truncate pr-2">{label}</span>
+                <span className="shrink-0 whitespace-nowrap text-right tabular-nums text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.55)]">
+                  {pcts![i]}&nbsp;%
+                </span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-white/15">
                 <div

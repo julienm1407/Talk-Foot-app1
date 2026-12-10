@@ -80,7 +80,7 @@ export function LiveMatchStandingsPanel({
       <div
         className={cn(
           'overflow-auto rounded-lg border',
-          scrollMaxClassName ?? 'max-h-[min(42vh,320px)]',
+          scrollMaxClassName ?? 'max-h-[min(78vh,720px)] min-h-[16rem]',
           light ? 'border-slate-200 bg-white' : 'border-[#3a6690]/55 bg-[#0a1f35]/85',
         )}
       >
@@ -123,11 +123,11 @@ export function LiveMatchStandingsPanel({
                     {inMatch ? (
                       <span
                         className={cn(
-                          'ml-1 text-[8px] font-black uppercase',
+                          'ml-1 text-[9px] font-black',
                           light ? 'text-emerald-700' : 'text-emerald-300',
                         )}
                       >
-                        {isHome ? 'D' : 'E'}
+                        {isHome ? '· domicile' : '· extérieur'}
                       </span>
                     ) : null}
                   </td>

@@ -23,7 +23,7 @@ import { isTalkFootOAuthProvider } from '../config/oauthProviders'
 import { isClerkAuthMode } from '../lib/supabase/talkfootSession'
 import { ensureTalkFootSupabaseSession } from '../lib/supabase/talkfootSession'
 import { containsBannedWord, MODERATION_REFUSED_MESSAGE_FR } from '../utils/bannedWords'
-import { pickHumanDisplayName } from '../utils/displayNameFromAuth'
+import { isEmailLikeDisplayName, pickHumanDisplayName } from '../utils/displayNameFromAuth'
 import { changeDisplayNameCloud, checkDisplayNameAvailabilityCloud } from '../lib/supabase/displayName'
 import {
   ensureTalkfootProfile,
@@ -587,7 +587,12 @@ function CloudUserStateLoader({
         )
         writeFanPreferencesBackup(user.id, merged.fanPreferences)
         setOnboardingCompleteCol(onboardingComplete)
-        setOauthNeedsProfile(!oauthCompleted)
+        // Pseudo e-mail (ou tronqué avec @) → forcer le choix d’un vrai pseudo.
+        setOauthNeedsProfile(
+          !oauthCompleted ||
+            isEmailLikeDisplayName(user.displayName) ||
+            isEmailLikeDisplayName(merged.profile.displayName),
+        )
         cloudHydratedRef.current = true
         setReady(true)
         return (

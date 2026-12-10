@@ -42,6 +42,7 @@ export const HomeSiteSearch = forwardRef<HomeSiteSearchHandle, HomeSiteSearchPro
   const { articles } = useArticles()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [highlight, setHighlight] = useState(0)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -54,6 +55,7 @@ export const HomeSiteSearch = forwardRef<HomeSiteSearchHandle, HomeSiteSearchPro
         const t = q.trim()
         if (t.length < 2) return
         setQuery(t)
+        setDebouncedQuery(t)
         setOpen(true)
         setHighlight(0)
         requestAnimationFrame(() => inputRef.current?.focus())
@@ -64,14 +66,19 @@ export const HomeSiteSearch = forwardRef<HomeSiteSearchHandle, HomeSiteSearchPro
 
   const { debates } = useDebates()
 
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedQuery(query), 300)
+    return () => window.clearTimeout(t)
+  }, [query])
+
   const results = useMemo(() => {
-    return runSiteSearch(query, {
+    return runSiteSearch(debouncedQuery, {
       matches,
       groups,
       debates,
       news: articles,
     })
-  }, [query, matches, groups, debates, articles])
+  }, [debouncedQuery, matches, groups, debates, articles])
 
   useEffect(() => {
     setHighlight(0)
@@ -93,6 +100,7 @@ export const HomeSiteSearch = forwardRef<HomeSiteSearchHandle, HomeSiteSearchPro
       navigate(r.href)
       setOpen(false)
       setQuery('')
+      setDebouncedQuery('')
     },
     [navigate],
   )
@@ -121,7 +129,7 @@ export const HomeSiteSearch = forwardRef<HomeSiteSearchHandle, HomeSiteSearchPro
     }
   }
 
-  const showPanel = open && query.trim().length >= 2
+  const showPanel = open && debouncedQuery.trim().length >= 2
   const hub = variant === 'hub'
 
   return (

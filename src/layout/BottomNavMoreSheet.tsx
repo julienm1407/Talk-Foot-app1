@@ -63,7 +63,7 @@ export function BottomNavMoreSheet({
   if (!open) return null
 
   return (
-    <div className="tf-bottom-nav-more-sheet fixed inset-0 lg:hidden" data-tf-modal="true">
+    <div className="tf-bottom-nav-more-sheet fixed inset-0 xl:hidden" data-tf-modal="true">
       <button
         type="button"
         className="tf-bottom-nav-more-sheet__backdrop absolute inset-x-0 top-0 bg-black/45 backdrop-blur-[2px]"

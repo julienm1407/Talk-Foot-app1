@@ -47,7 +47,7 @@ export function useSportMonksPlayerProfile(
         if (cancelled) return
         const next = extractPlayerProfileFromSmPayload(json, {
           excludeFixtureId: excludeFixtureId ?? undefined,
-          matchLimit: 12,
+          matchLimit: 20,
         })
         if (!next) {
           setProfile(null)

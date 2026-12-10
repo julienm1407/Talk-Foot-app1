@@ -391,7 +391,7 @@ export async function fetchSportMonksPlayer(token: string, playerId: number) {
     token,
     {
       include:
-        'trophies.league;trophies.season;trophies.trophy;trophies.team;teams.team;statistics.details.type;statistics.team;statistics.season.league;latest.fixture.participants;latest.fixture.league;latest.fixture.scores;latest.details.type;nationality;detailedPosition;metadata.type',
+        'trophies.league;trophies.season;trophies.trophy;trophies.team;teams.team;statistics.details.type;statistics.team;statistics.season.league;latest.fixture.participants;latest.fixture.league;latest.fixture.scores;latest.fixture.sidelined.sideline.player;latest.fixture.sidelined.sideline.type;latest.details.type;transfers.fromTeam;transfers.toTeam;transfers.type;nationality;detailedPosition;metadata.type',
     },
   )
 }

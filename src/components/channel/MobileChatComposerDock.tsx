@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
-import { useIsMobileTouchViewport } from '../../hooks/useIsMobileTouchViewport'
+import { useIsMobileComposerDock } from '../../hooks/useIsMobileTouchViewport'
 import { cn } from '../../utils/cn'
 
 /** Hauteur du dock saisie seul — la BottomNav est déjà réservée par le shell (`mb`). */
@@ -27,7 +27,7 @@ export function MobileChatComposerDock({
   /** `channel` : au-dessus des onglets Match / Compo / Pronos (pas de BottomNav). */
   variant?: 'nav' | 'channel'
 }) {
-  const mobileTouch = useIsMobileTouchViewport()
+  const mobileTouch = useIsMobileComposerDock()
   const spacerHeight =
     variant === 'channel' ? CHANNEL_MOBILE_COMPOSER_STACK_HEIGHT : MOBILE_CHAT_COMPOSER_DOCK_HEIGHT
 

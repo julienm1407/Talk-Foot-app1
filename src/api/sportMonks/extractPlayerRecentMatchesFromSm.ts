@@ -7,6 +7,9 @@ export type PlayerRecentMatch = {
   fixtureId: number
   kickoffAt: string
   opponent: string
+  opponentLogoUrl?: string
+  competition?: string
+  competitionLogoUrl?: string
   scoreHome: number
   scoreAway: number
   isHome: boolean
@@ -20,6 +23,8 @@ export type PlayerRecentMatch = {
   wentOff: boolean
   /** Note SportMonks du match (souvent /10). */
   rating?: number
+  /** Absent du match (données sidelined SportMonks). */
+  absence?: 'injured' | 'suspended'
 }
 
 function rec(v: unknown): Record<string, unknown> | null {
@@ -105,7 +110,58 @@ function asFixture(raw: unknown): SmFixture | null {
     ...(nested as unknown as SmFixture),
     participants: smIncludeRows<SmParticipant>(nested.participants),
     scores: smIncludeRows(nested.scores),
+    sidelined: smIncludeRows(nested.sidelined),
   }
+}
+
+function logoFrom(v: unknown): string | undefined {
+  const o = rec(v)
+  const nested = o ? rec(o.data) ?? o : null
+  const path = String(nested?.image_path ?? nested?.logo_path ?? nested?.image ?? '').trim()
+  return path || undefined
+}
+
+function competitionLabel(fixture: SmFixture): { name?: string; logoUrl?: string } {
+  const league = rec((fixture as { league?: unknown }).league)
+  const nested = league ? rec(league.data) ?? league : null
+  const name = String(nested?.name ?? nested?.short_code ?? '').trim() || undefined
+  return { name, logoUrl: logoFrom(nested) }
+}
+
+function classifyAbsence(blob: string): 'injured' | 'suspended' | null {
+  const t = blob.toLowerCase()
+  if (/susp|ban|exclu|carto|red card/.test(t)) return 'suspended'
+  if (/injur|bless|ill|maladie|knock|hamstring|knee|ankle|muscle/.test(t)) return 'injured'
+  return null
+}
+
+function absenceForPlayer(
+  fixture: SmFixture,
+  playerId: number | null,
+): 'injured' | 'suspended' | undefined {
+  if (playerId == null) return undefined
+  const list = Array.isArray(fixture.sidelined) ? fixture.sidelined : []
+  for (const raw of list) {
+    const row = rec(raw)
+    if (!row) continue
+    const sideline = rec(row.sideline) ?? row
+    const player = rec(sideline.player) ?? rec(row.player)
+    const pid = num(player?.id ?? sideline.player_id ?? row.player_id)
+    if (pid !== playerId) continue
+    const blob = [
+      rec(sideline.type)?.name,
+      rec(sideline.type)?.developer_name,
+      sideline.category,
+      sideline.reason,
+      row.category,
+      row.reason,
+    ]
+      .map((x) => (x == null ? '' : String(x)))
+      .join(' ')
+    const kind = classifyAbsence(blob)
+    if (kind) return kind
+  }
+  return undefined
 }
 
 export function extractPlayerRecentMatchesFromSmPlayerPayload(
@@ -117,6 +173,7 @@ export function extractPlayerRecentMatchesFromSmPlayerPayload(
   const player = rec(root.data) ?? (Array.isArray(root.data) ? rec(root.data[0]) : root)
   if (!player) return []
   const latest = smIncludeRows<Record<string, unknown>>(player.latest)
+  const playerId = num(player.id)
   const exclude = opts?.excludeFixtureId
   const limit = opts?.limit ?? 6
   const out: PlayerRecentMatch[] = []
@@ -140,7 +197,10 @@ export function extractPlayerRecentMatchesFromSmPlayerPayload(
     const parts = fixture.participants ?? []
     const homeP = parts.find((p) => p.id === sides.homeId)
     const awayP = parts.find((p) => p.id === sides.awayId)
-    const opponent = isHome ? teamShort(awayP) : teamShort(homeP)
+    const opponentP = isHome ? awayP : homeP
+    const opponent = teamShort(opponentP)
+    const opponentLogoUrl = logoFrom(opponentP)
+    const comp = competitionLabel(fixture)
     const ours = isHome ? score.home : score.away
     const theirs = isHome ? score.away : score.home
     const result: PlayerRecentMatch['result'] =
@@ -162,6 +222,10 @@ export function extractPlayerRecentMatchesFromSmPlayerPayload(
       const b = `${typeDevName(d)} ${typeDisplayName(d)}`
       return b.includes('SUBSTITUTE OUT') || b.includes('SUB OUT') || (b.includes('SUBSTITUT') && b.includes('OUT'))
     })
+    const absence =
+      (minutes == null || minutes <= 0) && !cameOn
+        ? absenceForPlayer(fixture, playerId)
+        : undefined
 
     const kickoffAt = String(fixture.starting_at ?? fixture.name ?? '').trim()
 
@@ -169,6 +233,9 @@ export function extractPlayerRecentMatchesFromSmPlayerPayload(
       fixtureId,
       kickoffAt,
       opponent,
+      opponentLogoUrl,
+      competition: comp.name,
+      competitionLogoUrl: comp.logoUrl,
       scoreHome: score.home,
       scoreAway: score.away,
       isHome,
@@ -181,6 +248,7 @@ export function extractPlayerRecentMatchesFromSmPlayerPayload(
       cameOn,
       wentOff,
       rating,
+      absence,
     })
   }
 

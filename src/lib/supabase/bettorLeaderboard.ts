@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { LeaderboardEntry } from '../../data/leaderboard'
 import { accentForBettorId, avatarSeedFromUsername } from '../../utils/bettorLeaderboard'
+import { sanitizePublicDisplayName } from '../../utils/displayNameFromAuth'
 
 export async function fetchBettorLeaderboard(
   sb: SupabaseClient,
@@ -17,10 +18,10 @@ export async function fetchBettorLeaderboard(
     const userId = row?.user_id
     if (typeof userId !== 'string' || !userId) continue
     rank += 1
-    const username =
-      typeof row.display_name === 'string' && row.display_name.trim()
-        ? row.display_name.trim()
-        : 'Parieur'
+    const username = sanitizePublicDisplayName(
+      typeof row.display_name === 'string' ? row.display_name : null,
+      userId,
+    )
     out.push({
       rank,
       userId,

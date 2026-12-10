@@ -22,13 +22,13 @@ import { useIsMobileTouchViewport } from '../hooks/useIsMobileTouchViewport'
 import { useRouteViewReset } from '../hooks/useRouteViewReset'
 
 const mainBottomPadMobile =
-  'max-lg:pb-[max(6rem,calc(6rem+var(--tf-sys-bottom-inset,0px)))] lg:pb-2'
+  'max-xl:pb-[max(6rem,calc(6rem+var(--tf-sys-bottom-inset,0px)))] xl:pb-2'
 const mainBottomPadChannel = 'pb-0'
 /** Réserve la zone tactile de la BottomNav fixe — le scroll ne doit pas s'étendre dessous. */
 const mobileMainClearBottomNav =
-  'max-lg:mb-[calc(4.25rem+var(--tf-sys-bottom-inset,0px))]'
+  'max-xl:mb-[calc(4.25rem+var(--tf-sys-bottom-inset,0px))]'
 /** Accueil desktop : pas de bottom nav — éviter le grand vide gris sous le hub. */
-const mainBottomPadHomeDesktop = 'lg:pb-2 xl:pb-3'
+const mainBottomPadHomeDesktop = 'xl:pb-2 2xl:pb-3'
 
 export function AppShell() {
   const location = useLocation()
@@ -107,25 +107,25 @@ export function AppShell() {
             data-tf-route-scroll
             className={cn(
               'mx-auto flex w-full min-w-0 max-w-full flex-1 flex-col min-h-0 px-[var(--tf-page-gutter)]',
-              'max-lg:overflow-hidden max-lg:pt-1',
-              'lg:min-h-0 lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-y-contain lg:pt-7',
+              'max-xl:overflow-hidden max-xl:pt-1',
+              'xl:min-h-0 xl:overflow-x-hidden xl:overflow-y-auto xl:overscroll-y-contain xl:pt-7',
               /* Dock chat fixe + marge BottomNav sur <main> : pas de grand padding bas en plus. */
-              'max-lg:pb-[var(--tf-sys-bottom-inset,0px)]',
-              'lg:pb-[max(1rem,var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px)))]',
+              'max-xl:pb-[var(--tf-sys-bottom-inset,0px)]',
+              'xl:pb-[max(1rem,var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px)))]',
             )}
           >
             <div
               className={cn(
                 'flex min-h-0 min-w-0 flex-col',
-                'max-lg:flex-1 max-lg:overflow-hidden',
-                'lg:rounded-tf-3xl lg:p-tf-6 tf-panel',
+                'max-xl:flex-1 max-xl:overflow-hidden',
+                'xl:rounded-tf-3xl xl:p-tf-6 tf-panel',
               )}
             >
               <ErrorBoundary key={routeSurfaceKey}>
                 <Outlet key={routeSurfaceKey} />
               </ErrorBoundary>
             </div>
-            <div className="mt-5 hidden shrink-0 lg:block">
+            <div className="mt-5 hidden shrink-0 xl:block">
               <SiteLegalFooter className="rounded-t-2xl" />
             </div>
           </div>
@@ -134,11 +134,11 @@ export function AppShell() {
             data-tf-route-scroll
             className={cn(
               'min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y [-webkit-overflow-scrolling:touch]',
-              !isMobileTouch && 'lg:flex lg:min-h-0 lg:flex-col lg:overflow-y-auto lg:overscroll-y-contain',
-              'w-full min-w-0 max-w-full px-[var(--tf-page-gutter)] pt-3 sm:pt-4 lg:pt-6',
+              !isMobileTouch && 'xl:flex xl:min-h-0 xl:flex-col xl:overflow-y-auto xl:overscroll-y-contain',
+              'w-full min-w-0 max-w-full px-[var(--tf-page-gutter)] pt-3 sm:pt-4 xl:pt-6',
               isMobileTouch
                 ? 'pb-[max(6rem,calc(6rem+var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px))))]'
-                : 'max-lg:pb-[max(6rem,calc(6rem+var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px))))]',
+                : 'max-xl:pb-[max(6rem,calc(6rem+var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px))))]',
               mainBottomPadHomeDesktop,
             )}
           >
@@ -147,7 +147,7 @@ export function AppShell() {
                 <Outlet key={routeSurfaceKey} />
               </ErrorBoundary>
             </PageAdRails>
-            <div className={cn('mt-6 shrink-0', isMobileTouch ? 'block' : 'lg:hidden')}>
+            <div className={cn('mt-6 shrink-0', isMobileTouch ? 'block' : 'xl:hidden')}>
               <SiteLegalFooter className="rounded-t-2xl" />
             </div>
           </div>

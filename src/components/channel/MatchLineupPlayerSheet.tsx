@@ -153,6 +153,9 @@ function trophyKindLabel(kind: PlayerTrophyRow['kind']) {
 
 function MatchStatRow({ m, light }: { m: PlayerRecentMatch; light?: boolean }) {
   const dateLabel = m.kickoffAt && !Number.isNaN(Date.parse(m.kickoffAt)) ? formatHubDayLabel(m.kickoffAt) : '—'
+  const venue = m.isHome ? 'Domicile' : 'Extérieur'
+  const absenceLabel =
+    m.absence === 'injured' ? '🩹 Blessé' : m.absence === 'suspended' ? '🟥 Suspendu' : null
   return (
     <li
       className={cn(
@@ -162,32 +165,41 @@ function MatchStatRow({ m, light }: { m: PlayerRecentMatch; light?: boolean }) {
     >
       <span className={cn('text-[10px] font-semibold', light ? 'text-slate-500' : 'text-sky-200/70')}>{dateLabel}</span>
       <div className="min-w-0">
-        <p className={cn('truncate text-[12px] font-black', light ? 'text-slate-900' : 'text-white')}>{m.opponent}</p>
+        <p className={cn('flex min-w-0 items-center gap-1 truncate text-[12px] font-black', light ? 'text-slate-900' : 'text-white')}>
+          {m.opponentLogoUrl ? <img src={m.opponentLogoUrl} alt="" className="h-3.5 w-3.5 shrink-0 object-contain" /> : null}
+          <span className="truncate">{m.opponent}</span>
+        </p>
         <p className={cn('text-[10px] font-bold tabular-nums', light ? 'text-slate-500' : 'text-sky-200/70')}>
-          {m.scoreHome}-{m.scoreAway}
-          {m.minutes != null ? ` · ${m.minutes}′` : ''}
+          {venue} · {m.scoreHome}-{m.scoreAway}
+          {absenceLabel ? ` · ${absenceLabel}` : m.minutes != null ? ` · ${m.minutes}′` : ''}
         </p>
       </div>
       <div className="flex items-center gap-1.5">
-        <span className={cn('w-4 text-center text-[11px] font-black tabular-nums', light ? 'text-slate-800' : 'text-sky-50')}>
-          {m.goals || '–'}
-        </span>
-        <span className={cn('w-4 text-center text-[11px] font-black tabular-nums', light ? 'text-slate-800' : 'text-sky-50')}>
-          {m.assists || '–'}
-        </span>
-        <span className="flex w-5 justify-center gap-0.5">
-          {m.yellow > 0 ? <span className="h-3 w-2 rounded-[2px] bg-amber-400" title="Jaune" /> : null}
-          {m.red > 0 ? <span className="h-3 w-2 rounded-[2px] bg-rose-500" title="Rouge" /> : null}
-        </span>
-        {m.rating != null ? (
-          <span
-            className="min-w-[2.1rem] rounded-md px-1.5 py-0.5 text-center text-[11px] font-black text-white"
-            style={{ backgroundColor: lineupRatingBackground(m.rating) }}
-          >
-            {formatLineupRating(m.rating)}
-          </span>
+        {absenceLabel ? (
+          <span className={cn('text-[10px] font-black', light ? 'text-amber-700' : 'text-amber-200')}>{absenceLabel}</span>
         ) : (
-          <span className={cn('min-w-[2.1rem] text-center text-[10px]', light ? 'text-slate-400' : 'text-sky-200/40')}>—</span>
+          <>
+            <span className={cn('w-4 text-center text-[11px] font-black tabular-nums', light ? 'text-slate-800' : 'text-sky-50')}>
+              {m.goals || '–'}
+            </span>
+            <span className={cn('w-4 text-center text-[11px] font-black tabular-nums', light ? 'text-slate-800' : 'text-sky-50')}>
+              {m.assists || '–'}
+            </span>
+            <span className="flex w-5 justify-center gap-0.5">
+              {m.yellow > 0 ? <span className="h-3 w-2 rounded-[2px] bg-amber-400" title="Jaune" /> : null}
+              {m.red > 0 ? <span className="h-3 w-2 rounded-[2px] bg-rose-500" title="Rouge" /> : null}
+            </span>
+            {m.rating != null ? (
+              <span
+                className="min-w-[2.1rem] rounded-md px-1.5 py-0.5 text-center text-[11px] font-black text-white"
+                style={{ backgroundColor: lineupRatingBackground(m.rating) }}
+              >
+                {formatLineupRating(m.rating)}
+              </span>
+            ) : (
+              <span className={cn('min-w-[2.1rem] text-center text-[10px]', light ? 'text-slate-400' : 'text-sky-200/40')}>—</span>
+            )}
+          </>
         )}
       </div>
     </li>

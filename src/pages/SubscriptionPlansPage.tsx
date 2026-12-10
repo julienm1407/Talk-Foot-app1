@@ -34,13 +34,19 @@ export function SubscriptionPlansPage() {
 
   async function handleSubscribe(tierId: SubscriptionTierId) {
     if (!isPaidSubscriptionTier(tierId)) return
-    if (!user?.id) {
+    if (!user?.id || user.isAnonymous) {
       window.location.assign('/login?next=/formules')
       return
     }
     setPayingTier(tierId)
-    await purchaseSubscription(tierId)
+    const result = await purchaseSubscription(tierId)
     setPayingTier(null)
+    if (result && 'ok' in result && !result.ok && !('cancelled' in result && result.cancelled)) {
+      // L’erreur est déjà exposée via payError ; 2e essai auto une seule fois.
+      window.setTimeout(() => {
+        void purchaseSubscription(tierId)
+      }, 600)
+    }
   }
 
   return (
@@ -196,11 +202,11 @@ export function SubscriptionPlansPage() {
                     <Button
                       type="button"
                       className="w-full"
-                      disabled={busy || payingTier === id || !user}
+                      disabled={busy || payingTier === id}
                       onClick={() => void handleSubscribe(id)}
                     >
-                      {!user
-                        ? 'Connecte-toi pour t’abonner'
+                      {!user || user.isAnonymous
+                        ? 'Se connecter pour s’abonner'
                         : payingTier === id
                           ? storeBilling
                             ? 'Achat store…'

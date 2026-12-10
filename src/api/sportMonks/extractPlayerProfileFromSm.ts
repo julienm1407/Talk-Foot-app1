@@ -21,6 +21,17 @@ export type PlayerCareerSpell = {
   start?: string
   end?: string | null
   current: boolean
+  matches?: number
+  goals?: number
+}
+
+export type PlayerTransfer = {
+  date?: string
+  fromTeam?: string
+  fromLogoUrl?: string
+  toTeam?: string
+  toLogoUrl?: string
+  amountLabel?: string
 }
 
 export type PlayerTrophyKind = 'winner' | 'runner' | 'other'
@@ -56,6 +67,9 @@ export type PlayerProfile = {
   seasonLabel?: string
   seasonStats: PlayerSeasonStat[]
   career: PlayerCareerSpell[]
+  transfers: PlayerTransfer[]
+  /** Uniquement si SportMonks la fournit (pas de scraping Transfermarkt). */
+  marketValueLabel?: string
   trophies: PlayerTrophyRow[]
   trophyGroups: PlayerTrophyGroup[]
   matches: PlayerRecentMatch[]
@@ -291,7 +305,31 @@ function extractSeasonStats(player: Record<string, unknown>): {
   return { label, stats }
 }
 
+function teamStatsTotals(player: Record<string, unknown>): Map<string, { matches: number; goals: number }> {
+  const map = new Map<string, { matches: number; goals: number }>()
+  for (const raw of smIncludeRows<Record<string, unknown>>(player.statistics)) {
+    const block = rec(raw)
+    if (!block) continue
+    const team = named(block.team)
+    if (!team) continue
+    const details = smIncludeRows<Record<string, unknown>>(block.details)
+    let matches = 0
+    let goals = 0
+    for (const d of details) {
+      const key = typeDev(d)
+      const v = detailNum(d)
+      if (v == null) continue
+      if (['APPEARANCES', 'MATCHES', 'GAMES_PLAYED'].includes(key)) matches = Math.max(matches, v)
+      if (key === 'GOALS') goals = Math.max(goals, v)
+    }
+    const prev = map.get(team) ?? { matches: 0, goals: 0 }
+    map.set(team, { matches: prev.matches + matches, goals: prev.goals + goals })
+  }
+  return map
+}
+
 function extractCareer(player: Record<string, unknown>): PlayerCareerSpell[] {
+  const statsByTeam = teamStatsTotals(player)
   const rows = smIncludeRows<Record<string, unknown>>(player.teams)
   const out: PlayerCareerSpell[] = []
   const seen = new Set<string>()
@@ -307,12 +345,15 @@ function extractCareer(player: Record<string, unknown>): PlayerCareerSpell[] {
     const key = `${team}:${start ?? ''}:${end ?? ''}`
     if (seen.has(key)) continue
     seen.add(key)
+    const totals = statsByTeam.get(team)
     out.push({
       team,
       logoUrl: imagePath(row.team),
       start,
       end,
       current,
+      matches: totals?.matches || undefined,
+      goals: totals?.goals || undefined,
     })
   }
   out.sort((a, b) => {
@@ -320,6 +361,60 @@ function extractCareer(player: Record<string, unknown>): PlayerCareerSpell[] {
     return String(b.start ?? '').localeCompare(String(a.start ?? ''))
   })
   return out.slice(0, 12)
+}
+
+function formatTransferAmount(raw: unknown): string | undefined {
+  const n = num(raw)
+  if (n == null || n <= 0) {
+    const s = str(raw)
+    if (!s) return undefined
+    if (/free|gratuit|loan|prêt/i.test(s)) return s
+    return undefined
+  }
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1).replace('.', ',')} M€`
+  if (n >= 1_000) return `${Math.round(n / 1_000)} k€`
+  return `${Math.round(n)} €`
+}
+
+function extractTransfers(player: Record<string, unknown>): PlayerTransfer[] {
+  const rows = smIncludeRows<Record<string, unknown>>(player.transfers)
+  const out: PlayerTransfer[] = []
+  for (const raw of rows) {
+    const row = rec(raw)
+    if (!row) continue
+    const fromTeam = named(row.fromTeam ?? row.from_team ?? row.team_from)
+    const toTeam = named(row.toTeam ?? row.to_team ?? row.team_to)
+    if (!fromTeam && !toTeam) continue
+    const dateRaw = str(row.date ?? row.completed_at ?? row.starting_at ?? row.created_at)
+    const date = dateRaw
+      ? new Date(dateRaw).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+      : undefined
+    out.push({
+      date: date && date !== 'Invalid Date' ? date : dateRaw?.slice(0, 10),
+      fromTeam,
+      fromLogoUrl: imagePath(row.fromTeam ?? row.from_team),
+      toTeam,
+      toLogoUrl: imagePath(row.toTeam ?? row.to_team),
+      amountLabel: formatTransferAmount(row.amount ?? row.fee ?? row.value),
+    })
+  }
+  return out.slice(0, 12)
+}
+
+function extractMarketValueLabel(player: Record<string, unknown>): string | undefined {
+  const direct =
+    formatTransferAmount(player.market_value ?? player.market_value_currency ?? player.value) ??
+    str(player.market_value_string)
+  if (direct) return direct
+  for (const raw of smIncludeRows<Record<string, unknown>>(player.metadata)) {
+    const row = rec(raw)
+    if (!row) continue
+    const blob = `${typeDev(row)} ${named(row.type) ?? ''}`
+    if (!/MARKET|VALUE|VALEUR/.test(blob)) continue
+    const label = formatTransferAmount(row.value ?? rec(row.data)?.value ?? row.values)
+    if (label) return label
+  }
+  return undefined
 }
 
 function extractTrophies(player: Record<string, unknown>): PlayerTrophyRow[] {
@@ -385,6 +480,8 @@ export function extractPlayerProfileFromSmPayload(
   const career = extractCareer(player)
   const current = career.find((c) => c.current) ?? career[0]
   const trophies = extractTrophies(player)
+  const transfers = extractTransfers(player)
+  const marketValueLabel = extractMarketValueLabel(player)
 
   return {
     name,
@@ -403,11 +500,13 @@ export function extractPlayerProfileFromSmPayload(
     seasonLabel: season.label,
     seasonStats: season.stats,
     career,
+    transfers,
+    marketValueLabel,
     trophies,
     trophyGroups: groupTrophies(trophies),
     matches: extractPlayerRecentMatchesFromSmPlayerPayload(payload, {
       excludeFixtureId: opts?.excludeFixtureId,
-      limit: opts?.matchLimit ?? 12,
+      limit: opts?.matchLimit ?? 20,
     }),
   }
 }

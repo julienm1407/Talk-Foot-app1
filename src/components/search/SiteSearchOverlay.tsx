@@ -52,32 +52,50 @@ export function SiteSearchOverlay({
   const { articles } = useArticles()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
   const [seeAll, setSeeAll] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const wasOpenRef = useRef(false)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
+  useEffect(() => {
+    if (open && !wasOpenRef.current) {
+      setQuery('')
+      setDebouncedQuery('')
+      setSeeAll(null)
+      const id = window.setTimeout(() => inputRef.current?.focus(), 40)
+      wasOpenRef.current = true
+      return () => window.clearTimeout(id)
+    }
+    if (!open) wasOpenRef.current = false
+  }, [open])
 
   useEffect(() => {
     if (!open) return
-    setQuery('')
-    setSeeAll(null)
-    const id = window.setTimeout(() => inputRef.current?.focus(), 40)
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') onCloseRef.current()
     }
     window.addEventListener('keydown', onKey)
-    return () => {
-      window.clearTimeout(id)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [open, onClose])
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
 
-  const players = useMemo(() => readPlayerSearchIndex(), [open, query])
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedQuery(query), 300)
+    return () => window.clearTimeout(t)
+  }, [query])
+
+  const players = useMemo(() => readPlayerSearchIndex(), [open])
 
   const results = useMemo(
-    () => runSiteSearch(query, { matches, groups, debates, news: articles, players }, 60),
-    [query, matches, groups, debates, articles, players],
+    () => runSiteSearch(debouncedQuery, { matches, groups, debates, news: articles, players }, 60),
+    [debouncedQuery, matches, groups, debates, articles, players],
   )
 
-  const sections = useMemo(() => groupSiteSearchResults(results, seeAll ? 40 : 3), [results, seeAll])
+  const sections = useMemo(
+    () => groupSiteSearchResults(results, seeAll ? 40 : 3),
+    [results, seeAll],
+  )
 
   if (!open) return null
   const portal = getModalPortalRoot()
@@ -122,13 +140,13 @@ export function SiteSearchOverlay({
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {query.trim().length < 2 ? (
+        {debouncedQuery.trim().length < 2 ? (
           <p className="px-1 py-6 text-center text-sm font-semibold text-sky-200/70">
             Tape un joueur, un club, un match ou une compétition.
           </p>
         ) : sections.length === 0 ? (
           <p className="px-1 py-6 text-center text-sm font-semibold text-sky-200/70">
-            Aucun résultat pour « {query.trim()} ».
+            Aucun résultat pour « {debouncedQuery.trim()} ».
           </p>
         ) : (
           <div className="space-y-4">

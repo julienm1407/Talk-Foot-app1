@@ -52,8 +52,13 @@ const KIT_FRAMING = {
   headScale: 1,
 }
 
-/** Barre nav : tenue visible (tête + maillot + short). */
-export const MODULAR_PP_NAV_FRAMING = { ...KIT_FRAMING }
+/** Barre nav : cadrage visage (évite la tête coupée dans le rond). */
+export const MODULAR_PP_NAV_FRAMING = {
+  framingMode: 'topbar' as const,
+  crop: 'head' as const,
+  headOffsetPx: 2,
+  headScale: 1.12,
+}
 
 /** Fil tribune / débat. */
 export const MODULAR_PP_CHAT_FRAMING = { ...KIT_FRAMING }
