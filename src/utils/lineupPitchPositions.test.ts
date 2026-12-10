@@ -52,3 +52,12 @@ test('Sénégal extérieur : latéraux et ailiers non inversés malgré cols SM 
   assert.ok(leftPct(layout, 2, 'Diouf') < leftPct(layout, 2, 'Diatta'))
   assert.ok(leftPct(layout, 4, 'Mané') < leftPct(layout, 4, 'Sarr'))
 })
+
+test('France 4-2-3-1 : les 2 MD restent près du centre (pas collés aux bords)', () => {
+  const layout = computeLineupPitchLayout(FRANCE_HOME, '4-2-3-1')
+  const left = leftPct(layout, 3, 'Rabiot')
+  const right = leftPct(layout, 3, 'Tchouaméni')
+  assert.ok(left < right)
+  assert.ok(left > 25 && left < 45, `Rabiot trop excentré: ${left}`)
+  assert.ok(right > 55 && right < 75, `Tchouaméni trop excentré: ${right}`)
+})

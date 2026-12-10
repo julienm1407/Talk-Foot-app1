@@ -35,7 +35,7 @@ export function TokenGlyph({
   return (
     <svg
       viewBox="0 0 24 24"
-      className={cn('inline-block size-[1em] shrink-0 align-[-0.12em]', className)}
+      className={cn('inline-block size-4 shrink-0 align-middle', className)}
       aria-hidden
     >
       <circle cx="12" cy="12" r="10.25" fill={c.outer} stroke={c.outerStroke} strokeWidth="1.05" />

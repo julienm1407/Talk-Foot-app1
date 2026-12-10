@@ -57,15 +57,26 @@ function inferRowColFromFormationPosition(fp: number, lines: number[]): { row: n
   return { row: lines.length, col: 1 }
 }
 
-function spreadHorizontalPct(count: number, index: number): number {
+/**
+ * Espacement égal centré dans la ligne.
+ * 2 milieux → près du centre ; 4/5 → bande plus large (pas collés aux bords pour un duo).
+ */
+function spreadCenteredEqual(count: number, index: number): number {
   if (count <= 1) return 50
-  return 10 + (index / (count - 1)) * 80
+  const spanByCount: Record<number, number> = {
+    2: 34,
+    3: 54,
+    4: 72,
+    5: 82,
+  }
+  const span = spanByCount[count] ?? Math.min(82, 18 + count * 14)
+  const start = 50 - span / 2
+  return start + (index / (count - 1)) * span
 }
 
 /**
  * SportMonks numérote `formation_position` droite → gauche (2 = RB, 5 = LB…).
- * Le champ `formation_field` col suit cette convention pour l’équipe à domicile,
- * mais peut être inversé pour l’extérieur — on privilégie donc formation_position.
+ * On trie dans cet ordre, puis on centre la ligne (évite 2 MD collés à 10 % / 90 %).
  */
 function horizontalPctForRow(players: ParsedPlayer[]): Map<ParsedPlayer, number> {
   const out = new Map<ParsedPlayer, number>()
@@ -75,41 +86,20 @@ function horizontalPctForRow(players: ParsedPlayer[]): Map<ParsedPlayer, number>
     return out
   }
 
-  const fps = players
-    .map((p) => p.formationPosition)
-    .filter((fp): fp is number => fp != null && Number.isFinite(fp))
-  if (fps.length === players.length) {
-    const minFp = Math.min(...fps)
-    const maxFp = Math.max(...fps)
-    if (maxFp > minFp) {
-      for (const p of players) {
-        const fp = Math.round(p.formationPosition as number)
-        const t = (maxFp - fp) / (maxFp - minFp)
-        out.set(p, 10 + t * 80)
-      }
-      return out
+  const sorted = [...players].sort((a, b) => {
+    const fa = a.formationPosition
+    const fb = b.formationPosition
+    if (fa != null && fb != null && Number.isFinite(fa) && Number.isFinite(fb) && fa !== fb) {
+      // fp élevé = gauche écran
+      return fb - fa
     }
-  }
+    // Repli col : col élevée = gauche (LB)
+    if (a.col !== b.col) return b.col - a.col
+    return a.name.localeCompare(b.name)
+  })
 
-  const cols = players.map((p) => p.col)
-  const minCol = Math.min(...cols)
-  const maxCol = Math.max(...cols)
-  if (maxCol > minCol) {
-    for (const p of players) {
-      // Repli : col 1 = côté droit (RB), dernière col = gauche (LB/LW).
-      const t = (maxCol - p.col) / (maxCol - minCol)
-      out.set(p, 10 + t * 80)
-    }
-    return out
-  }
-
-  const sorted = [...players].sort(
-    (a, b) =>
-      (a.formationPosition ?? a.col) - (b.formationPosition ?? b.col) ||
-      a.name.localeCompare(b.name),
-  )
   sorted.forEach((p, i) => {
-    out.set(p, spreadHorizontalPct(sorted.length, i))
+    out.set(p, spreadCenteredEqual(sorted.length, i))
   })
   return out
 }
@@ -207,7 +197,8 @@ export function computeLineupPitchLayout(
     const rowPlayers = parsed
       .filter((p) => p.row === rowKey)
       .sort((a, b) => a.col - b.col || a.name.localeCompare(b.name))
-    const topPct = rowCount === 0 ? 50 : 92 - (idx / rowCount) * 82
+    // Moins de marge verte vide haut/bas (bande utile ~12 % → 90 %).
+    const topPct = rowCount === 0 ? 50 : 90 - (idx / rowCount) * 78
     const xs = horizontalPctForRow(rowPlayers)
     return {
       row: rowKey,

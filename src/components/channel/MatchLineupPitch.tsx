@@ -1,38 +1,45 @@
 import type { LineupPlayerMatchOverlay } from '../../api/sportMonks/extractPlayerMatchOverlaysFromSmFixture'
-import { lineupFlashscoreShortName } from '../../api/sportMonks/extractSubstitutesFromSmFixture'
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { cn } from '../../utils/cn'
 import type { LineupPitchLayout } from '../../utils/lineupPitchPositions'
 import { formatLineupRating, lineupRatingBackground } from '../../utils/lineupPlayerRatingColor'
 import { TF_FOCUS_VISIBLE } from '../../theme/designSystem'
 
-function playerInitials(name: string): string {
-  const parts = name.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean)
-  if (!parts.length) return '?'
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase()
+/** Nom de famille seul. */
+function pitchSurname(fullName: string, shortName?: string): string {
+  const source = (shortName?.trim() || fullName).replace(/\s+/g, ' ').trim()
+  if (!source) return 'Joueur'
+  const parts = source.split(' ').filter(Boolean)
+  return parts[parts.length - 1] || source
 }
 
-function CardBadge({ kind }: { kind: 'yellow' | 'red' }) {
+function truncateLabel(label: string, maxLen: number): string {
+  if (label.length <= maxLen) return label
+  return `${label.slice(0, Math.max(1, maxLen - 1))}…`
+}
+
+function CardBadge({ kind, size }: { kind: 'yellow' | 'red'; size: number }) {
   return (
     <span
       className={cn(
-        'block h-3 w-2 rounded-[2px] border border-black/30 shadow-md ring-1 ring-white/70',
+        'block shrink-0 rounded-[2px] border border-black/35 shadow-sm ring-1 ring-white/80',
         kind === 'yellow' ? 'bg-yellow-400' : 'bg-red-600',
       )}
+      style={{ width: size * 0.45, height: size * 0.7 }}
       aria-hidden
     />
   )
 }
 
-function GoalBadge({ count, ownGoal }: { count: number; ownGoal?: boolean }) {
+function GoalBadge({ count, ownGoal, size }: { count: number; ownGoal?: boolean; size: number }) {
   if (count <= 0) return null
   return (
     <span
-      className="relative inline-flex h-3.5 w-3.5 items-center justify-center"
+      className="relative inline-flex shrink-0 items-center justify-center rounded-full bg-white/95 shadow-sm ring-1 ring-black/10"
+      style={{ width: size, height: size, fontSize: Math.max(7, size * 0.55) }}
       title={ownGoal ? `CSC ×${count}` : `But${count > 1 ? 's' : ''} ×${count}`}
     >
-      <span className={cn('text-[10px] leading-none', ownGoal ? 'text-red-600' : 'text-neutral-800')} aria-hidden>
+      <span className={cn('leading-none', ownGoal ? 'text-red-600' : 'text-neutral-900')} aria-hidden>
         ⚽
       </span>
       {count > 1 ? (
@@ -44,6 +51,48 @@ function GoalBadge({ count, ownGoal }: { count: number; ownGoal?: boolean }) {
   )
 }
 
+function SubBadge({ minute, size }: { minute: number; size: number }) {
+  return (
+    <span
+      className="flex shrink-0 flex-col overflow-hidden rounded-[2px] border border-white/30 bg-neutral-900/90 shadow-sm"
+      style={{ width: size, height: size }}
+      title={`Sorti ${minute}′`}
+    >
+      <span className="flex flex-1 items-center justify-center bg-emerald-600 text-[5px] leading-none text-white">↑</span>
+      <span className="flex flex-1 items-center justify-center bg-red-600 text-[5px] leading-none text-white">↓</span>
+    </span>
+  )
+}
+
+type PitchScale = {
+  /** Largeur terrain (px). */
+  pitchW: number
+  /** Diamètre carte / photo (px). */
+  card: number
+  /** Terrain étroit : pas de photo. */
+  dense: boolean
+}
+
+/** Exposé pour tests : taille carte = f(largeur terrain, ligne la plus dense). */
+export function computePitchScale(pitchW: number, densestRow: number): PitchScale {
+  const w = Math.max(0, pitchW)
+  const dense = w > 0 && w < 300
+  // 13 % de la largeur du terrain, borné (le floor 28 saute en dense si la ligne est trop serrée).
+  let card = Math.min(72, Math.max(dense ? 22 : 28, w * 0.13))
+  // Garantir un écart mini entre joueurs d'une même ligne (ne jamais superposer).
+  const densest = Math.max(1, densestRow)
+  const gapMin = dense ? 4 : 8
+  const usable = w * 0.9
+  if (densest > 1 && usable > 0) {
+    // Note / numéro / icônes dépassent le rond : on réserve cette largeur hors collision.
+    const overhang = dense ? 10 : 12
+    const maxFromRow = (usable - (densest - 1) * gapMin) / densest - overhang
+    card = Math.min(card, Math.max(dense ? 14 : 26, maxFromRow))
+  }
+  if (dense) card = Math.min(card, 32)
+  return { pitchW: w, card: Math.round(card * 10) / 10, dense }
+}
+
 function LineupPlayerToken({
   name,
   fullName,
@@ -53,7 +102,7 @@ function LineupPlayerToken({
   leftPct,
   overlay,
   light,
-  compact,
+  scale,
   onSelect,
 }: {
   name: string
@@ -64,128 +113,134 @@ function LineupPlayerToken({
   leftPct: number
   overlay?: LineupPlayerMatchOverlay
   light?: boolean
-  compact?: boolean
+  scale: PitchScale
   onSelect?: (player: { playerId: number; name: string; photoUrl?: string; number?: string }) => void
 }) {
   const [photoFailed, setPhotoFailed] = useState(false)
-  const bubbleSize = compact
-    ? 'h-[clamp(2.25rem,13%,3.25rem)] w-[clamp(2.25rem,13%,3.25rem)]'
-    : 'h-[clamp(2.5rem,13%,3.75rem)] w-[clamp(2.5rem,13%,3.75rem)]'
-  const textSize = compact ? 'text-[10px] sm:text-[11px]' : 'text-[11px] sm:text-xs'
-  const subbedOff = overlay?.subbedOffMinute != null
+  const subbedOffMinute = overlay?.subbedOffMinute
+  const subbedOff = subbedOffMinute != null
   const goals = overlay?.goals ?? 0
   const ownGoals = overlay?.ownGoals ?? 0
   const yellowCards = overlay?.yellowCards ?? 0
   const redCards = overlay?.redCards ?? 0
   const rating = overlay?.rating
-  const showPhoto = photoUrl && !photoFailed
-  const displayName =
-    name.trim() && name.trim() !== fullName.trim()
-      ? name.trim()
-      : lineupFlashscoreShortName(fullName)
-
+  const showPhoto = !scale.dense && Boolean(photoUrl && !photoFailed)
+  const surnameRaw = pitchSurname(fullName, name)
+  const surname = scale.dense ? truncateLabel(surnameRaw, 8) : surnameRaw
   const clickable = Boolean(playerId && onSelect)
-  const tokenClass =
-    'absolute top-1/2 z-10 w-[13%] min-w-[3.25rem] max-w-[4.5rem] -translate-x-1/2 -translate-y-1/2 tf-lineup-player-token'
-  const tokenStyle = { left: `${leftPct}%` }
-  const inner = (
-      <div className={cn('relative mx-auto w-fit', subbedOff && 'opacity-55')}>
-        <div className="relative mx-auto w-fit">
-          {rating != null ? (
-            <span
-              className="absolute -right-0.5 -top-0.5 z-30 flex h-4 min-w-4 items-center justify-center rounded px-0.5 text-[7px] font-black leading-none text-white shadow-md ring-1 ring-black/10"
-              style={{ backgroundColor: lineupRatingBackground(rating) }}
-            >
-              {formatLineupRating(rating)}
-            </span>
-          ) : null}
+  const hasBottomRightIcons = goals > 0 || ownGoals > 0 || yellowCards > 0 || redCards > 0 || subbedOff
 
-          {(goals > 0 || ownGoals > 0) && (
-            <div className="absolute -left-1 -top-1 z-20 flex flex-col gap-0.5">
-              {goals > 0 ? <GoalBadge count={goals} /> : null}
-              {ownGoals > 0 ? <GoalBadge count={ownGoals} ownGoal /> : null}
-            </div>
-          )}
+  const card = scale.card
+  const badge = Math.max(10, Math.round(card * 0.32))
+  const icon = Math.max(9, Math.round(card * 0.28))
+  const nameFs = Math.max(7, Math.min(12, Math.round(card * 0.22)))
+  const numFs = Math.max(7, Math.round(badge * 0.55))
 
-          {(yellowCards > 0 || redCards > 0) && (
-            <div className="absolute -right-1 -bottom-0.5 z-20 flex gap-0.5">
-              {yellowCards > 0 ? <CardBadge kind="yellow" /> : null}
-              {redCards > 0 ? <CardBadge kind="red" /> : null}
-            </div>
-          )}
+  const tokenStyle: CSSProperties = {
+    left: `${leftPct}%`,
+    width: card,
+  }
 
-          <div
+  const circle = (
+    <div className="relative shrink-0" style={{ width: card, height: card }}>
+      <div
+        className={cn(
+          'flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 shadow-md',
+          light ? 'border-white bg-sky-100' : 'border-white/90 bg-[#0a1f35]',
+        )}
+      >
+        {showPhoto ? (
+          <img
+            src={photoUrl}
+            alt=""
+            className="h-full w-full object-cover object-top"
+            loading="lazy"
+            onError={() => setPhotoFailed(true)}
+          />
+        ) : (
+          <span
             className={cn(
-              'overflow-hidden rounded-full border-2 bg-white shadow-md',
-              bubbleSize,
-              light ? 'border-white' : 'border-white/90',
+              'font-black tabular-nums leading-none',
+              light ? 'text-sky-900' : 'text-white',
             )}
+            style={{ fontSize: scale.dense ? Math.max(9, card * 0.38) : nameFs }}
           >
-            {showPhoto ? (
-              <img
-                src={photoUrl}
-                alt=""
-                className="h-full w-full object-cover object-top"
-                loading="lazy"
-                onError={() => setPhotoFailed(true)}
-              />
-            ) : (
-              <div
-                className={cn(
-                  'flex h-full w-full items-center justify-center font-black',
-                  textSize,
-                  light ? 'bg-sky-100 text-sky-900/70' : 'bg-[#0a1f35] text-sky-100/85',
-                )}
-              >
-                {playerInitials(fullName)}
-              </div>
-            )}
-            {number ? (
-              <span
-                className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
-                aria-hidden
-              >
-                <span
-                  className={cn(
-                    'flex h-[42%] min-h-[1.1rem] min-w-[1.1rem] max-h-[1.35rem] max-w-[1.35rem] items-center justify-center rounded-full border text-[8px] font-black leading-none text-white shadow-md',
-                    light
-                      ? 'border-white/90 bg-black/50'
-                      : 'border-white/80 bg-black/55',
-                  )}
-                >
-                  {number}
-                </span>
-              </span>
-            ) : null}
-          </div>
-
-          {subbedOff ? (
-            <span
-              className="absolute -bottom-0.5 -left-1 z-10 flex h-3.5 w-3.5 flex-col overflow-hidden rounded-[2px] border border-white/25 bg-neutral-900/90 shadow"
-              title={`Sorti ${overlay!.subbedOffMinute!}′`}
-            >
-              <span className="flex flex-1 items-center justify-center bg-emerald-600 text-[5px] leading-none text-white">
-                ↑
-              </span>
-              <span className="flex flex-1 items-center justify-center bg-red-600 text-[5px] leading-none text-white">
-                ↓
-              </span>
-            </span>
-          ) : null}
-        </div>
-
-        <p
-          className={cn(
-            'mt-0.5 max-w-full truncate text-center font-black leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]',
-            textSize,
-            'min-[768px]:text-[12px]',
-            light ? 'text-[#023458]' : 'text-white',
-          )}
-        >
-          {displayName}
-        </p>
+            {number ?? '·'}
+          </span>
+        )}
       </div>
+
+      {rating != null ? (
+        <span
+          className="absolute z-30 flex items-center justify-center rounded font-black leading-none text-white shadow-md ring-1 ring-black/15"
+          style={{
+            top: scale.dense ? -1 : -2,
+            right: scale.dense ? 0 : -2,
+            minWidth: badge,
+            height: badge * 0.9,
+            paddingInline: 2,
+            fontSize: Math.max(6, badge * 0.48),
+            backgroundColor: lineupRatingBackground(rating),
+          }}
+        >
+          {formatLineupRating(rating)}
+        </span>
+      ) : null}
+
+      {/* Mode photo : numéro en bas à gauche. Mode dense : le numéro est dans le rond. */}
+      {!scale.dense && number ? (
+        <span
+          className={cn(
+            'absolute z-30 flex items-center justify-center rounded-full border font-black leading-none text-white shadow-md',
+            light ? 'border-white/90 bg-black/70' : 'border-white/80 bg-black/75',
+          )}
+          style={{
+            bottom: -2,
+            left: -2,
+            minWidth: badge,
+            height: badge,
+            paddingInline: 2,
+            fontSize: numFs,
+          }}
+          aria-hidden
+        >
+          {number}
+        </span>
+      ) : null}
+
+      {hasBottomRightIcons ? (
+        <div
+          className="absolute z-30 flex max-w-[85%] flex-wrap items-center justify-end gap-px"
+          style={{ bottom: -2, right: -2 }}
+        >
+          {goals > 0 ? <GoalBadge count={goals} size={icon} /> : null}
+          {ownGoals > 0 ? <GoalBadge count={ownGoals} ownGoal size={icon} /> : null}
+          {yellowCards > 0 ? <CardBadge kind="yellow" size={icon} /> : null}
+          {redCards > 0 ? <CardBadge kind="red" size={icon} /> : null}
+          {subbedOff ? <SubBadge minute={subbedOffMinute!} size={icon} /> : null}
+        </div>
+      ) : null}
+    </div>
   )
+
+  const inner = (
+    <div className={cn('flex w-full flex-col items-center overflow-hidden', subbedOff && 'opacity-55')}>
+      {circle}
+      <p
+        className={cn(
+          'mt-0.5 w-full max-w-full truncate text-center font-black leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]',
+          light ? 'text-[#023458]' : 'text-white',
+        )}
+        style={{ fontSize: nameFs }}
+        title={fullName}
+      >
+        {surname}
+      </p>
+    </div>
+  )
+
+  const tokenClass =
+    'tf-lineup-player-token absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2'
 
   if (clickable) {
     return (
@@ -224,11 +279,36 @@ export function MatchLineupPitch({
   awayToneColor: string
   isUpcoming?: boolean
   light?: boolean
+  /** Hint sidebar : hauteur terrain un peu plus basse ; la taille carte vient toujours du terrain. */
   compact?: boolean
   className?: string
   onSelectPlayer?: (player: { playerId: number; name: string; photoUrl?: string; number?: string }) => void
 }) {
   const { rows } = layout
+  const pitchRef = useRef<HTMLDivElement>(null)
+  const [pitchW, setPitchW] = useState(0)
+
+  const densestRow = useMemo(
+    () => rows.reduce((max, r) => Math.max(max, r.players.length), 1),
+    [rows],
+  )
+
+  useEffect(() => {
+    const el = pitchRef.current
+    if (!el) return
+    const measure = () => setPitchW(el.clientWidth)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  const scale = useMemo(() => computePitchScale(pitchW || (compact ? 220 : 420), densestRow), [
+    pitchW,
+    densestRow,
+    compact,
+  ])
+
   const pitchLine = light ? 'border-white/38' : 'border-white/20'
   const pitchMark = light ? 'bg-white/28' : 'bg-white/15'
   const standFade = light ? 'from-black/18' : 'from-black/30'
@@ -236,14 +316,16 @@ export function MatchLineupPitch({
   return (
     <div className={cn('w-full min-w-0 space-y-2', className)}>
       <div
+        ref={pitchRef}
         className={cn(
           'tf-lineup-pitch relative w-full min-w-0 overflow-hidden rounded-lg border border-emerald-300/35',
           compact
-            ? 'aspect-[4/5] min-h-[240px] w-full max-w-full'
+            ? 'aspect-[3/4] min-h-[260px] w-full max-w-full'
             : isUpcoming
-              ? 'h-[min(52vw,340px)] w-full md:h-[min(42vh,380px)]'
-              : 'h-[min(58vw,380px)] w-full md:h-[min(48vh,420px)]',
+              ? 'aspect-[3/4] min-h-[min(70vw,400px)] w-full md:aspect-auto md:h-[min(44vh,400px)] md:min-h-0'
+              : 'aspect-[3/4] min-h-[min(76vw,440px)] w-full md:aspect-auto md:h-[min(50vh,440px)] md:min-h-0',
         )}
+        data-tf-lineup-dense={scale.dense ? 'true' : undefined}
         style={{
           background: `
             repeating-linear-gradient(
@@ -257,14 +339,16 @@ export function MatchLineupPitch({
           `,
           backgroundBlendMode: 'soft-light, normal',
           boxShadow: 'inset 0 18px 40px rgba(0,0,0,0.22), inset 0 -14px 28px rgba(0,0,0,0.18)',
+          // Expose scale for éventuels styles CSS.
+          ['--tf-lineup-card' as string]: `${scale.card}px`,
         }}
       >
         <div
-          className={cn('pointer-events-none absolute inset-x-0 top-0 h-[16%] bg-gradient-to-b to-transparent', standFade)}
+          className={cn('pointer-events-none absolute inset-x-0 top-0 h-[12%] bg-gradient-to-b to-transparent', standFade)}
           aria-hidden
         />
         <div
-          className={cn('pointer-events-none absolute inset-x-0 bottom-0 h-[16%] bg-gradient-to-t to-transparent', standFade)}
+          className={cn('pointer-events-none absolute inset-x-0 bottom-0 h-[12%] bg-gradient-to-t to-transparent', standFade)}
           aria-hidden
         />
         <div className={cn('absolute left-1/2 top-0 h-full w-px -translate-x-1/2', pitchMark)} />
@@ -279,13 +363,15 @@ export function MatchLineupPitch({
         <div className={cn('absolute left-[8%] right-[8%] top-[6%] h-[16%] rounded-sm border-x-2 border-t-2', pitchLine)} />
         <div className={cn('absolute bottom-[6%] left-[8%] right-[8%] h-[16%] rounded-sm border-x-2 border-b-2', pitchLine)} />
 
-        {rows.map((row) => (
+        {rows.map((row, rowIdx) => (
           <div
             key={`lineup-row-${row.row}`}
-            className="tf-lineup-pitch-row absolute inset-x-[1.5%] h-[13%] min-h-[3.25rem] sm:inset-x-[2.5%]"
+            className="tf-lineup-pitch-row absolute inset-x-[4%] sm:inset-x-[5%]"
             style={{
               top: `${row.topPct}%`,
               transform: 'translateY(-50%)',
+              zIndex: rowIdx + 1,
+              height: Math.max(scale.card + 18, scale.dense ? 36 : 48),
             }}
           >
             {row.players.map((p) => (
@@ -299,7 +385,7 @@ export function MatchLineupPitch({
                 leftPct={p.leftPct}
                 overlay={p.overlay}
                 light={light}
-                compact={compact}
+                scale={scale}
                 onSelect={onSelectPlayer}
               />
             ))}

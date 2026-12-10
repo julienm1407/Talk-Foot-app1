@@ -11,6 +11,14 @@ import { getSportMonksToken } from '../utils/apiTokens'
 
 const cache = new Map<string, PlayerProfile>()
 
+function transferRowCount(v: unknown): number {
+  if (Array.isArray(v)) return v.length
+  if (v && typeof v === 'object' && Array.isArray((v as { data?: unknown }).data)) {
+    return ((v as { data: unknown[] }).data).length
+  }
+  return 0
+}
+
 function mergeTransfersIntoPlayerPayload(playerJson: unknown, transfersJson: unknown): unknown {
   const root = playerJson && typeof playerJson === 'object' ? (playerJson as Record<string, unknown>) : null
   if (!root) return playerJson
@@ -21,15 +29,13 @@ function mergeTransfersIntoPlayerPayload(playerJson: unknown, transfersJson: unk
         ? (root.data[0] as Record<string, unknown> | undefined)
         : root
   if (!player) return playerJson
-  const existing = player.transfers
-  const hasExisting = Array.isArray(existing)
-    ? existing.length > 0
-    : Boolean(existing && typeof existing === 'object' && Array.isArray((existing as { data?: unknown }).data) && ((existing as { data: unknown[] }).data?.length ?? 0) > 0)
-  if (hasExisting) return playerJson
   const tRoot = transfersJson && typeof transfersJson === 'object' ? (transfersJson as Record<string, unknown>) : null
-  const rows = tRoot?.data
-  if (!rows || (Array.isArray(rows) && rows.length === 0)) return playerJson
-  return { ...root, data: { ...player, transfers: rows } }
+  const incoming = tRoot?.data
+  const incomingN = transferRowCount(incoming)
+  if (incomingN === 0) return playerJson
+  // Toujours prendre la liste la plus complète (include player souvent tronqué).
+  if (incomingN <= transferRowCount(player.transfers)) return playerJson
+  return { ...root, data: { ...player, transfers: incoming } }
 }
 
 export function useSportMonksPlayerProfile(

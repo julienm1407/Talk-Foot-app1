@@ -247,7 +247,7 @@ const FLARE_COLOR_LABELS: Record<FlareColor, string> = {
 
 
 const CHANNEL_DESKTOP_GRID =
-  'gap-2 min-[1000px]:grid-cols-[minmax(13rem,0.75fr)_minmax(24rem,2.4fr)_minmax(16rem,1.05fr)] min-[1000px]:gap-2.5'
+  'gap-2 min-[1000px]:grid-cols-[minmax(12rem,0.7fr)_minmax(26rem,2.85fr)_minmax(15rem,0.95fr)] min-[1000px]:gap-2.5'
 
 /** Grille 2 colonnes : compo/paris via sheet mobile (évite colonne droite écrasée sur tablette). */
 const CHANNEL_TOUCH_GRID =
@@ -677,6 +677,7 @@ function LiveHeaderScorers({
   light: boolean
   maxVisible?: number
 }) {
+  const [expanded, setExpanded] = useState(false)
   if (!goals.length) return null
   const lines = goals.flatMap((g) =>
     (g.minutes.length ? g.minutes : [{ minute: 0 }]).map((m) => ({
@@ -688,8 +689,9 @@ function LiveHeaderScorers({
         (m.minute > 0 ? `${m.minute}'` : ''),
     })),
   )
-  const shown = lines.slice(0, Math.max(1, maxVisible))
-  const extra = lines.length - shown.length
+  const limit = Math.max(1, maxVisible)
+  const extra = Math.max(0, lines.length - limit)
+  const shown = expanded || extra === 0 ? lines : lines.slice(0, limit)
   return (
     <ul
       className={cn(
@@ -742,13 +744,23 @@ function LiveHeaderScorers({
         )
       })}
       {extra > 0 ? (
-        <li
-          className={cn(
-            'text-[11px] font-black leading-none',
-            light ? 'text-emerald-800/80' : 'text-cyan-200/80',
-          )}
-        >
-          +{extra}
+        <li className="leading-none">
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className={cn(
+              'rounded px-0.5 text-[11px] font-black underline-offset-2 transition hover:underline outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70',
+              light ? 'text-emerald-800/90' : 'text-cyan-200/90',
+            )}
+            aria-expanded={expanded}
+            aria-label={
+              expanded
+                ? 'Masquer les buteurs supplémentaires'
+                : `Afficher ${extra} buteur${extra > 1 ? 's' : ''} de plus`
+            }
+          >
+            {expanded ? 'réduire' : `+${extra}`}
+          </button>
         </li>
       ) : null}
     </ul>
@@ -946,74 +958,129 @@ function ChannelLiveStatBar({
   )
 }
 
+function pitchStatShortLabel(label: string): string {
+  const key = label.trim().toLowerCase()
+  if (key.includes('cadr')) return 'Cadrés'
+  if (key.startsWith('tir')) return 'Tirs'
+  if (key.includes('corner')) return 'Corners'
+  if (key.includes('faute')) return 'Fautes'
+  if (key.includes('hors')) return 'Hors-jeu'
+  if (key.includes('carton jaune') || key.includes('jaune')) return 'Jaunes'
+  if (key.includes('carton rouge') || key.includes('rouge')) return 'Rouges'
+  if (key.includes('arrêt')) return 'Arrêts'
+  return label
+}
+
+function ChannelPitchDualBar({
+  home,
+  away,
+  tone = 'split',
+}: {
+  home: number
+  away: number
+  tone?: 'split' | 'sky'
+}) {
+  const total = Math.max(0, home) + Math.max(0, away)
+  const homeRatio = total > 0 ? home / total : 0.5
+  if (tone === 'sky') {
+    return (
+      <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-black/40 ring-1 ring-white/10">
+        <div
+          className="absolute inset-y-0 left-0 rounded-l-full bg-sky-400/90 transition-[width] duration-700"
+          style={{ width: `${homeRatio * 100}%` }}
+        />
+      </div>
+    )
+  }
+  return (
+    <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-black/35">
+      <div
+        className="absolute inset-y-0 left-0 rounded-l-full bg-gradient-to-r from-emerald-500/95 to-emerald-400/75 transition-[width] duration-700 ease-out"
+        style={{ width: `${homeRatio * 100}%` }}
+      />
+      <div
+        className="absolute inset-y-0 right-0 rounded-r-full bg-gradient-to-l from-rose-500/95 to-rose-400/75 transition-[width] duration-700 ease-out"
+        style={{ width: `${(1 - homeRatio) * 100}%` }}
+      />
+    </div>
+  )
+}
+
+function ChannelPitchStatRow({
+  label,
+  home,
+  away,
+  format = 'count',
+  tone = 'split',
+}: {
+  label: string
+  home: number
+  away: number
+  format?: 'count' | 'percent'
+  tone?: 'split' | 'sky'
+}) {
+  const values =
+    format === 'percent'
+      ? `${Math.round(home)}% – ${Math.round(away)}%`
+      : `${home} – ${away}`
+  return (
+    <div className="space-y-0.5 px-0.5">
+      <div className="flex items-center justify-between gap-2 text-[9px] font-black uppercase tracking-wide text-sky-100">
+        <span className="min-w-0 truncate">{label}</span>
+        <span className="shrink-0 tabular-nums text-sky-50">{values}</span>
+      </div>
+      <ChannelPitchDualBar home={home} away={away} tone={tone} />
+    </div>
+  )
+}
+
 function ChannelPitchStatsStrip({
   dangerousLeader,
   livePitchPressure,
   possessionRow,
-  possessionRatioHome,
   pitchStatPills,
 }: {
   dangerousLeader: 'home' | 'away' | 'equal'
   livePitchPressure: { dh: number; da: number; homeRatio: number }
   possessionRow: { home: number; away: number } | null
-  possessionRatioHome: number | null
+  possessionRatioHome?: number | null
   pitchStatPills: Array<{ label: string; home: number; away: number }>
 }) {
+  const microStats = pitchStatPills.filter((row) => {
+    const key = row.label.trim().toLowerCase()
+    return !key.includes('possession') && !key.includes('att. dang')
+  })
+
   return (
-    <div className="tf-live-tactical-strip mb-1.5 shrink-0 space-y-1.5">
-      <div className="flex items-center justify-between gap-2 px-0.5">
-        <p className="text-[9px] font-bold uppercase tracking-wide text-sky-200/90">
-          {dangerousLeader === 'home'
+    <div className="tf-live-tactical-strip mb-1 shrink-0 space-y-1">
+      <ChannelPitchStatRow
+        label={
+          dangerousLeader === 'home'
             ? 'Pression · domicile'
             : dangerousLeader === 'away'
               ? 'Pression · extérieur'
-              : 'Équilibre offensif'}
-        </p>
-        <span className="shrink-0 text-[9px] font-black tabular-nums text-sky-50">
-          {livePitchPressure.dh} – {livePitchPressure.da}
-        </span>
-        </div>
-      <div className="relative h-2 w-full overflow-hidden rounded-full bg-black/35">
-        <div
-          className="absolute inset-y-0 left-0 rounded-l-full bg-gradient-to-r from-emerald-500/95 to-emerald-400/75 transition-[width] duration-700 ease-out"
-          style={{ width: `${livePitchPressure.homeRatio * 100}%` }}
+              : 'Équilibre offensif'
+        }
+        home={livePitchPressure.dh}
+        away={livePitchPressure.da}
+      />
+      {possessionRow ? (
+        <ChannelPitchStatRow
+          label="Possession"
+          home={possessionRow.home}
+          away={possessionRow.away}
+          format="percent"
+          tone="sky"
         />
-        <div
-          className="absolute inset-y-0 right-0 rounded-r-full bg-gradient-to-l from-rose-500/95 to-rose-400/75 transition-[width] duration-700 ease-out"
-          style={{ width: `${(1 - livePitchPressure.homeRatio) * 100}%` }}
+      ) : null}
+      {microStats.slice(0, 5).map((row) => (
+        <ChannelPitchStatRow
+          key={row.label}
+          label={pitchStatShortLabel(row.label)}
+          home={row.home}
+          away={row.away}
         />
-      </div>
-      {possessionRow && possessionRatioHome != null ? (
-        <div className="space-y-0.5 px-0.5">
-          <div className="flex items-center justify-between gap-2 text-[10px] font-black uppercase tracking-wide text-sky-100">
-            <span>Possession</span>
-            <span className="tabular-nums text-sky-50">
-              {Math.round(possessionRow.home)}% – {Math.round(possessionRow.away)}%
-            </span>
-        </div>
-          <div className="relative h-2 w-full overflow-hidden rounded-full bg-black/40 ring-1 ring-white/10">
-            <div
-              className="absolute inset-y-0 left-0 rounded-l-full bg-sky-400/90 transition-[width] duration-700"
-              style={{ width: `${possessionRatioHome * 100}%` }}
-            />
-      </div>
-        </div>
-      ) : null}
-      {pitchStatPills.length > 0 ? (
-        <div className="-mx-0.5 flex max-w-full gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:thin]">
-          {pitchStatPills.map((row) => (
-            <span
-              key={row.label}
-              className="tf-live-stat-pill shrink-0 rounded-md border border-white/18 bg-[#0a1828]/95 px-2.5 py-1 text-[10px] font-black text-sky-50 shadow-sm"
-            >
-              <span className="text-sky-200">{row.label}</span>{' '}
-              <span className="tabular-nums text-white">{row.home}</span>
-              <span className="text-sky-400/75">-</span>
-              <span className="tabular-nums text-white">{row.away}</span>
-            </span>
-          ))}
-        </div>
-      ) : null}
+      ))}
     </div>
   )
 }
@@ -3443,7 +3510,7 @@ function MatchChannelPage() {
       possessionRow ? { key: 'possession', label: 'Possession %', home: possessionRow.home, away: possessionRow.away } : null,
       shotsTotal ? { key: 'shots', label: 'Tirs', home: shotsTotal.home, away: shotsTotal.away } : null,
       shotsOnTarget ? { key: 'shots_on_target', label: 'Tirs cadrés', home: shotsOnTarget.home, away: shotsOnTarget.away } : null,
-      dangerous ? { key: 'dangerous_attacks', label: 'Att. dangereuses', home: dangerous.home, away: dangerous.away } : null,
+      dangerous ? { key: 'dangerous_attacks', label: 'Att. dang.', home: dangerous.home, away: dangerous.away } : null,
       corners ? { key: 'corners', label: 'Corners', home: corners.home, away: corners.away } : null,
       fouls ? { key: 'fouls', label: 'Fautes', home: fouls.home, away: fouls.away } : null,
       offsides ? { key: 'offsides', label: 'Hors-jeu', home: offsides.home, away: offsides.away } : null,
@@ -3460,7 +3527,7 @@ function MatchChannelPage() {
   const dangerousLeader = dangerousDelta === 0 ? 'equal' : dangerousDelta > 0 ? 'home' : 'away'
   /** Stats sous le terrain (sans « attaques dangereuses », déjà dans la barre de pression). */
   const pitchStatPills = useMemo(
-    () => tacticalRows.filter((r) => r.label !== 'Att. dangereuses').slice(0, 6),
+    () => tacticalRows.filter((r) => r.key !== 'dangerous_attacks').slice(0, 6),
     [tacticalRows],
   )
   const mobileStatRows = useMemo(() => {
@@ -4068,7 +4135,7 @@ function MatchChannelPage() {
       >
         <div
           className={cn(
-            'tf-live-col tf-live-col-side hidden min-w-0 rounded-xl border border-[#2b5d87]/35 bg-[#071c31]/90 shadow-[0_12px_24px_rgba(2,8,18,0.26),inset_0_1px_0_rgba(255,255,255,0.05)] min-[1000px]:flex min-[1000px]:h-full min-[1000px]:min-h-0 min-[1000px]:flex-col min-[1000px]:[scrollbar-width:thin]',
+            'tf-live-col tf-live-col-side hidden min-w-0 rounded-xl border border-[#2b5d87]/35 bg-[#071c31]/90 shadow-[0_12px_24px_rgba(2,8,18,0.26),inset_0_1px_0_rgba(255,255,255,0.05)] min-[1000px]:flex min-[1000px]:h-full min-[1000px]:min-h-0 min-[1000px]:flex-col min-[1000px]:overflow-y-auto min-[1000px]:[scrollbar-width:thin]',
             isUpcoming ? 'space-y-2 p-2 md:overflow-y-auto' : 'space-y-3 p-2 md:overflow-y-auto',
           )}
         >
@@ -4192,7 +4259,7 @@ function MatchChannelPage() {
             </>
           ) : (
             <>
-              <Card className="tf-card-prematch !p-3.5">
+              <Card className="tf-card-prematch shrink-0 !p-3">
                 <div className="flex items-center justify-between gap-2">
                   <SectionTitle>
                     {status === 'finished' ? 'Stats finales' : status === 'live' ? 'Stats live' : 'Avant-match'}
@@ -4207,19 +4274,19 @@ function MatchChannelPage() {
                     </span>
                   ) : null}
                 </div>
-                <div className="mt-2.5 space-y-2">
+                <div className="mt-2 space-y-1.5">
                   {(status === 'live' || status === 'finished') &&
                   (tacticalRows.length > 0 || mobileStatRows.length > 0) ? (
                     (tacticalRows.length > 0 ? tacticalRows : mobileStatRows).slice(0, 6).map((row) => (
                       <div
                         key={`prematch-live-${row.label}`}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-[#4a7faa]/55 bg-[#0c2d4a] px-3 py-2 text-xs"
+                        className="flex min-w-0 items-center gap-1.5 overflow-hidden rounded-lg border border-[#4a7faa]/55 bg-[#0c2d4a] px-2 py-1.5 text-xs"
                       >
-                        <span className="font-bold text-white">{row.home}</span>
-                        <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-sky-100/90">
+                        <span className="w-7 shrink-0 text-left font-bold tabular-nums text-white">{row.home}</span>
+                        <span className="min-w-0 flex-1 truncate text-center text-[9px] font-semibold uppercase tracking-wide text-sky-100/90">
                           {row.label}
                         </span>
-                        <span className="font-bold text-white">{row.away}</span>
+                        <span className="w-7 shrink-0 text-right font-bold tabular-nums text-white">{row.away}</span>
                       </div>
                     ))
                   ) : liveStatsLoading && (status === 'live' || status === 'finished') ? (
@@ -4236,13 +4303,13 @@ function MatchChannelPage() {
             </div>
           </Card>
 
-              <Card className="tf-card-info !p-3.5 border border-[#3d78aa]/55 bg-[#10263f]">
+              <Card className="tf-card-info shrink-0 !p-3 border border-[#3d78aa]/55 bg-[#10263f]">
                 <div
                   className="pointer-events-none absolute inset-x-0 top-0 h-1"
                   style={{ background: `linear-gradient(90deg, ${homeToneColor}, ${awayToneColor})` }}
                 />
             <SectionTitle>Infos générales</SectionTitle>
-                <div className="mt-2.5 grid grid-cols-2 gap-2">
+                <div className="mt-2 grid grid-cols-2 gap-1.5">
                   <SideInfoCell label="Compétition">
                   {match?.competition.shortName ?? match?.competition.name ?? 'Ligue 1'}
                   </SideInfoCell>
@@ -4320,18 +4387,15 @@ function MatchChannelPage() {
             showMobileChannelChrome &&
               'max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:shadow-none',
             showMobileChannelChrome && channelView !== 'tribune' && 'hidden',
-            isUpcoming
-              ? 'space-y-2 max-md:overflow-hidden md:overflow-hidden'
-              : 'space-y-2 max-md:overflow-hidden md:overflow-y-auto md:[scrollbar-width:thin]',
+            'space-y-2 max-md:overflow-hidden md:overflow-y-auto md:[scrollbar-width:thin]',
           )}
         >
           {showLiveChat ? (
           <Card
             className={cn(
-              'tf-card-chat relative overflow-hidden',
-              isUpcoming
-                ? 'flex min-h-0 flex-1 flex-col max-md:min-h-0'
-                : 'flex min-h-0 flex-1 flex-col max-md:min-h-0 md:min-h-[360px]',
+              'tf-card-chat relative overflow-hidden flex min-h-0 flex-col',
+              /* Mobile : remplit ; desktop : hauteur fixe pour laisser scroller Live/fil en dessous */
+              'max-md:flex-1 max-md:min-h-0 md:h-[min(62vh,640px)] md:min-h-[420px] md:shrink-0',
             )}
             style={
               status === 'live'
@@ -4495,7 +4559,7 @@ function MatchChannelPage() {
                 showMobileChannelChrome
                   ? 'shadow-none'
                   : 'shadow-[inset_0_0_0_1px_rgba(148,184,214,0.18)]',
-                'h-0 max-md:flex-1 md:min-h-[240px] md:h-[min(58vh,560px)] md:flex-none',
+                'h-0 max-md:flex-1 md:min-h-[280px]',
               )}
             >
               {chatLocked ? (
@@ -4872,7 +4936,7 @@ function MatchChannelPage() {
           {!isUpcoming ? (
           <Card
             className={cn(
-              'tf-card-live shrink-0 md:min-h-[140px] md:max-h-[min(260px,34vh)] md:overflow-hidden',
+              'tf-card-live shrink-0 md:overflow-visible',
               showMobileChannelChrome && 'hidden',
             )}
           >
@@ -4892,7 +4956,7 @@ function MatchChannelPage() {
               </div>
             </div>
             {status === 'live' || (isFinished && (tacticalRows.length > 0 || liveStatsLoading)) ? (
-              <div className="tf-live-pitch-shell mt-2 flex max-h-[min(260px,36vh)] min-h-0 shrink-0 flex-col overflow-hidden rounded-lg bg-[#101c2a] p-2">
+              <div className="tf-live-pitch-shell mt-2 flex min-h-0 shrink-0 flex-col rounded-lg bg-[#101c2a] p-1.5">
                 {isFinished ? (
                   <div className="mb-1.5 flex shrink-0 items-center justify-center gap-2 rounded-lg border border-[#3a6690]/55 bg-[#0f2740]/85 px-3 py-2">
                     <span className="text-[10px] font-bold uppercase tracking-wide text-sky-200/80">Score final</span>
@@ -4968,7 +5032,7 @@ function MatchChannelPage() {
           ) : null}
 
           {!isUpcoming ? (
-            <Card className="tf-card-feed hidden shrink-0 md:block md:max-h-[min(380px,42vh)] md:overflow-hidden">
+            <Card className="tf-card-feed hidden shrink-0 md:block md:max-h-[min(220px,26vh)] md:overflow-y-auto md:[scrollbar-width:thin]">
               <div
                 className="pointer-events-none absolute inset-x-0 top-0 h-1"
                 style={{ background: `linear-gradient(90deg, ${homeToneColor}, ${awayToneColor})` }}

@@ -235,7 +235,11 @@ const SEASON_STAT_ORDER: { keys: string[]; label: string }[] = [
 
 function imagePath(v: unknown): string | undefined {
   const o = unwrap(v)
-  return str(o?.image_path) ?? str(v)
+  if (!o) {
+    const direct = str(v)
+    return direct && /^https?:\/\//i.test(direct) ? direct : undefined
+  }
+  return str(o.image_path) ?? str(o.logo_path) ?? str(o.image)
 }
 
 function trophyKind(name: string | undefined): PlayerTrophyKind {
@@ -404,13 +408,35 @@ function extractSeasonBlocks(player: Record<string, unknown>): {
   }
 }
 
+/**
+ * Totaux club : somme des saisons, et par saison somme des compétitions.
+ * Ne pas recompter un bloc « total » (sans ligue) si des blocs par compétition existent
+ * pour la même saison — sinon 30 L1 + 12 UCL + 42 total = 84 matchs fantômes.
+ */
 function teamStatsTotals(player: Record<string, unknown>): Map<string, { matches: number; goals: number }> {
-  const map = new Map<string, { matches: number; goals: number }>()
+  type Cell = { matches: number; goals: number }
+  // teamKey -> seasonKey -> leagueKey -> stats
+  const nested = new Map<string, Map<string, Map<string, Cell>>>()
+
   for (const raw of smIncludeRows<Record<string, unknown>>(player.statistics)) {
     const block = rec(raw)
     if (!block) continue
     const team = namedTeam(block.team)
     if (!team) continue
+    const tKey = teamKey(team)
+    const seasonId = num(block.season_id) ?? seasonSortKey(block)
+    const seasonName = str(unwrap(block.season)?.name) ?? ''
+    const seasonKey = seasonId > 0 ? `s${seasonId}` : seasonName || 'unknown'
+    const leagueObj = unwrap(unwrap(block.season)?.league) ?? unwrap(block.league)
+    const leagueId = num(leagueObj?.id)
+    const leagueName = named(leagueObj)
+    const leagueKey =
+      leagueId != null
+        ? `l${leagueId}`
+        : leagueName
+          ? `n:${teamKey(leagueName)}`
+          : 'overall'
+
     const details = smIncludeRows<Record<string, unknown>>(block.details)
     let matches = 0
     let goals = 0
@@ -421,8 +447,49 @@ function teamStatsTotals(player: Record<string, unknown>): Map<string, { matches
       if (['APPEARANCES', 'MATCHES', 'GAMES_PLAYED'].includes(key)) matches = Math.max(matches, v)
       if (key === 'GOALS') goals = Math.max(goals, v)
     }
-    const prev = map.get(team) ?? { matches: 0, goals: 0 }
-    map.set(team, { matches: prev.matches + matches, goals: prev.goals + goals })
+    if (matches <= 0 && goals <= 0) continue
+
+    let bySeason = nested.get(tKey)
+    if (!bySeason) {
+      bySeason = new Map()
+      nested.set(tKey, bySeason)
+    }
+    let byLeague = bySeason.get(seasonKey)
+    if (!byLeague) {
+      byLeague = new Map()
+      bySeason.set(seasonKey, byLeague)
+    }
+    const prev = byLeague.get(leagueKey) ?? { matches: 0, goals: 0 }
+    byLeague.set(leagueKey, {
+      matches: Math.max(prev.matches, matches),
+      goals: Math.max(prev.goals, goals),
+    })
+  }
+
+  const map = new Map<string, { matches: number; goals: number }>()
+  for (const [tKey, bySeason] of nested) {
+    let matches = 0
+    let goals = 0
+    for (const byLeague of bySeason.values()) {
+      const keys = [...byLeague.keys()]
+      const hasComps = keys.some((k) => k !== 'overall')
+      for (const [leagueKey, cell] of byLeague) {
+        if (hasComps && leagueKey === 'overall') continue
+        matches += cell.matches
+        goals += cell.goals
+      }
+    }
+    if (matches > 0 || goals > 0) map.set(tKey, { matches, goals })
+  }
+
+  // Alias nom affiché → même totaux (lookup carrière).
+  for (const raw of smIncludeRows<Record<string, unknown>>(player.statistics)) {
+    const block = rec(raw)
+    const team = namedTeam(block?.team)
+    if (!team) continue
+    const tKey = teamKey(team)
+    const totals = map.get(tKey)
+    if (totals) map.set(team, totals)
   }
   return map
 }
@@ -433,6 +500,14 @@ function teamKey(name: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]/g, '')
+}
+
+function isYouthOrReserveTeam(name: string): boolean {
+  const n = name.toLowerCase()
+  if (/\bu(1[5-9]|2[0-3])\b/.test(n)) return true
+  if (/\b(youth|r[ée]serve|academy|f[ée]minin|women)\b/.test(n)) return true
+  if (/\sii$/i.test(name.trim()) || /\s[bB]$/.test(name.trim())) return true
+  return false
 }
 
 function extractCareer(player: Record<string, unknown>): PlayerCareerSpell[] {
@@ -448,15 +523,16 @@ function extractCareer(player: Record<string, unknown>): PlayerCareerSpell[] {
   }) => {
     const team = formatSmClubName(opts.team) ?? opts.team?.trim()
     if (!team) return
+    if (isYouthOrReserveTeam(team)) return
     const key = teamKey(team)
-    const totals = statsByTeam.get(team) ?? statsByTeam.get(opts.team ?? '')
+    const totals = statsByTeam.get(key) ?? statsByTeam.get(team) ?? statsByTeam.get(opts.team ?? '')
     const prev = byTeam.get(key)
     if (!prev) {
       byTeam.set(key, {
         team,
         logoUrl: opts.logoUrl,
         start: opts.start,
-        end: opts.current ? null : opts.end,
+        end: opts.current ? null : (opts.end ?? null),
         current: Boolean(opts.current),
         matches: totals?.matches || undefined,
         goals: totals?.goals || undefined,
@@ -468,10 +544,12 @@ function extractCareer(player: Record<string, unknown>): PlayerCareerSpell[] {
     if (opts.current) {
       prev.current = true
       prev.end = null
-    } else if (opts.end && prev.end == null && !prev.current) {
-      prev.end = opts.end
-    } else if (opts.end && prev.end && opts.end > prev.end) {
-      prev.end = opts.end
+    } else if (opts.end) {
+      if (prev.current) {
+        /* keep current open */
+      } else if (!prev.end || opts.end > prev.end) {
+        prev.end = opts.end
+      }
     }
     if (totals) {
       prev.matches = totals.matches || prev.matches
@@ -479,6 +557,52 @@ function extractCareer(player: Record<string, unknown>): PlayerCareerSpell[] {
     }
   }
 
+  // 1) Transferts d’abord = vraie chronologie (Rennes → Dortmund → Barça → PSG).
+  const transferRows = smIncludeRows<Record<string, unknown>>(player.transfers)
+    .map((raw) => rec(raw))
+    .filter((row): row is Record<string, unknown> => Boolean(row))
+    .sort((a, b) => {
+      const da = Date.parse(String(a.date ?? a.completed_at ?? a.starting_at ?? a.created_at ?? '')) || 0
+      const db = Date.parse(String(b.date ?? b.completed_at ?? b.starting_at ?? b.created_at ?? '')) || 0
+      return da - db
+    })
+
+  if (transferRows.length) {
+    const first = transferRows[0]!
+    const firstFrom = namedTeam(first.fromTeam ?? first.from_team ?? first.team_from)
+    const firstYear = formatYear(first.date ?? first.completed_at ?? first.starting_at ?? first.created_at)
+    // Club d’origine : début inconnu, fin = 1er transfert.
+    upsert({
+      team: firstFrom,
+      logoUrl: imagePath(first.fromTeam ?? first.from_team),
+      end: firstYear,
+      current: false,
+    })
+    for (let i = 0; i < transferRows.length; i++) {
+      const row = transferRows[i]!
+      const year = formatYear(row.date ?? row.completed_at ?? row.starting_at ?? row.created_at)
+      const toTeam = namedTeam(row.toTeam ?? row.to_team ?? row.team_to)
+      const nextYear =
+        i + 1 < transferRows.length
+          ? formatYear(
+              transferRows[i + 1]!.date ??
+                transferRows[i + 1]!.completed_at ??
+                transferRows[i + 1]!.starting_at ??
+                transferRows[i + 1]!.created_at,
+            )
+          : undefined
+      const isLast = i === transferRows.length - 1
+      upsert({
+        team: toTeam,
+        logoUrl: imagePath(row.toTeam ?? row.to_team),
+        start: year,
+        end: isLast ? null : nextYear ?? null,
+        current: isLast,
+      })
+    }
+  }
+
+  // 2) player.teams (SM) — complète dates / logos.
   for (const raw of smIncludeRows<Record<string, unknown>>(player.teams)) {
     const row = rec(raw)
     if (!row) continue
@@ -494,48 +618,14 @@ function extractCareer(player: Record<string, unknown>): PlayerCareerSpell[] {
     })
   }
 
-  const transferRows = smIncludeRows<Record<string, unknown>>(player.transfers)
-    .map((raw) => rec(raw))
-    .filter((row): row is Record<string, unknown> => Boolean(row))
-    .sort((a, b) => {
-      const da = Date.parse(String(a.date ?? a.completed_at ?? a.starting_at ?? a.created_at ?? '')) || 0
-      const db = Date.parse(String(b.date ?? b.completed_at ?? b.starting_at ?? b.created_at ?? '')) || 0
-      return da - db
-    })
-
-  for (let i = 0; i < transferRows.length; i++) {
-    const row = transferRows[i]!
-    const year = formatYear(row.date ?? row.completed_at ?? row.starting_at ?? row.created_at)
-    const fromTeam = namedTeam(row.fromTeam ?? row.from_team ?? row.team_from)
-    const toTeam = namedTeam(row.toTeam ?? row.to_team ?? row.team_to)
-    const nextYear =
-      i + 1 < transferRows.length
-        ? formatYear(
-            transferRows[i + 1]!.date ??
-              transferRows[i + 1]!.completed_at ??
-              transferRows[i + 1]!.starting_at ??
-              transferRows[i + 1]!.created_at,
-          )
-        : undefined
-    upsert({
-      team: fromTeam,
-      logoUrl: imagePath(row.fromTeam ?? row.from_team),
-      end: year,
-      current: false,
-    })
-    upsert({
-      team: toTeam,
-      logoUrl: imagePath(row.toTeam ?? row.to_team),
-      start: year,
-      end: nextYear ?? null,
-      current: i === transferRows.length - 1,
-    })
-  }
-
+  // 3) Stats : clubs présents en statistiques mais absents des transferts.
   for (const raw of smIncludeRows<Record<string, unknown>>(player.statistics)) {
     const block = rec(raw)
     if (!block) continue
     const team = namedTeam(block.team)
+    if (!team) continue
+    const key = teamKey(team)
+    if (byTeam.has(key)) continue
     const seasonYear = formatYear(unwrap(block.season)?.starting_at ?? unwrap(block.season)?.name)
     upsert({
       team,

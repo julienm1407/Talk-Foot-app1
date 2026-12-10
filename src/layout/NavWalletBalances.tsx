@@ -155,15 +155,12 @@ export function NavWalletBalances({
         <div
           className={cn(
             shell,
-            'inline-flex gap-1 px-2 py-1',
+            'inline-flex items-center gap-1 px-2 py-1',
             dense && 'px-1.5 py-0.5',
           )}
           title={`${wallet.tokens} jetons`}
         >
-          <span aria-hidden className="text-[13px] leading-none">
-            🪙
-          </span>
-          <span className={value}>{tokens}</span>
+          {tokenControl}
         </div>
         {claimToast}
       </div>

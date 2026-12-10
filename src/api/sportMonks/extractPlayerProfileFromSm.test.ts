@@ -123,9 +123,52 @@ describe('extractPlayerProfileFromSmPayload', () => {
     }
     const p = extractPlayerProfileFromSmPayload(sparse)
     const teams = (p?.career ?? []).map((c) => c.team)
-    expect(teams.some((t) => /rennes|saint/i.test(t))).toBe(true)
+    // Club = « Stade Rennais » (gentilé), pas « Rennes ».
+    expect(teams.some((t) => /renn/i.test(t))).toBe(true)
     expect(teams.some((t) => /dortmund/i.test(t))).toBe(true)
     expect(teams.some((t) => /barcelon/i.test(t))).toBe(true)
     expect(teams[0]).toBe('Paris Saint-Germain')
+  })
+
+  it('ne double-compte pas total + compétitions pour les stats club', () => {
+    const inflated = {
+      data: {
+        ...payload.data,
+        teams: [{ start: '2023-07-01', end: null, team: { name: 'Paris Saint Germain' } }],
+        statistics: [
+          {
+            season_id: 1,
+            season: { name: '2024/2025', league: { id: 301, name: 'Ligue 1' } },
+            team: { name: 'Paris Saint Germain' },
+            details: [
+              { type: { developer_name: 'APPEARANCES' }, value: 30 },
+              { type: { developer_name: 'GOALS' }, value: 21 },
+            ],
+          },
+          {
+            season_id: 1,
+            season: { name: '2024/2025', league: { id: 2, name: 'Champions League' } },
+            team: { name: 'Paris Saint Germain' },
+            details: [
+              { type: { developer_name: 'APPEARANCES' }, value: 12 },
+              { type: { developer_name: 'GOALS' }, value: 8 },
+            ],
+          },
+          {
+            season_id: 1,
+            season: { name: '2024/2025' },
+            team: { name: 'Paris Saint Germain' },
+            details: [
+              { type: { developer_name: 'APPEARANCES' }, value: 42 },
+              { type: { developer_name: 'GOALS' }, value: 29 },
+            ],
+          },
+        ],
+      },
+    }
+    const p = extractPlayerProfileFromSmPayload(inflated)
+    const psg = p?.career.find((c) => /paris/i.test(c.team))
+    expect(psg?.matches).toBe(42)
+    expect(psg?.goals).toBe(29)
   })
 })

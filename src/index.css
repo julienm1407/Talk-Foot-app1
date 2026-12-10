@@ -1000,30 +1000,10 @@ html[data-tf-appearance='light'] .tf-channel-live-light .tf-lineup-team-toggle [
   color: #ffffff !important;
 }
 
-/* Compo : s’adapte aux colonnes étroites (tablette / sidebar). */
+/* Compo : la taille des cartes est pilotée en JS via la largeur du terrain (ResizeObserver). */
 .tf-lineup-pitch {
   container-type: inline-size;
   container-name: lineup-pitch;
-}
-
-@container lineup-pitch (max-width: 320px) {
-  .tf-lineup-player-token {
-    width: 2.65rem;
-    max-width: 12vw;
-    font-size: 0.95em;
-  }
-
-  .tf-lineup-pitch-row {
-    inset-inline: 1%;
-  }
-}
-
-@container lineup-pitch (max-width: 240px) {
-  .tf-lineup-player-token {
-    width: 2.35rem;
-    max-width: 11vw;
-    font-size: 0.88em;
-  }
 }
 
 html[data-tf-appearance='light'] .tf-channel-live-light .tf-live-pitch-shell {
@@ -1285,60 +1265,66 @@ html[data-tf-appearance='light'] .tf-channel-shell {
   border-color: rgba(92, 146, 191, 0.45) !important;
 }
 
-/* Pré-match tablette+ : hauteur cadrée, scroll par colonne (pas de scroll page) */
+/* Salon tablette+ : chat grand, colonne centrale scrollable (Live / fil accessibles) */
 @media (min-width: 768px) {
-  .tf-channel-live.tf-channel-upcoming {
+  .tf-channel-live {
     overflow: hidden;
   }
 
-  .tf-channel-live.tf-channel-upcoming > header {
+  .tf-channel-live > header {
     flex-shrink: 0;
   }
 
-  .tf-channel-live.tf-channel-upcoming > main {
+  .tf-channel-live > main {
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
   }
 
-  .tf-channel-live.tf-channel-upcoming .tf-live-col-side,
-  .tf-channel-live.tf-channel-upcoming .tf-live-col-center {
+  .tf-channel-live .tf-live-col-side,
+  .tf-channel-live .tf-live-col-center {
     min-height: 0;
     overscroll-behavior: contain;
   }
 
-  .tf-channel-live.tf-channel-upcoming .tf-live-col-side {
+  .tf-channel-live .tf-live-col-side {
     overflow-y: auto;
   }
 
-  .tf-channel-live.tf-channel-upcoming .tf-live-col-center {
+  .tf-channel-live .tf-live-col-center {
     display: flex;
     flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
 
-  .tf-channel-live.tf-channel-upcoming .tf-card-chat {
+  .tf-channel-live .tf-card-chat {
     display: flex;
     flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 12rem;
+    flex: 0 0 auto;
+    height: min(62vh, 40rem);
+    min-height: 26.25rem;
     overflow: hidden;
   }
 
-  .tf-channel-live.tf-channel-upcoming .tf-card-chat > .relative.z-10 {
+  .tf-channel-live .tf-card-chat > .relative.z-10 {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
     min-height: 0;
   }
 
-  .tf-channel-live.tf-channel-upcoming .tf-chat-scroll {
+  .tf-channel-live .tf-chat-scroll {
     flex: 1 1 auto;
-    min-height: 10rem;
+    min-height: 0;
     height: auto !important;
   }
 
-  .tf-channel-live.tf-channel-upcoming .tf-card-tribune,
-  .tf-channel-live.tf-channel-upcoming .tf-card-bet-shell {
+  .tf-channel-live .tf-card-live,
+  .tf-channel-live .tf-card-feed,
+  .tf-channel-live .tf-card-tribune,
+  .tf-channel-live .tf-card-bet-shell {
     flex-shrink: 0;
   }
 
@@ -1349,6 +1335,11 @@ html[data-tf-appearance='light'] .tf-channel-shell {
   .tf-channel-live.tf-channel-upcoming .tf-live-col-side .tf-live-card h3 {
     font-size: 0.8125rem;
   }
+}
+
+/* Colonne latérale salon : cartes à hauteur naturelle (pas de clip flex) */
+.tf-channel-live .tf-live-col-side .tf-live-card {
+  flex-shrink: 0;
 }
 
 /* Colonne latérale salon : contrastes lisibles (évite labels trop fades) */
