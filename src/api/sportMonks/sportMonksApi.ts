@@ -389,7 +389,7 @@ const SM_INCLUDE_PLAYER_FULL =
 
 /** Repli si un include premium / trop lourd est refusé (400/403). */
 const SM_INCLUDE_PLAYER_CORE =
-  'teams.team;statistics.details.type;statistics.team;statistics.season.league;latest.fixture.participants;latest.fixture.league;latest.fixture.scores;latest.details.type;nationality;detailedPosition;metadata.type' as const
+  'teams.team;statistics.details.type;statistics.team;statistics.season.league;latest.fixture.participants;latest.fixture.league;latest.fixture.scores;latest.details.type;transfers.fromTeam;transfers.toTeam;nationality;detailedPosition;metadata.type' as const
 
 /** Profil joueur (stats, palmarès, derniers matchs) — avec repli include. */
 export async function fetchSportMonksPlayer(token: string, playerId: number) {
@@ -405,6 +405,13 @@ export async function fetchSportMonksPlayer(token: string, playerId: number) {
       include: SM_INCLUDE_PLAYER_CORE,
     })
   }
+}
+
+/** Historique transferts (carrière) — endpoint dédié si `player.transfers` est vide. */
+export async function fetchSportMonksPlayerTransfers(token: string, playerId: number) {
+  return sportMonksFetchJson<SportMonksListEnvelope<unknown>>(`/transfers/players/${playerId}`, token, {
+    include: 'fromTeam;toTeam;type',
+  })
 }
 
 /**

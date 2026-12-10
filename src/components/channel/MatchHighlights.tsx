@@ -148,7 +148,12 @@ function highlightDetailText(h: Highlight, teamLabels?: MatchHighlightTeamLabels
   const fromTitle = preferFrenchDetail(titleRaw)
   if (fromTitle && fromTitle.toLowerCase() !== typeLabel.toLowerCase()) return fromTitle
   if (h.type === 'Arrêt') return 'Arrêt du gardien'
-  if (h.type === 'Occasion') return 'Occasion'
+  if (h.type === 'Occasion') {
+    if (titleRaw && titleRaw.toLowerCase() !== 'occasion' && !stillLooksEnglish(titleRaw)) {
+      return `Tir ou frappe de ${titleRaw}`
+    }
+    return 'Tir ou frappe'
+  }
   if (h.type === 'VAR') return 'Décision VAR'
   return typeLabel
 }
@@ -212,6 +217,9 @@ export function MatchHighlights({
         const isActive = h.id === activeId
         const showHeadline = showHighlightHeadline(h)
         const isCard = h.type === 'Carton'
+        const detailNorm = detail.trim().toLowerCase()
+        const headlineNorm = headline.toLowerCase()
+        const showTypePill = !isCard && detailNorm !== headlineNorm && !detailNorm.startsWith(`${headlineNorm} `)
 
         return (
           <li key={h.id}>
@@ -258,7 +266,7 @@ export function MatchHighlights({
                           }) || `${h.minute}'`
                         : '—'}
                     </span>
-                    {!isCard ? (
+                    {showTypePill ? (
                       <span
                         className={cn(
                           'inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold',

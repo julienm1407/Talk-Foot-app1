@@ -39,6 +39,7 @@ export function FanOnboardingModal() {
     preferencesComplete,
     favoriteLeagueId,
     favoriteClubIds,
+    setFavoriteClubIds,
   } = useFanPreferences()
   const [step, setStep] = useState<1 | 2>(1)
   const [leagueId, setLeagueId] = useState<string | null>(null)
@@ -53,6 +54,11 @@ export function FanOnboardingModal() {
     setClubIds([...favoriteClubIds].slice(0, MAX_CLUBS))
     setClubQuery('')
   }, [onboardingOpen, favoriteLeagueId, favoriteClubIds])
+
+  const applyClubIds = (next: string[]) => {
+    setClubIds(next)
+    setFavoriteClubIds(next)
+  }
 
   const leagueList = useMemo(
     () =>
@@ -69,7 +75,7 @@ export function FanOnboardingModal() {
   }, [])
 
   const removeClub = (id: string) => {
-    setClubIds((prev) => prev.filter((x) => x !== id))
+    applyClubIds(clubIds.filter((x) => x !== id))
     setClubQuery('')
   }
 
@@ -83,7 +89,7 @@ export function FanOnboardingModal() {
   }
 
   const addClubFromCatalog = (c: ClubCatalogEntry) => {
-    setClubIds((prev) => toggleClubId(prev, c.id))
+    applyClubIds(toggleClubId(clubIds, c.id))
   }
 
   return createPortal(

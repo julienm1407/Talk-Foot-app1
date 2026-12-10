@@ -3045,16 +3045,15 @@ body::before {
   bottom: calc(4.25rem + var(--tf-sys-bottom-inset, 0px)) !important;
 }
 
-/* BottomNav — portail body (comme le dock chat), au-dessus du scroll profil sur mobile réel. */
+/* BottomNav — portail body, au-dessus du scroll (profil inclus). */
 .tf-app-bottomnav-mobile-shell {
   position: fixed !important;
   inset-inline: 0 !important;
   bottom: 0 !important;
+  /* Au-dessus du scroll page ; sous #tf-app-modal-root (2900) et shop (3000). */
   z-index: 2147482860 !important;
-  pointer-events: none !important;
+  pointer-events: auto !important;
   touch-action: manipulation;
-  transform: translateZ(0);
-  -webkit-transform: translateZ(0);
 }
 
 .tf-app-bottomnav-mobile-shell > * {
@@ -3065,12 +3064,9 @@ body::before {
   position: fixed !important;
   inset-inline: 0 !important;
   top: 0 !important;
-  /* Au-dessus du contenu page / profil ; sous les modales (#tf-app-modal-root). */
   z-index: 2147482850 !important;
-  pointer-events: none !important;
+  pointer-events: auto !important;
   touch-action: manipulation;
-  transform: translateZ(0);
-  -webkit-transform: translateZ(0);
 }
 
 .tf-app-topbar-mobile-shell > * {
@@ -3113,14 +3109,23 @@ body::before {
   pointer-events: auto !important;
 }
 
-/* iOS : -webkit-overflow-scrolling + fixed nav = taps perdus sur pages longues (profil).
-   Pas d’isolation/transform ici : ça crée un contexte qui peut voler les taps des barres portail. */
+/* iOS : -webkit-overflow-scrolling:touch + page longue = taps perdus sur barres fixed.
+   Pas d’isolation/transform : ça vole les taps des portails TopBar/BottomNav. */
 .tf-profile-page-scroll {
   -webkit-overflow-scrolling: auto;
-  overscroll-behavior-y: contain;
+  overscroll-behavior-y: none;
   touch-action: pan-y;
   position: relative;
   z-index: 0;
+  /* Le scroll ne doit pas peindre au-dessus des barres portail. */
+  isolation: auto;
+  transform: none;
+  -webkit-transform: none;
+}
+
+.tf-pronostic-page-scroll {
+  overscroll-behavior-y: none;
+  -webkit-overflow-scrolling: touch;
 }
 
 .tf-profile-page-scroll a,
@@ -3207,7 +3212,10 @@ html.tf-keyboard-open .tf-channel-mobile-dock-shell {
   transform: translateX(-50%) translateY(120%) translateZ(0);
 }
 
-html.tf-keyboard-open .tf-app-bottomnav-mobile-shell {
+/* Masquer la BottomNav seulement en tribune/chat (pas sur Profil / formulaires). */
+html.tf-keyboard-open:has(.tf-chat-compose-mobile-shell) .tf-app-bottomnav-mobile-shell,
+html.tf-keyboard-open:has(.tf-chat-compose-mobile-shell--channel) .tf-app-bottomnav-mobile-shell,
+html.tf-keyboard-open:has([data-tf-channel-dock='true']) .tf-app-bottomnav-mobile-shell {
   opacity: 0;
   visibility: hidden;
   pointer-events: none !important;

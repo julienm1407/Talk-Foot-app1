@@ -78,11 +78,17 @@ export function ProfileCharacterThumb({
 }) {
   const thumbPx = shellPxProp ?? PRESETS[size]
   const fillParent = fillsParentShell(className)
-  const modularState = resolveModularAvatarState(profile.modularAvatar)
+  const profilePhotoUrl = profile.profilePhotoDataUrl?.trim()
   const shellRef = useRef<HTMLDivElement>(null)
+  const [photoFailed, setPhotoFailed] = useState(false)
+  const modularState = resolveModularAvatarState(profile.modularAvatar)
   const [renderState, setRenderState] = useState(() =>
     resolveRenderSizes(shellPxProp ?? PRESETS[size], PRESETS[size], framingMode),
   )
+
+  useEffect(() => {
+    setPhotoFailed(false)
+  }, [profilePhotoUrl])
 
   useEffect(() => {
     if (shellPxProp != null) {
@@ -110,26 +116,50 @@ export function ProfileCharacterThumb({
       ? renderState.shellSize / renderState.renderSize
       : 1
 
+  const shellClassName = cn(
+    'relative shrink-0 overflow-hidden rounded-full border-2 border-tf-grey-pastel/50 bg-[color:color-mix(in_srgb,var(--tf-c30-surface)_70%,#1a2744)]',
+    fillParent && 'h-full w-full min-h-0 min-w-0',
+    className,
+  )
+  const shellStyle = fillParent
+    ? undefined
+    : { width: thumbPx, height: thumbPx, minWidth: thumbPx, minHeight: thumbPx }
+  const resolvedAriaLabel =
+    ariaLabel ??
+    (profilePhotoUrl && !photoFailed
+      ? 'Photo de profil'
+      : crop === 'bust'
+        ? 'Photo de profil — buste de mon avatar modulaire'
+        : 'Photo de profil — tête de mon avatar modulaire')
+
+  if (profilePhotoUrl && !photoFailed) {
+    return (
+      <div
+        ref={shellRef}
+        className={shellClassName}
+        style={shellStyle}
+        role="img"
+        aria-label={resolvedAriaLabel}
+      >
+        <img
+          src={profilePhotoUrl}
+          alt=""
+          className="h-full w-full object-cover object-top"
+          decoding="async"
+          loading={imagePriority ? 'eager' : 'lazy'}
+          onError={() => setPhotoFailed(true)}
+        />
+      </div>
+    )
+  }
+
   return (
     <div
       ref={shellRef}
-      className={cn(
-        'relative shrink-0 overflow-hidden rounded-full border-2 border-tf-grey-pastel/50 bg-[color:color-mix(in_srgb,var(--tf-c30-surface)_70%,#1a2744)]',
-        fillParent && 'h-full w-full min-h-0 min-w-0',
-        className,
-      )}
-      style={
-        fillParent
-          ? undefined
-          : { width: thumbPx, height: thumbPx, minWidth: thumbPx, minHeight: thumbPx }
-      }
+      className={shellClassName}
+      style={shellStyle}
       role="img"
-      aria-label={
-        ariaLabel ??
-        (crop === 'bust'
-          ? 'Photo de profil — buste de mon avatar modulaire'
-          : 'Photo de profil — tête de mon avatar modulaire')
-      }
+      aria-label={resolvedAriaLabel}
     >
       <div className="absolute inset-0 flex items-center justify-center">
         <div

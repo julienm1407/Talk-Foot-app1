@@ -165,6 +165,9 @@ export function formatChatAtLabel(isoOrDate: string | Date | number = new Date()
     hour: '2-digit',
     minute: '2-digit',
   })
+  const kMsg = matchCalendarDayKeyParis(d)
+  const kToday = matchCalendarDayKeyParis(new Date())
+  if (kMsg === kToday) return time
   const date = new Intl.DateTimeFormat('fr-FR', {
     timeZone: MATCH_DISPLAY_TIME_ZONE,
     day: '2-digit',

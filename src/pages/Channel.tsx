@@ -81,7 +81,7 @@ import { resolveProfileModularAvatarForDisplay } from '../utils/chatAuthorModula
 import { retainStickyChatUserAvatars } from '../utils/stickyChatUserAvatars'
 import type { User } from '../types/chat'
 import { useAppearanceOptional } from '../contexts/AppearanceContext'
-import { useIsMobileTouchViewport } from '../hooks/useIsMobileTouchViewport'
+import { useIsChannelCompactViewport } from '../hooks/useIsMobileTouchViewport'
 import { useLiveMatchClockLabel } from '../hooks/useLiveMatchClockLabel'
 import { useLiveMatchForClock } from '../hooks/useLiveMatchForClock'
 import { useEffectiveMatchStatus } from '../hooks/useEffectiveMatchStatus'
@@ -247,7 +247,7 @@ const FLARE_COLOR_LABELS: Record<FlareColor, string> = {
 
 
 const CHANNEL_DESKTOP_GRID =
-  'gap-2 md:grid-cols-[minmax(14rem,0.86fr)_minmax(22rem,2.12fr)_minmax(14.5rem,0.95fr)] md:gap-2.5'
+  'gap-2 min-[1000px]:grid-cols-[minmax(13rem,0.75fr)_minmax(24rem,2.4fr)_minmax(16rem,1.05fr)] min-[1000px]:gap-2.5'
 
 /** Grille 2 colonnes : compo/paris via sheet mobile (évite colonne droite écrasée sur tablette). */
 const CHANNEL_TOUCH_GRID =
@@ -1233,7 +1233,7 @@ function MatchChannelPage() {
   const homeFlagSrc = homeNation ? (nationFlagUrl(homeNation.iso, 40) ?? undefined) : undefined
   const awayFlagSrc = awayNation ? (nationFlagUrl(awayNation.iso, 40) ?? undefined) : undefined
   const isFinished = status === 'finished'
-  const showMobileChannelChrome = useIsMobileTouchViewport()
+  const showMobileChannelChrome = useIsChannelCompactViewport()
   const [standingsModalOpen, setStandingsModalOpen] = useState(false)
   const [channelView, setChannelView] = useState<ChannelHubView>('tribune')
   const [headerCollapsed, setHeaderCollapsed] = useState(false)
@@ -4068,7 +4068,7 @@ function MatchChannelPage() {
       >
         <div
           className={cn(
-            'tf-live-col tf-live-col-side hidden min-w-0 rounded-xl border border-[#2b5d87]/35 bg-[#071c31]/90 shadow-[0_12px_24px_rgba(2,8,18,0.26),inset_0_1px_0_rgba(255,255,255,0.05)] xl:flex xl:h-full xl:min-h-0 xl:flex-col xl:[scrollbar-width:thin]',
+            'tf-live-col tf-live-col-side hidden min-w-0 rounded-xl border border-[#2b5d87]/35 bg-[#071c31]/90 shadow-[0_12px_24px_rgba(2,8,18,0.26),inset_0_1px_0_rgba(255,255,255,0.05)] min-[1000px]:flex min-[1000px]:h-full min-[1000px]:min-h-0 min-[1000px]:flex-col min-[1000px]:[scrollbar-width:thin]',
             isUpcoming ? 'space-y-2 p-2 md:overflow-y-auto' : 'space-y-3 p-2 md:overflow-y-auto',
           )}
         >
@@ -5058,8 +5058,7 @@ function MatchChannelPage() {
 
         <div
           className={cn(
-            'tf-live-col tf-live-col-side hidden min-w-0 rounded-xl border border-[#2b5d87]/35 bg-[#071c31]/90 p-1.5 shadow-[0_12px_24px_rgba(2,8,18,0.26),inset_0_1px_0_rgba(255,255,255,0.05)] xl:h-full xl:min-h-0 xl:flex-col xl:overflow-y-auto xl:[scrollbar-width:thin]',
-            showMobileChannelChrome ? 'xl:flex' : 'xl:flex',
+            'tf-live-col tf-live-col-side hidden min-w-0 rounded-xl border border-[#2b5d87]/35 bg-[#071c31]/90 p-1.5 shadow-[0_12px_24px_rgba(2,8,18,0.26),inset_0_1px_0_rgba(255,255,255,0.05)] min-[1000px]:flex min-[1000px]:h-full min-[1000px]:min-h-0 min-[1000px]:flex-col min-[1000px]:overflow-y-auto min-[1000px]:[scrollbar-width:thin]',
             'space-y-2',
           )}
         >

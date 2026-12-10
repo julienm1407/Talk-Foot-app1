@@ -183,25 +183,6 @@ export function PronosticHubPage() {
               </p>
             </Card>
           ) : null}
-          {favoriteClubIds.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
-              <HubTabButton active={clubFilter === 'all'} onClick={() => setClubFilter('all')} label="Tous" L={L} />
-              {favoriteClubIds.map((id) => (
-                <HubTabButton
-                  key={id}
-                  active={clubFilter === id}
-                  onClick={() => setClubFilter(id)}
-                  label={`Supporters ${ALL_CLUBS_BY_ID[id]?.shortName ?? id}`}
-                  L={L}
-                />
-              ))}
-            </div>
-          ) : null}
-          {clubFilter !== 'all' ? (
-            <p className="text-xs font-semibold text-tf-app-muted">
-              Filtre {ALL_CLUBS_BY_ID[clubFilter]?.name ?? clubFilter} : tes pronos sur leurs matchs.
-            </p>
-          ) : null}
           <PronoStatsPanel className="border-t-0 pt-0 sm:pt-0" />
           <FriendsParieurMiniRank />
           <Card className="relative z-[1] mb-8 p-5 sm:p-6" elevation="soft">
@@ -217,6 +198,21 @@ export function PronosticHubPage() {
       >
         {TABS.map(({ id, label }) => tabBtn(id, label))}
       </div>
+
+      {favoriteClubIds.length > 0 ? (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par club">
+          <HubTabButton active={clubFilter === 'all'} onClick={() => setClubFilter('all')} label="Tous" L={L} />
+          {favoriteClubIds.map((id) => (
+            <HubTabButton
+              key={id}
+              active={clubFilter === id}
+              onClick={() => setClubFilter(id)}
+              label={`Matchs ${ALL_CLUBS_BY_ID[id]?.shortName ?? id}`}
+              L={L}
+            />
+          ))}
+        </div>
+      ) : null}
 
       {visibleBets.length > 0 ? (
         <ul className="grid gap-3 sm:gap-4">

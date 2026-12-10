@@ -88,12 +88,17 @@ export function useBetMatchesMap(bets: Bet[]) {
       patches.push(enrichBetWithMatchLabel(bet, match))
     }
     if (!patches.length) return
-    setBets((prev) =>
-      prev.map((b) => {
+    // Une seule passe de backfill — évite les flashs si le calendrier live re-poll.
+    setBets((prev) => {
+      let changed = false
+      const next = prev.map((b) => {
         const patch = patches.find((p) => p.id === b.id)
-        return patch ?? b
-      }),
-    )
+        if (!patch || patch.matchLabel === b.matchLabel) return b
+        changed = true
+        return patch
+      })
+      return changed ? next : prev
+    })
   }, [bets, liveById, setBets])
 
   const getBetMatch = useCallback(

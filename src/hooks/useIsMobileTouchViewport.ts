@@ -11,6 +11,8 @@ const TOUCH_QUERY = '(hover: none) and (pointer: coarse)'
  * Aligné sur Tailwind `max-xl` / `xl:` (1280 px).
  */
 const COMPACT_QUERY = '(max-width: 1279px)'
+/** Tribune : chrome compact sous 1000px (desktop large = grille 3 cols plus tôt). */
+const CHANNEL_COMPACT_QUERY = '(max-width: 999px)'
 /** Tablette portrait / paysage (hors téléphone étroit). */
 const TABLET_QUERY = '(min-width: 768px) and (max-width: 1279px)'
 
@@ -64,5 +66,26 @@ export function useIsTabletViewport() {
     subscribeTablet,
     () => window.matchMedia(TABLET_QUERY).matches,
     () => false,
+  )
+}
+
+function subscribeChannelCompact(cb: () => void) {
+  const narrow = window.matchMedia(CHANNEL_COMPACT_QUERY)
+  const touch = window.matchMedia(TOUCH_QUERY)
+  narrow.addEventListener('change', cb)
+  touch.addEventListener('change', cb)
+  return () => {
+    narrow.removeEventListener('change', cb)
+    touch.removeEventListener('change', cb)
+  }
+}
+
+/** Chrome tribune compact : < 1000px ou appareil tactile (pas toute la plage < 1280). */
+export function useIsChannelCompactViewport() {
+  return useSyncExternalStore(
+    subscribeChannelCompact,
+    () =>
+      window.matchMedia(CHANNEL_COMPACT_QUERY).matches || window.matchMedia(TOUCH_QUERY).matches,
+    () => true,
   )
 }

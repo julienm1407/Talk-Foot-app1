@@ -24,9 +24,9 @@ import { useRouteViewReset } from '../hooks/useRouteViewReset'
 const mainBottomPadMobile =
   'max-xl:pb-[max(6rem,calc(6rem+var(--tf-sys-bottom-inset,0px)))] xl:pb-2'
 const mainBottomPadChannel = 'pb-0'
-/** Réserve la zone tactile de la BottomNav fixe — le scroll ne doit pas s'étendre dessous. */
+/** Réserve la zone tactile BottomNav (hauteur réelle + safe-area) — hors de la hitbox du scroll. */
 const mobileMainClearBottomNav =
-  'max-xl:mb-[calc(4.25rem+var(--tf-sys-bottom-inset,0px))]'
+  'max-xl:mb-[calc(5.25rem+var(--tf-sys-bottom-inset,0px))]'
 /** Accueil desktop : pas de bottom nav — éviter le grand vide gris sous le hub. */
 const mainBottomPadHomeDesktop = 'xl:pb-2 2xl:pb-3'
 
@@ -41,6 +41,7 @@ export function AppShell() {
   const isGroupTribune = /^\/group\/[^/]+/.test(location.pathname)
   const isDebatePage = /^\/debate\/[^/]+/.test(location.pathname)
   const isProfile = location.pathname === '/profile' || location.pathname.startsWith('/profile/')
+  const isPronostic = location.pathname.startsWith('/pronostic')
   /** Dock Match / Compo / Pronos / Tribune (portail fixe) — pas de footer légal en dessous. */
   const hideChannelLegalFooter = isChannel && !isChannelStadium && isMobileTouch
 
@@ -48,6 +49,14 @@ export function AppShell() {
     enabled: !isChannel && !isGroupTribune,
     order: ['/', '/match', '/groups'],
   })
+
+  /** Libère un éventuel `tf-keyboard-open` coincé (Android) qui masquait la BottomNav hors chat. */
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.remove('tf-keyboard-open', 'tf-keyboard-overlay')
+    root.style.setProperty('--tf-keyboard-offset', '0px')
+    document.body.style.overflow = ''
+  }, [location.pathname])
 
   /** Précharger les chunks fréquents pour éviter un PageLoader long. */
   useEffect(() => {
@@ -158,7 +167,9 @@ export function AppShell() {
               'min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y',
               isProfile
                 ? 'tf-profile-page-scroll [-webkit-overflow-scrolling:auto]'
-                : '[-webkit-overflow-scrolling:touch]',
+                : isPronostic
+                  ? 'tf-pronostic-page-scroll'
+                  : '[-webkit-overflow-scrolling:touch]',
               'w-full min-w-0 max-w-full px-[var(--tf-page-gutter)] pt-5 sm:pt-7',
               mainBottomPadMobile,
             )}
@@ -167,7 +178,7 @@ export function AppShell() {
               <div
                 className={cn(
                   'tf-panel rounded-tf-3xl p-tf-4 sm:p-tf-6',
-                  isProfile && 'relative z-0 overflow-x-clip',
+                  isProfile && 'relative z-0',
                 )}
               >
                 <ErrorBoundary key={routeSurfaceKey}>

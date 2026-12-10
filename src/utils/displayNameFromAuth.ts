@@ -7,13 +7,19 @@ export function isEmailLikeDisplayName(value: string | null | undefined): boolea
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(t)
 }
 
-/** Pseudo public sûr : jamais d’e-mail, jamais vide. */
+const RESERVED_PUBLIC_NAMES = new Set(
+  ['tribune', 'talk foot', 'talkfoot', 'admin', 'modérateur', 'moderateur', 'système', 'systeme'],
+)
+
+/** Pseudo public sûr : jamais d’e-mail, jamais vide, jamais un nom réservé. */
 export function sanitizePublicDisplayName(
   value: string | null | undefined,
   fallbackSeed?: string | null,
 ): string {
   const raw = typeof value === 'string' ? value.trim() : ''
-  if (raw && !isEmailLikeDisplayName(raw)) return raw
+  if (raw && !isEmailLikeDisplayName(raw) && !RESERVED_PUBLIC_NAMES.has(raw.toLowerCase())) {
+    return raw
+  }
 
   let local = ''
   if (raw.includes('@')) {

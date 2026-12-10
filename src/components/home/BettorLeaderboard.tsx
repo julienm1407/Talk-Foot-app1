@@ -27,6 +27,7 @@ import {
 } from '../profile/ProfileCharacterThumb'
 
 const EMBEDDED_PREVIEW_LIMIT = 10
+const EXTENDED_PAGE_SIZE = 50
 /** Taille fixe — évite ResizeObserver × N lignes (crash Safari / iPad au scroll). */
 const LEADERBOARD_SHELL_PX = 44
 
@@ -230,8 +231,13 @@ export function BettorLeaderboard({
   const { peerMenu, openPeerMenu, closePeerMenu, menuOpen } = useChatPeerMenu()
   const { top12, top250, myRank, myEntry, totalActive } = useLeaderboard()
   const { profile } = useProfile()
-  const limit = previewLimit ?? (extended ? 40 : embedded ? EMBEDDED_PREVIEW_LIMIT : 12)
-  const rows = (extended ? top250 : top12).slice(0, limit)
+  const [extendedVisible, setExtendedVisible] = useState(EXTENDED_PAGE_SIZE)
+  const extendedLimit = previewLimit ?? extendedVisible
+  const limit = previewLimit ?? (extended ? extendedLimit : embedded ? EMBEDDED_PREVIEW_LIMIT : 12)
+  const sourceRows = extended ? top250 : top12
+  const rows = sourceRows.slice(0, limit)
+  const canLoadMoreExtended =
+    extended && !previewLimit && limit < sourceRows.length && limit < top250.length
   const rowUserIds = useMemo(() => rows.map((e) => e.userId), [rows])
   const selfAvatarKeys = useMemo(() => {
     const keys = new Set<string>(['me'])
@@ -286,7 +292,7 @@ export function BettorLeaderboard({
       </div>
       <p className={cn('mt-0.5 text-[11px] font-medium', dark ? 'text-sky-200/75' : 'text-tf-grey')}>
         {extended
-          ? 'Tous les pronostiqueurs Talk Foot — top 40 affichés'
+          ? `Classement paginé — ${Math.min(limit, totalActive)} / ${totalActive} pronostiqueurs affichés`
           : embedded
             ? `${totalActive} pronostiqueur${totalActive !== 1 ? 's' : ''} actif${totalActive !== 1 ? 's' : ''} — fais défiler`
             : 'Pronostiqueurs actifs sur Talk Foot'}
@@ -393,7 +399,7 @@ export function BettorLeaderboard({
                 profilePhotoUrl={profilePhotoByUserId[e.userId]}
                 profileTo={peer.profileTo}
                 onPeerMenu={openPeerMenuHandler}
-                lazyMount={listScrollable}
+                lazyMount={listScrollable || Boolean(extended)}
               />
               {peer.peerSocial ? (
                 <button
@@ -444,6 +450,24 @@ export function BettorLeaderboard({
           })}
         </ol>
       )}
+
+      {canLoadMoreExtended ? (
+        <div className="mt-3 flex justify-center">
+          <button
+            type="button"
+            className={cn(
+              'min-h-10 rounded-xl border px-4 text-xs font-black transition',
+              dark
+                ? 'border-white/20 bg-white/10 text-sky-50 hover:bg-white/14'
+                : 'border-tf-grey-pastel/60 bg-tf-ice/80 text-tf-dark hover:bg-tf-ice',
+              TF_FOCUS_VISIBLE,
+            )}
+            onClick={() => setExtendedVisible((n) => Math.min(n + EXTENDED_PAGE_SIZE, top250.length))}
+          >
+            Voir plus
+          </button>
+        </div>
+      ) : null}
 
       <div
         className={cn(

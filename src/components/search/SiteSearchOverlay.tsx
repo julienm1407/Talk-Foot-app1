@@ -104,7 +104,7 @@ export function SiteSearchOverlay({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[90] flex flex-col bg-[color:var(--tf-page-bg-dark)] pt-[env(safe-area-inset-top)]"
+      className="fixed inset-0 z-[90] flex flex-col bg-[color:var(--tf-page-bg-dark)] pt-[var(--tf-sys-top-inset,env(safe-area-inset-top,0px))]"
       role="dialog"
       aria-modal="true"
       aria-label="Recherche Talk Foot"

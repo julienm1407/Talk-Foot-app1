@@ -8,12 +8,25 @@ function isIosOverlayKeyboard(): boolean {
   return /iPhone|iPad|iPod/i.test(navigator.userAgent)
 }
 
+function isChatKeyboardContext(): boolean {
+  const el = document.activeElement
+  if (!(el instanceof HTMLElement)) return false
+  return Boolean(
+    el.closest('.tf-chat-compose-mobile-shell') ||
+      el.closest('.tf-chat-compose-mobile-shell--channel') ||
+      el.closest('[data-tf-channel-dock="true"]'),
+  )
+}
+
 function applyKeyboardOffset(px: number) {
   const overlay = isIosOverlayKeyboard()
   const v = overlay ? Math.max(0, Math.round(px)) : 0
   const root = document.documentElement
   root.style.setProperty('--tf-keyboard-offset', `${v}px`)
-  const open = overlay ? v >= OPEN_PX : px >= OPEN_PX
+  // Android : ne marquer « clavier ouvert » que dans le chat — sinon BottomNav reste
+  // invisible/inactif après un champ Profil (DisplayName, clubs…) si hide ne fire pas.
+  const rawOpen = overlay ? v >= OPEN_PX : px >= OPEN_PX
+  const open = overlay ? rawOpen : rawOpen && isChatKeyboardContext()
   root.classList.toggle('tf-keyboard-open', open)
   root.classList.toggle('tf-keyboard-overlay', overlay && open)
 }
@@ -99,4 +112,11 @@ export async function initKeyboardInset(): Promise<void> {
   } catch {
     /* web */
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') applyKeyboardOffset(0)
+  })
+  window.addEventListener('focus', () => {
+    if (!isChatKeyboardContext()) applyKeyboardOffset(0)
+  })
 }

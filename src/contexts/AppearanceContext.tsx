@@ -35,6 +35,7 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
   )
 
   const setAppearance = useCallback((a: Appearance) => {
+    // Uniquement classe/thème CSS — pas de StatusBar Capacitor (flash / faux reload WebView).
     setAppearanceState(a)
     try {
       localStorage.setItem(STORAGE_KEY, a)

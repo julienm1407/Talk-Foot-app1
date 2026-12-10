@@ -1,5 +1,18 @@
 const PSEUDO_RE = /^[\p{L}\p{N}_\s'-]{2,24}$/u
 
+const RESERVED_DISPLAY_NAMES = new Set(
+  [
+    'Tribune',
+    'Talk Foot',
+    'TalkFoot',
+    'Admin',
+    'Modérateur',
+    'Moderateur',
+    'Système',
+    'Systeme',
+  ].map((s) => s.toLowerCase()),
+)
+
 export function sanitizeDisplayNameInput(raw: string): string {
   return raw.replace(/\s+/g, ' ').trim().slice(0, 24)
 }
@@ -15,6 +28,9 @@ export function validateDisplayNameFormat(name: string): string | null {
   if (n.length > 24) return 'Le pseudo ne peut pas dépasser 24 caractères.'
   if (!PSEUDO_RE.test(n)) {
     return 'Lettres, chiffres, espaces, tirets et underscores uniquement.'
+  }
+  if (RESERVED_DISPLAY_NAMES.has(n.toLowerCase())) {
+    return 'Ce pseudo est réservé — choisis-en un autre.'
   }
   return null
 }

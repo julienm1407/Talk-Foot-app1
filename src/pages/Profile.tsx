@@ -79,6 +79,7 @@ export function ProfilePage() {
     setPronoResultAlertsEnabled,
     openOnboarding,
     preferencesComplete,
+    setFavoriteClubIds,
   } = useFanPreferences()
 
   const leagueName =
@@ -659,28 +660,50 @@ export function ProfilePage() {
             {favoriteClubEntries.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-2">
                 {favoriteClubEntries.map(({ id, meta, team }) => (
-                  <HardNavLink
+                  <span
                     key={id}
-                    to={clubPathForId(id)}
                     className={cn(
-                      'inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1.5 text-xs font-bold text-tf-app-fg transition hover:border-white/25 hover:bg-white/[0.1]',
-                      TF_FOCUS_VISIBLE,
+                      'inline-flex max-w-full items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] py-1 pl-2.5 pr-1 text-xs font-bold text-tf-app-fg',
                     )}
-                    title={`Voir le hub ${meta?.name ?? id}`}
                   >
-                    {team ? (
-                      <ClubCrest
-                        id={team.id}
-                        shortName={team.shortName}
-                        colors={team.colors}
-                        logoUrl={resolveClubCatalogLogoUrl(id) ?? undefined}
-                        size={18}
-                        clickable={false}
-                        className="rounded-full"
-                      />
+                    <HardNavLink
+                      to={clubPathForId(id)}
+                      className={cn(
+                        'inline-flex min-w-0 items-center gap-2 transition hover:opacity-90',
+                        TF_FOCUS_VISIBLE,
+                        'rounded-full',
+                      )}
+                      title={`Voir le hub ${meta?.name ?? id}`}
+                    >
+                      {team ? (
+                        <ClubCrest
+                          id={team.id}
+                          shortName={team.shortName}
+                          colors={team.colors}
+                          logoUrl={resolveClubCatalogLogoUrl(id) ?? undefined}
+                          size={18}
+                          clickable={false}
+                          className="rounded-full"
+                        />
+                      ) : null}
+                      <span className="truncate">{meta?.name ?? id}</span>
+                    </HardNavLink>
+                    {authUser && !authUser.isAnonymous ? (
+                      <button
+                        type="button"
+                        aria-label={`Retirer ${meta?.name ?? id} des favoris`}
+                        className={cn(
+                          'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-base leading-none text-tf-app-muted transition hover:bg-white/10 hover:text-tf-app-fg',
+                          TF_FOCUS_VISIBLE,
+                        )}
+                        onClick={() =>
+                          setFavoriteClubIds(favoriteClubIds.filter((clubId) => clubId !== id))
+                        }
+                      >
+                        ×
+                      </button>
                     ) : null}
-                    {meta?.name ?? id}
-                  </HardNavLink>
+                  </span>
                 ))}
               </div>
             ) : (

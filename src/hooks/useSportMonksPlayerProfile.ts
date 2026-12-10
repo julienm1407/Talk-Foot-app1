@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
-import { fetchSportMonksPlayer } from '../api/sportMonks/sportMonksApi'
+import {
+  fetchSportMonksPlayer,
+  fetchSportMonksPlayerTransfers,
+} from '../api/sportMonks/sportMonksApi'
 import {
   extractPlayerProfileFromSmPayload,
   type PlayerProfile,
@@ -7,6 +10,27 @@ import {
 import { getSportMonksToken } from '../utils/apiTokens'
 
 const cache = new Map<string, PlayerProfile>()
+
+function mergeTransfersIntoPlayerPayload(playerJson: unknown, transfersJson: unknown): unknown {
+  const root = playerJson && typeof playerJson === 'object' ? (playerJson as Record<string, unknown>) : null
+  if (!root) return playerJson
+  const player =
+    root.data && typeof root.data === 'object' && !Array.isArray(root.data)
+      ? (root.data as Record<string, unknown>)
+      : Array.isArray(root.data)
+        ? (root.data[0] as Record<string, unknown> | undefined)
+        : root
+  if (!player) return playerJson
+  const existing = player.transfers
+  const hasExisting = Array.isArray(existing)
+    ? existing.length > 0
+    : Boolean(existing && typeof existing === 'object' && Array.isArray((existing as { data?: unknown }).data) && ((existing as { data: unknown[] }).data?.length ?? 0) > 0)
+  if (hasExisting) return playerJson
+  const tRoot = transfersJson && typeof transfersJson === 'object' ? (transfersJson as Record<string, unknown>) : null
+  const rows = tRoot?.data
+  if (!rows || (Array.isArray(rows) && rows.length === 0)) return playerJson
+  return { ...root, data: { ...player, transfers: rows } }
+}
 
 export function useSportMonksPlayerProfile(
   playerId: number | null | undefined,
@@ -42,10 +66,19 @@ export function useSportMonksPlayerProfile(
     let cancelled = false
     setLoading(true)
     setError(null)
-    void fetchSportMonksPlayer(token, playerId)
-      .then((json) => {
+    void (async () => {
+      try {
+        const json = await fetchSportMonksPlayer(token, playerId)
         if (cancelled) return
-        const next = extractPlayerProfileFromSmPayload(json, {
+        let merged = json
+        try {
+          const transfers = await fetchSportMonksPlayerTransfers(token, playerId)
+          if (!cancelled) merged = mergeTransfersIntoPlayerPayload(json, transfers) as typeof json
+        } catch {
+          /* endpoint transferts optionnel */
+        }
+        if (cancelled) return
+        const next = extractPlayerProfileFromSmPayload(merged, {
           excludeFixtureId: excludeFixtureId ?? undefined,
           matchLimit: 20,
         })
@@ -56,16 +89,14 @@ export function useSportMonksPlayerProfile(
         }
         cache.set(key, next)
         setProfile(next)
-      })
-      .catch((err) => {
+      } catch (err) {
         if (cancelled) return
         if (import.meta.env.DEV) console.warn('[Talk Foot] player profile', err)
-        // Ne pas effacer un profil déjà affiché : l’UI peut garder l’index / cache.
         setError('Impossible de charger la fiche joueur.')
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setLoading(false)
-      })
+      }
+    })()
     return () => {
       cancelled = true
     }

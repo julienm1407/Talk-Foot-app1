@@ -472,6 +472,23 @@ function mergeGoalHighlights(primary: Highlight, secondary: Highlight): Highligh
   }
 }
 
+function shouldKeepTimelineHighlight(h: Highlight): boolean {
+  if (h.type === 'But' || h.type === 'Carton' || h.type === 'VAR') return true
+  const detail = String(h.detail ?? '').trim()
+  if (!detail) return false
+  if (stillLooksEnglish(detail)) return false
+  const bare = detail.toLowerCase()
+  if (h.type === 'Info' && (bare === 'action de match' || bare === 'info')) return false
+  if (h.type === 'Occasion' && bare === 'occasion') return false
+  if (
+    (h.type === 'Info' || h.type === 'Occasion') &&
+    /^(hors-jeu|faute|corner|remplacement|arrêt du gardien)$/i.test(bare)
+  ) {
+    return false
+  }
+  return true
+}
+
 /**
  * Timeline « Moments forts » : événements structurés en priorité, commentaires texte en complément.
  */
@@ -585,7 +602,10 @@ export function extractTimelineHighlightsFromSmFixture(
         const translated = translateSportMonksLiveTextToFr(rawComment)
         if (stillLooksEnglish(translated)) {
           if (type === 'Arrêt') detail = 'Arrêt du gardien'
-          else if (type === 'Occasion') detail = 'Occasion'
+          else if (type === 'Occasion') {
+            if (scorerName && isPlausibleGoalScorerName(scorerName)) detail = `Tir de ${scorerName}`
+            else detail = 'Tir ou frappe'
+          }
           else if (type === 'VAR') detail = 'Décision VAR'
           else if (type === 'Carton' && cardPlayer) {
             detail = `${cardColorFromHighlightText(rawComment) === 'red' ? 'Carton rouge' : 'Carton jaune'} pour ${cardPlayer}.`
@@ -728,10 +748,12 @@ export function extractTimelineHighlightsFromSmFixture(
     )
   }
 
-  const merged = [...nonCardMerged, ...mergedCardsByCoarse.values()].sort((a, b) => {
-    if (a.minute !== b.minute) return a.minute - b.minute
-    return (a.order ?? 0) - (b.order ?? 0)
-  })
+  const merged = [...nonCardMerged, ...mergedCardsByCoarse.values()]
+    .filter(shouldKeepTimelineHighlight)
+    .sort((a, b) => {
+      if (a.minute !== b.minute) return a.minute - b.minute
+      return (a.order ?? 0) - (b.order ?? 0)
+    })
   return merged.length > MAX_ROWS ? merged.slice(-MAX_ROWS) : merged
 }
 

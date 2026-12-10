@@ -1,4 +1,5 @@
 import type { LineupPlayerMatchOverlay } from '../../api/sportMonks/extractPlayerMatchOverlaysFromSmFixture'
+import { lineupFlashscoreShortName } from '../../api/sportMonks/extractSubstitutesFromSmFixture'
 import { useState } from 'react'
 import { cn } from '../../utils/cn'
 import type { LineupPitchLayout } from '../../utils/lineupPitchPositions'
@@ -78,6 +79,10 @@ function LineupPlayerToken({
   const redCards = overlay?.redCards ?? 0
   const rating = overlay?.rating
   const showPhoto = photoUrl && !photoFailed
+  const displayName =
+    name.trim() && name.trim() !== fullName.trim()
+      ? name.trim()
+      : lineupFlashscoreShortName(fullName)
 
   const clickable = Boolean(playerId && onSelect)
   const tokenClass =
@@ -88,7 +93,7 @@ function LineupPlayerToken({
         <div className="relative mx-auto w-fit">
           {rating != null ? (
             <span
-              className="absolute -right-1.5 -top-1 z-20 flex h-4 min-w-4 items-center justify-center rounded px-0.5 text-[7px] font-black leading-none text-white shadow-md ring-1 ring-black/10"
+              className="absolute -right-0.5 -top-0.5 z-30 flex h-4 min-w-4 items-center justify-center rounded px-0.5 text-[7px] font-black leading-none text-white shadow-md ring-1 ring-black/10"
               style={{ backgroundColor: lineupRatingBackground(rating) }}
             >
               {formatLineupRating(rating)}
@@ -135,20 +140,24 @@ function LineupPlayerToken({
                 {playerInitials(fullName)}
               </div>
             )}
+            {number ? (
+              <span
+                className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+                aria-hidden
+              >
+                <span
+                  className={cn(
+                    'flex h-[42%] min-h-[1.1rem] min-w-[1.1rem] max-h-[1.35rem] max-w-[1.35rem] items-center justify-center rounded-full border text-[8px] font-black leading-none text-white shadow-md',
+                    light
+                      ? 'border-white/90 bg-black/50'
+                      : 'border-white/80 bg-black/55',
+                  )}
+                >
+                  {number}
+                </span>
+              </span>
+            ) : null}
           </div>
-
-          {number ? (
-            <span
-              className={cn(
-                'absolute -bottom-0.5 -right-0.5 z-10 flex h-4 min-w-4 items-center justify-center rounded-full border px-0.5 text-[8px] font-black leading-none text-white',
-                light
-                  ? 'border-emerald-700/40 bg-emerald-500'
-                  : 'border-emerald-300/50 bg-emerald-600',
-              )}
-            >
-              {number}
-            </span>
-          ) : null}
 
           {subbedOff ? (
             <span
@@ -173,7 +182,7 @@ function LineupPlayerToken({
             light ? 'text-[#023458]' : 'text-white',
           )}
         >
-          {name}
+          {displayName}
         </p>
       </div>
   )

@@ -9,7 +9,9 @@ import { useDebates } from '../contexts/DebatesContext'
 import { usePageSeo } from '../hooks/usePageSeo'
 import { readPlayerSearchIndex } from '../data/playerSearchIndex'
 import { ALL_CLUBS_CATALOG } from '../data/allClubsCatalog'
-import { formatHubDayLabel } from '../utils/time'
+import { formatHubDayLabel, formatKickoff, MATCH_DISPLAY_TIME_ZONE } from '../utils/time'
+import { ClubCrest } from '../components/brand/ClubCrest'
+import { resolveClubCatalogLogoUrl } from '../utils/catalogLogos'
 import { cn } from '../utils/cn'
 import { TF_FOCUS_VISIBLE } from '../theme/designSystem'
 import { formatLineupRating, lineupRatingBackground } from '../utils/lineupPlayerRatingColor'
@@ -17,6 +19,19 @@ import { careerSpellLabel } from '../api/sportMonks/extractPlayerProfileFromSm'
 import { CompetitionMark } from '../components/brand/CompetitionMark'
 import { inferTalkFootCompIdFromSmLeague } from '../api/footballApi'
 import { formatSmClubName } from '../utils/formatSmClubName'
+
+function formatPlayerNextKickoffLine(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  const day = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: MATCH_DISPLAY_TIME_ZONE,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+  }).format(d)
+  const capped = day.charAt(0).toUpperCase() + day.slice(1)
+  return `${capped} · ${formatKickoff(iso)}`
+}
 
 function resolveTeamId(teamName?: string, hintId?: string): string | null {
   if (hintId && ALL_CLUBS_CATALOG.some((c) => c.id === hintId)) return hintId
@@ -240,14 +255,6 @@ export function PlayerPage() {
               </button>
             ) : null}
 
-            {nextMatch ? (
-              <Link
-                to={`/channel/${nextMatch.id}`}
-                className="mt-2 flex w-full items-center justify-center rounded-xl bg-tf-cta px-3 py-2.5 text-sm font-black text-white"
-              >
-                Prochain match · Rejoindre la tribune
-              </Link>
-            ) : null}
           </header>
 
           {seasonBlocks.length > 0 ? (
@@ -347,12 +354,52 @@ export function PlayerPage() {
           ) : null}
 
           {nextMatch ? (
-            <section className="mt-4 rounded-2xl border border-white/12 bg-[#0a1c30] p-3">
-              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-sky-300/80">Prochain match</p>
-              <p className="mt-1 text-sm font-black text-white">
-                {nextMatch.home.shortName} – {nextMatch.away.shortName}
-              </p>
-              <p className="text-xs font-semibold text-sky-100/75">{formatHubDayLabel(nextMatch.kickoffAt)}</p>
+            <section className="mt-4 overflow-hidden rounded-2xl border border-white/12 bg-[#0a1c30]">
+              <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2">
+                <CompetitionMark competitionId={nextMatch.competition.id} size={20} />
+                <p className="min-w-0 truncate text-[11px] font-bold text-sky-100/85">
+                  {nextMatch.competition.shortName}
+                </p>
+                <p className="ml-auto shrink-0 text-[10px] font-semibold tabular-nums text-sky-200/75">
+                  {formatPlayerNextKickoffLine(nextMatch.kickoffAt)}
+                </p>
+              </div>
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-4">
+                <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+                  <ClubCrest
+                    id={nextMatch.home.id}
+                    shortName={nextMatch.home.shortName}
+                    colors={nextMatch.home.colors}
+                    logoUrl={nextMatch.home.logoUrl ?? resolveClubCatalogLogoUrl(nextMatch.home.id) ?? undefined}
+                    size={40}
+                    clickable={false}
+                  />
+                  <p className="line-clamp-2 text-xs font-black leading-tight text-white">{nextMatch.home.name}</p>
+                </div>
+                <span className="text-sm font-black text-sky-300/90">—</span>
+                <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+                  <ClubCrest
+                    id={nextMatch.away.id}
+                    shortName={nextMatch.away.shortName}
+                    colors={nextMatch.away.colors}
+                    logoUrl={nextMatch.away.logoUrl ?? resolveClubCatalogLogoUrl(nextMatch.away.id) ?? undefined}
+                    size={40}
+                    clickable={false}
+                  />
+                  <p className="line-clamp-2 text-xs font-black leading-tight text-white">{nextMatch.away.name}</p>
+                </div>
+              </div>
+              <div className="border-t border-white/10 px-3 py-3">
+                <Link
+                  to={`/channel/${nextMatch.id}`}
+                  className={cn(
+                    'flex w-full items-center justify-center rounded-xl bg-tf-cta px-3 py-2.5 text-sm font-black text-white',
+                    TF_FOCUS_VISIBLE,
+                  )}
+                >
+                  Rejoindre la tribune
+                </Link>
+              </div>
             </section>
           ) : null}
 
