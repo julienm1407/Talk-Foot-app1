@@ -77,9 +77,12 @@ export function ClubSearchCombobox({
             <li key={c.id} role="option">
               <button
                 type="button"
-                className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm transition hover:bg-tf-grey-pastel/25"
+                className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm transition touch-manipulation hover:bg-tf-grey-pastel/25"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
                   onPick(c)
                   onQueryChange('')
                   setOpen(false)

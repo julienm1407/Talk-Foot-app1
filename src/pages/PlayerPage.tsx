@@ -122,11 +122,19 @@ export function PlayerPage() {
 
   return (
     <div className="mx-auto w-full max-w-lg px-[var(--tf-page-gutter)] pb-8 pt-3">
-      {loading && !profile ? (
+      {loading && !profile && !indexHit ? (
         <p className="py-10 text-center text-sm font-semibold text-sky-200/80">Chargement de la fiche…</p>
       ) : null}
-      {error && !profile ? (
-        <p className="py-10 text-center text-sm font-semibold text-amber-200">{error}</p>
+      {/* Erreur API seulement si aucune donnée locale / index — sinon on affiche le reste. */}
+      {error && !profile && !indexHit ? (
+        <p className="py-10 text-center text-sm font-semibold text-amber-200">
+          Oups, réessaie dans un instant
+        </p>
+      ) : null}
+      {error && (profile || indexHit) ? (
+        <p className="mb-2 rounded-xl border border-amber-300/30 bg-amber-500/10 px-3 py-2 text-center text-[11px] font-semibold text-amber-100">
+          Certaines infos live sont indisponibles — voici ce qu’on a.
+        </p>
       ) : null}
 
       {profile || indexHit ? (

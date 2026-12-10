@@ -60,7 +60,7 @@ export function useSportMonksPlayerProfile(
       .catch((err) => {
         if (cancelled) return
         if (import.meta.env.DEV) console.warn('[Talk Foot] player profile', err)
-        setProfile(null)
+        // Ne pas effacer un profil déjà affiché : l’UI peut garder l’index / cache.
         setError('Impossible de charger la fiche joueur.')
       })
       .finally(() => {

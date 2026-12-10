@@ -16,6 +16,7 @@ import { useArticles } from '../../contexts/ArticlesContext'
 import { cn } from '../../utils/cn'
 import { useAppearance } from '../../contexts/AppearanceContext'
 import { kindLabel, runSiteSearch, type SiteSearchResult } from '../../utils/siteSearch'
+import { appNavigate } from '../../utils/appNavigate'
 
 type HomeSiteSearchProps = {
   className?: string
@@ -97,10 +98,13 @@ export const HomeSiteSearch = forwardRef<HomeSiteSearchHandle, HomeSiteSearchPro
 
   const go = useCallback(
     (r: SiteSearchResult) => {
-      navigate(r.href)
-      setOpen(false)
-      setQuery('')
-      setDebouncedQuery('')
+      appNavigate(navigate, r.href, {
+        beforeNavigate: () => {
+          setOpen(false)
+          setQuery('')
+          setDebouncedQuery('')
+        },
+      })
     },
     [navigate],
   )

@@ -37,8 +37,10 @@ import { LeagueMark } from '../components/brand/LeagueMark'
 import { ClubCrest } from '../components/brand/ClubCrest'
 import { resolveClubCatalogLogoUrl } from '../utils/catalogLogos'
 import { HardNavLink } from '../components/nav/HardNavLink'
-import { hardNavigateTo } from '../utils/hardNavigate'
+import { useNavigate } from 'react-router-dom'
+import { appNavigate } from '../utils/appNavigate'
 import { pickHumanDisplayName } from '../utils/displayNameFromAuth'
+import { ThemeAppearanceToggle } from '../components/ui/ThemeAppearanceToggle'
 
 const TIER_COLORS: Record<string, string> = {
   bronze: 'from-amber-700 to-amber-900',
@@ -62,6 +64,7 @@ function profileIncard(appearance: Appearance) {
 export function ProfilePage() {
   const { appearance } = useAppearance()
   const L = appearance === 'light'
+  const navigate = useNavigate()
   const { user: authUser, logout } = useAuth()
   const {
     favoriteLeagueId,
@@ -139,7 +142,7 @@ export function ProfilePage() {
   const handleLogout = () => {
     void Promise.resolve(logout()).finally(() => {
       if (!window.location.pathname.startsWith('/login')) {
-        hardNavigateTo('/login')
+        appNavigate(navigate, '/login', { replace: true })
       }
     })
   }
@@ -150,7 +153,7 @@ export function ProfilePage() {
     <div className="space-y-5 sm:space-y-6 lg:space-y-7">
       <header
         className={cn(
-          'relative z-20 flex flex-col gap-2 border-b pb-4 sm:flex-row sm:items-start sm:justify-between',
+          'relative z-[1] flex flex-col gap-2 border-b pb-4 sm:flex-row sm:items-start sm:justify-between',
           L ? pr.page.borderBottomClass : 'border-white/15',
         )}
       >
@@ -176,7 +179,8 @@ export function ProfilePage() {
             live et les tribunes.
           </p>
         </div>
-        <div className="relative z-20 flex shrink-0 flex-wrap items-center gap-2 self-start sm:self-center">
+        <div className="relative z-[1] flex shrink-0 flex-wrap items-center gap-2 self-start sm:self-center">
+          <ThemeAppearanceToggle variant="headerIcon" className="shrink-0" />
           <HardNavLink
             to="/formules"
             className={cn(
@@ -207,7 +211,7 @@ export function ProfilePage() {
           {authUser?.isAnonymous ? (
             <Button
               variant="primary"
-              onClick={() => hardNavigateTo('/login')}
+              onClick={() => appNavigate(navigate, '/login')}
               className="rounded-2xl"
               aria-label="Se connecter / Changer de compte"
             >
@@ -693,7 +697,7 @@ export function ProfilePage() {
             <Button
               variant="primary"
               className="w-full rounded-2xl sm:w-auto"
-              onClick={() => hardNavigateTo('/login')}
+              onClick={() => appNavigate(navigate, '/login')}
             >
               Connecte-toi pour enregistrer tes clubs
             </Button>

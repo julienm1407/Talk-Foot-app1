@@ -111,7 +111,7 @@ export function FanOnboardingModal() {
         aria-label="Fermer"
       />
       <div
-        className="relative z-10 flex max-h-[min(calc(100dvh-2rem-env(safe-area-inset-top,0px)-var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px))),720px)] w-full max-w-lg flex-col overflow-hidden rounded-[28px] border border-tf-grey-pastel/60 bg-tf-white text-tf-dark shadow-[0_24px_80px_rgba(1,30,51,0.2)] pointer-events-auto"
+        className="relative z-20 flex max-h-[min(calc(100dvh-2rem-env(safe-area-inset-top,0px)-var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px))),720px)] w-full max-w-lg flex-col overflow-hidden rounded-[28px] border border-tf-grey-pastel/60 bg-tf-white text-tf-dark shadow-[0_24px_80px_rgba(1,30,51,0.2)] pointer-events-auto touch-manipulation"
         onClick={(e) => e.stopPropagation()}
         onPointerDown={(e) => e.stopPropagation()}
       >
@@ -274,12 +274,15 @@ export function FanOnboardingModal() {
                         key={c.id}
                         type="button"
                         disabled={atMax}
-                        onClick={() => {
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
                           if (selected) removeClub(c.id)
                           else addClubFromCatalog(c)
                         }}
                         className={cn(
-                          'flex min-h-[2.85rem] items-center justify-center gap-2 rounded-xl border-2 px-2.5 py-2 text-sm font-bold transition',
+                          'relative z-20 flex min-h-[2.85rem] items-center justify-center gap-2 rounded-xl border-2 px-2.5 py-2 text-sm font-bold transition touch-manipulation',
                           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tf-dark/35 focus-visible:ring-offset-1',
                           'disabled:cursor-not-allowed disabled:opacity-45',
                           selected

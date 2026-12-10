@@ -109,6 +109,8 @@ export async function initCapacitorShell(): Promise<void> {
   document.addEventListener('gesturechange', blockNativePinch, { passive: false })
 
   try {
+    // Overlay = une seule source de safe-area (CSS). Pas de barre opaque + padding.
+    await StatusBar.setOverlaysWebView({ overlay: true })
     await StatusBar.setStyle({ style: Style.Dark })
     if (Capacitor.getPlatform() === 'android') {
       await StatusBar.setBackgroundColor({ color: '#061222' })

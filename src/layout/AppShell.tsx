@@ -155,14 +155,21 @@ export function AppShell() {
           <div
             data-tf-route-scroll
             className={cn(
-              'min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y [-webkit-overflow-scrolling:touch]',
-              isProfile && 'tf-profile-page-scroll',
+              'min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y',
+              isProfile
+                ? 'tf-profile-page-scroll [-webkit-overflow-scrolling:auto]'
+                : '[-webkit-overflow-scrolling:touch]',
               'w-full min-w-0 max-w-full px-[var(--tf-page-gutter)] pt-5 sm:pt-7',
               mainBottomPadMobile,
             )}
           >
             <PageAdRails>
-              <div className="tf-panel rounded-tf-3xl p-tf-4 sm:p-tf-6">
+              <div
+                className={cn(
+                  'tf-panel rounded-tf-3xl p-tf-4 sm:p-tf-6',
+                  isProfile && 'relative z-0 overflow-x-clip',
+                )}
+              >
                 <ErrorBoundary key={routeSurfaceKey}>
                   <Outlet key={routeSurfaceKey} />
                 </ErrorBoundary>

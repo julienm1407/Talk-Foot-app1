@@ -1,10 +1,14 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { cn } from '../../utils/cn'
 import { useAppearance } from '../../contexts/AppearanceContext'
 import { useDirectMessagesOptional } from '../../contexts/DirectMessagesContext'
 import type { UseInboxReturn } from '../../hooks/useInbox'
 import type { InboxFriendItem, InboxInviteItem, InboxLikeItem, InboxNewsItem } from '../../types/inbox'
+import { appNavigate } from '../../utils/appNavigate'
+import { getModalPortalRoot } from '../../utils/modalPortalRoot'
+import { useIsMobileTouchViewport } from '../../hooks/useIsMobileTouchViewport'
 
 function UnreadDot({ show }: { show: boolean }) {
   if (!show) return null
@@ -33,6 +37,7 @@ export function InboxPanel({ onClose, inbox }: { onClose: () => void; inbox: Use
   const { appearance } = useAppearance()
   const L = appearance === 'light'
   const navigate = useNavigate()
+  const compactChrome = useIsMobileTouchViewport()
   const dm = useDirectMessagesOptional()
   const { byKind, isRead, markRead, remove, markAllRead, items, refresh } = inbox
   const [friendActionError, setFriendActionError] = useState<string | null>(null)
@@ -53,23 +58,26 @@ export function InboxPanel({ onClose, inbox }: { onClose: () => void; inbox: Use
   const muted = L ? 'text-tf-dark/72' : 'text-sky-100/80'
   const subtleBorder = L ? 'border-tf-dark/10' : 'border-white/10'
 
+  const openHref = (href: string) => {
+    const path = typeof href === 'string' ? href.trim() : ''
+    if (!path || !path.startsWith('/')) return
+    appNavigate(navigate, path, { beforeNavigate: onClose })
+  }
+
   const onOpenNews = (n: InboxNewsItem) => {
     markRead(n.id)
-    onClose()
-    navigate(n.href)
+    openHref(n.href)
   }
 
   const onOpenLike = (n: InboxLikeItem) => {
     markRead(n.id)
-    onClose()
-    navigate(n.href)
+    openHref(n.href)
   }
 
   const onAcceptInvite = (inv: InboxInviteItem) => {
     markRead(inv.id)
     remove(inv.id)
-    onClose()
-    navigate(inv.href)
+    openHref(inv.href)
   }
 
   const onDeclineInvite = (id: string) => {
@@ -110,18 +118,19 @@ export function InboxPanel({ onClose, inbox }: { onClose: () => void; inbox: Use
     void refresh()
   }
 
-  return (
+  const panel = (
     <div
       className={cn(
-        'z-[2147482890] flex max-h-[min(70vh,26rem)] w-[min(100vw-1.5rem,22rem)] flex-col overflow-hidden rounded-2xl',
-        /* Téléphone / tablette : panneau fixe sous le header — évite le débordement à gauche du dropdown */
-        'max-md:fixed max-md:left-[max(0.75rem,env(safe-area-inset-left,0px))] max-md:right-[max(0.75rem,env(safe-area-inset-right,0px))] max-md:top-[calc(3.75rem+env(safe-area-inset-top,0px))] max-md:w-auto max-md:max-h-[min(80dvh,calc(100dvh-4.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)))]',
-        /* Desktop : ancré à la cloche */
-        'md:absolute md:right-0 md:top-[calc(100%+10px)] md:max-h-[min(70vh,26rem)]',
+        'pointer-events-auto flex flex-col overflow-hidden rounded-2xl touch-manipulation',
+        compactChrome
+          ? 'fixed left-[max(0.75rem,env(safe-area-inset-left,0px))] right-[max(0.75rem,env(safe-area-inset-right,0px))] top-[calc(3.75rem+env(safe-area-inset-top,0px))] z-[1] w-auto max-h-[min(80dvh,calc(100dvh-4.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)))]'
+          : 'absolute right-0 top-[calc(100%+10px)] z-[2147482890] max-h-[min(70vh,26rem)] w-[min(100vw-1.5rem,22rem)]',
         shell,
       )}
       role="dialog"
       aria-label="Notifications"
+      data-tf-inbox-panel="true"
+      data-tf-modal="true"
     >
       <div
         className={cn(
@@ -373,7 +382,10 @@ export function InboxPanel({ onClose, inbox }: { onClose: () => void; inbox: Use
       <div className={cn('shrink-0 border-t px-3 py-2 max-md:py-3', subtleBorder)}>
         <Link
           to="/"
-          onClick={onClose}
+          onClick={(e) => {
+            e.preventDefault()
+            openHref('/')
+          }}
           className={cn(
             'flex min-h-11 items-center justify-center text-center text-xs font-bold underline-offset-2 hover:underline max-md:rounded-xl max-md:px-2 md:min-h-0 md:block md:text-[11px]',
             L ? 'text-sky-700 max-md:hover:bg-tf-dark/[0.04]' : 'text-sky-300 max-md:hover:bg-white/[0.06]',
@@ -384,4 +396,9 @@ export function InboxPanel({ onClose, inbox }: { onClose: () => void; inbox: Use
       </div>
     </div>
   )
+
+  if (!compactChrome) return panel
+  const portal = getModalPortalRoot()
+  if (portal) return createPortal(panel, portal)
+  return panel
 }

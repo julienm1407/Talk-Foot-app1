@@ -11,6 +11,7 @@ import { groupSiteSearchResults, runSiteSearch } from '../../utils/siteSearch'
 import { TF_FOCUS_VISIBLE } from '../../theme/designSystem'
 import { getModalPortalRoot } from '../../utils/modalPortalRoot'
 import { readPlayerSearchIndex } from '../../data/playerSearchIndex'
+import { appNavigate } from '../../utils/appNavigate'
 
 function PlayerThumb({
   photoUrl,
@@ -171,10 +172,11 @@ export function SiteSearchOverlay({
                     <li key={`${r.kind}-${r.id}`}>
                       <button
                         type="button"
-                        className="flex w-full items-center gap-3 px-3 py-2.5 text-left"
-                        onClick={() => {
-                          navigate(r.href)
-                          onClose()
+                        className="flex w-full items-center gap-3 px-3 py-2.5 text-left touch-manipulation"
+                        onClick={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          appNavigate(navigate, r.href, { beforeNavigate: onClose })
                         }}
                       >
                         {r.kind === 'player' ? (

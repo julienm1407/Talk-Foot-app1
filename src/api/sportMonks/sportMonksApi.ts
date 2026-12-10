@@ -384,16 +384,27 @@ export async function fetchSportMonksPlayerLatest(token: string, playerId: numbe
   })
 }
 
-/** Profil joueur (stats, palmarès, derniers matchs). */
+const SM_INCLUDE_PLAYER_FULL =
+  'trophies.league;trophies.season;trophies.trophy;trophies.team;teams.team;statistics.details.type;statistics.team;statistics.season.league;latest.fixture.participants;latest.fixture.league;latest.fixture.scores;latest.fixture.sidelined.sideline.player;latest.fixture.sidelined.sideline.type;latest.details.type;transfers.fromTeam;transfers.toTeam;transfers.type;nationality;detailedPosition;metadata.type' as const
+
+/** Repli si un include premium / trop lourd est refusé (400/403). */
+const SM_INCLUDE_PLAYER_CORE =
+  'teams.team;statistics.details.type;statistics.team;statistics.season.league;latest.fixture.participants;latest.fixture.league;latest.fixture.scores;latest.details.type;nationality;detailedPosition;metadata.type' as const
+
+/** Profil joueur (stats, palmarès, derniers matchs) — avec repli include. */
 export async function fetchSportMonksPlayer(token: string, playerId: number) {
-  return sportMonksFetchJson<SportMonksListEnvelope<unknown>>(
-    `/players/${playerId}`,
-    token,
-    {
-      include:
-        'trophies.league;trophies.season;trophies.trophy;trophies.team;teams.team;statistics.details.type;statistics.team;statistics.season.league;latest.fixture.participants;latest.fixture.league;latest.fixture.scores;latest.fixture.sidelined.sideline.player;latest.fixture.sidelined.sideline.type;latest.details.type;transfers.fromTeam;transfers.toTeam;transfers.type;nationality;detailedPosition;metadata.type',
-    },
-  )
+  try {
+    return await sportMonksFetchJson<SportMonksListEnvelope<unknown>>(`/players/${playerId}`, token, {
+      include: SM_INCLUDE_PLAYER_FULL,
+    })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    if (!/SportMonks (400|403)|include|timeout|Failed to fetch|NetworkError/i.test(msg)) throw err
+    if (import.meta.env.DEV) console.warn('[Talk Foot] player include full refusé, repli core:', msg)
+    return sportMonksFetchJson<SportMonksListEnvelope<unknown>>(`/players/${playerId}`, token, {
+      include: SM_INCLUDE_PLAYER_CORE,
+    })
+  }
 }
 
 /**

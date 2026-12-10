@@ -59,7 +59,8 @@ const config: CapacitorConfig = {
     webContentsDebuggingEnabled: false,
   },
   ios: {
-    contentInset: 'automatic',
+    // CSS env(safe-area-inset-*) gère seul le notch — pas de double inset WebView.
+    contentInset: 'never',
     scrollEnabled: true,
     allowsLinkPreview: false,
     // Langue App Store : CFBundleDevelopmentRegion / CFBundleLocalizations dans ios/App/App/Info.plist (fr).

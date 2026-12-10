@@ -1,29 +1,29 @@
 import type { AnchorHTMLAttributes, ReactNode } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { cn } from '../../utils/cn'
-import { hardNavigateTo, isProfilePath } from '../../utils/hardNavigate'
+import { appNavigate } from '../../utils/appNavigate'
 
 type HardNavLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
   to: string
   children: ReactNode
-  /** Force un rechargement complet même hors page profil. */
+  /** @deprecated Ignoré — toujours le routeur (Capacitor). */
   forceHard?: boolean
 }
 
 /**
- * Lien interne fiable sur mobile (page profil : React Router rate souvent les taps).
+ * Lien interne Capacitor-safe : toujours React Router (jamais window.location).
  */
 export function HardNavLink({
   to,
   children,
   className,
-  forceHard = false,
+  forceHard: _forceHard = false,
   onClick,
   ...rest
 }: HardNavLinkProps) {
-  const { pathname } = useLocation()
+  const navigate = useNavigate()
   const href = to.startsWith('/') ? to : `/${to}`
-  const useHard = forceHard || isProfilePath(pathname)
+  void _forceHard
 
   return (
     <a
@@ -33,10 +33,8 @@ export function HardNavLink({
       onClick={(e) => {
         onClick?.(e)
         if (e.defaultPrevented) return
-        if (useHard) {
-          e.preventDefault()
-          hardNavigateTo(href)
-        }
+        e.preventDefault()
+        appNavigate(navigate, href)
       }}
     >
       {children}

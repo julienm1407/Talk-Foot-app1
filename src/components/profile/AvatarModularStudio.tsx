@@ -613,12 +613,12 @@ export function AvatarModularStudio() {
       <div className="flex flex-col lg:grid lg:grid-cols-[minmax(280px,420px)_minmax(0,1fr)] lg:gap-0">
         <section
           className={cn(
-            'relative z-0 flex shrink-0 items-end justify-center border-b border-white/10',
+            'relative z-0 flex shrink-0 items-end justify-center overflow-hidden border-b border-white/10',
             'bg-[radial-gradient(circle_at_50%_18%,rgba(56,189,248,0.28),transparent_55%)]',
             'px-3 py-3',
             'min-h-[min(38dvh,240px)] max-h-[min(44dvh,280px)]',
             'sm:static sm:min-h-[320px] sm:max-h-none sm:px-4 sm:py-4',
-            'lg:sticky lg:top-20 lg:z-[1] lg:max-h-[min(560px,calc(100dvh-6rem))] lg:min-h-[480px] lg:self-start lg:border-b-0 lg:border-r lg:px-6 lg:py-6',
+            'lg:sticky lg:top-20 lg:z-0 lg:max-h-[min(560px,calc(100dvh-6rem))] lg:min-h-[480px] lg:self-start lg:border-b-0 lg:border-r lg:px-6 lg:py-6',
           )}
         >
           <div className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:20px_20px] sm:[background-size:24px_24px]" />

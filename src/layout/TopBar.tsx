@@ -112,9 +112,11 @@ export function TopBar() {
 
   useEffect(() => {
     if (!inboxOpen && !pm.isOpen) return
-    const onDoc = (e: MouseEvent) => {
-      const t = e.target as Node
+    const onDoc = (e: MouseEvent | TouchEvent) => {
+      const t = e.target as Node | null
+      if (!t) return
       if (inboxWrapRef.current?.contains(t) || dmWrapRef.current?.contains(t)) return
+      if (t instanceof Element && t.closest('[data-tf-inbox-panel="true"]')) return
       setInboxOpen(false)
       pm.close()
     }
@@ -124,10 +126,10 @@ export function TopBar() {
         pm.close()
       }
     }
-    document.addEventListener('mousedown', onDoc)
+    document.addEventListener('pointerdown', onDoc)
     document.addEventListener('keydown', onKey)
     return () => {
-      document.removeEventListener('mousedown', onDoc)
+      document.removeEventListener('pointerdown', onDoc)
       document.removeEventListener('keydown', onKey)
     }
   }, [inboxOpen, pm])
@@ -189,7 +191,7 @@ export function TopBar() {
             }
           />
 
-          <ThemeAppearanceToggle variant="headerIcon" className="hidden shrink-0 lg:grid" />
+          <ThemeAppearanceToggle variant="headerIcon" className="grid shrink-0" />
 
           {isCdm ? (
             <Link

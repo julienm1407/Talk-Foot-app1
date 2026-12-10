@@ -3050,12 +3050,11 @@ body::before {
   position: fixed !important;
   inset-inline: 0 !important;
   bottom: 0 !important;
-  z-index: 2147482780 !important;
+  z-index: 2147482860 !important;
   pointer-events: none !important;
   touch-action: manipulation;
   transform: translateZ(0);
   -webkit-transform: translateZ(0);
-  isolation: isolate;
 }
 
 .tf-app-bottomnav-mobile-shell > * {
@@ -3066,12 +3065,12 @@ body::before {
   position: fixed !important;
   inset-inline: 0 !important;
   top: 0 !important;
-  z-index: 2147482770 !important;
+  /* Au-dessus du contenu page / profil ; sous les modales (#tf-app-modal-root). */
+  z-index: 2147482850 !important;
   pointer-events: none !important;
   touch-action: manipulation;
   transform: translateZ(0);
   -webkit-transform: translateZ(0);
-  isolation: isolate;
 }
 
 .tf-app-topbar-mobile-shell > * {
@@ -3099,7 +3098,7 @@ body::before {
 .tf-bottom-nav-more-sheet {
   position: fixed !important;
   inset: 0 !important;
-  z-index: 2147482775 !important;
+  z-index: 2147482870 !important;
   pointer-events: none !important;
   touch-action: manipulation;
 }
@@ -3114,13 +3113,14 @@ body::before {
   pointer-events: auto !important;
 }
 
-/* iOS : -webkit-overflow-scrolling + fixed nav = taps perdus sur pages longues (profil). */
+/* iOS : -webkit-overflow-scrolling + fixed nav = taps perdus sur pages longues (profil).
+   Pas d’isolation/transform ici : ça crée un contexte qui peut voler les taps des barres portail. */
 .tf-profile-page-scroll {
   -webkit-overflow-scrolling: auto;
   overscroll-behavior-y: contain;
-  touch-action: manipulation;
-  /* Le scroll profil ne doit pas intercepter les clics sur la barre haute (portail ou sticky). */
-  isolation: isolate;
+  touch-action: pan-y;
+  position: relative;
+  z-index: 0;
 }
 
 .tf-profile-page-scroll a,
