@@ -588,11 +588,7 @@ function CloudUserStateLoader({
         writeFanPreferencesBackup(user.id, merged.fanPreferences)
         setOnboardingCompleteCol(onboardingComplete)
         // Pseudo e-mail (ou tronqué avec @) → forcer le choix d’un vrai pseudo.
-        setOauthNeedsProfile(
-          !oauthCompleted ||
-            isEmailLikeDisplayName(user.displayName) ||
-            isEmailLikeDisplayName(merged.profile.displayName),
-        )
+        setOauthNeedsProfile(!oauthCompleted || isEmailLikeDisplayName(user.displayName))
         cloudHydratedRef.current = true
         setReady(true)
         return (
