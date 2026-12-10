@@ -183,7 +183,7 @@ function clubMeta(clubId: string): { name: string; logoUrl?: string } | null {
 function rankingClubIds(): string[] {
   const ids = new Set<string>()
   for (const leagueId of TALKFOOT_RANKINGS_COMP_IDS) {
-    const list = (teams as Record<string, { id: string }[]>)[leagueId]
+    const list = teams[leagueId as keyof typeof teams]
     if (!list) continue
     for (const t of list) ids.add(t.id)
   }
@@ -243,10 +243,11 @@ export async function warmPlayerSearchIndex(opts?: {
         if (!smTeamId) continue
         const meta = clubMeta(clubId)
         try {
+          const seasonId = SPORTMONKS_SQUAD_PLAYER_STAT_SEASON_BY_CLUB_ID[clubId]
           const json = await fetchSportMonksTeamSquad(
             token,
             smTeamId,
-            SPORTMONKS_SQUAD_PLAYER_STAT_SEASON_BY_CLUB_ID[clubId],
+            seasonId != null ? String(seasonId) : undefined,
           )
           const squad = extractSquadPlayersFromSmEnvelope(json)
           for (const p of squad) {
