@@ -128,6 +128,7 @@ export {
   type PlayerProfile,
   type PlayerCareerSpell,
   type PlayerSeasonStat,
+  type PlayerSeasonBlock,
   type PlayerTrophyRow,
   type PlayerTrophyGroup,
   type PlayerPitchSlot,

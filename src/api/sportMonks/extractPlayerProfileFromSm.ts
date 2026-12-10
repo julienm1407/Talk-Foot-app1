@@ -1,7 +1,15 @@
+import { formatSmClubName } from '../../utils/formatSmClubName'
 import { smIncludeRows } from './normalizeSmFixtureIncludes'
 import { extractPlayerRecentMatchesFromSmPlayerPayload, type PlayerRecentMatch } from './extractPlayerRecentMatchesFromSm'
 
 export type PlayerSeasonStat = { key: string; label: string; value: string }
+
+export type PlayerSeasonBlock = {
+  key: string
+  tabLabel: string
+  seasonLabel?: string
+  stats: PlayerSeasonStat[]
+}
 
 export type PlayerPitchSlot =
   | 'gk'
@@ -66,6 +74,8 @@ export type PlayerProfile = {
   foot?: string
   seasonLabel?: string
   seasonStats: PlayerSeasonStat[]
+  /** Onglets saison (Toutes + compétitions de la saison courante). */
+  seasonBlocks: PlayerSeasonBlock[]
   career: PlayerCareerSpell[]
   transfers: PlayerTransfer[]
   /** Uniquement si SportMonks la fournit (pas de scraping Transfermarkt). */
@@ -102,6 +112,10 @@ function str(v: unknown): string | undefined {
 function named(v: unknown): string | undefined {
   const o = unwrap(v)
   return str(o?.name ?? o?.display_name ?? o?.developer_name)
+}
+
+function namedTeam(v: unknown): string | undefined {
+  return formatSmClubName(named(v))
 }
 
 function typeDev(d: Record<string, unknown>): string {
@@ -184,15 +198,27 @@ function translatePosition(raw: string): string {
 
 function translateCompetitionLabel(raw: string): string {
   const k = raw.toLowerCase()
+  if (/uefa\s*super\s*cup|super\s*cup|supercoupe/.test(k)) return "Supercoupe de l'UEFA"
   if (/champions?\s*league|\bucl\b|ligue des champions/.test(k)) return 'Ligue des champions'
   if (/europa\s*conference|conference\s*league|\buecl\b/.test(k)) return 'Ligue Europa Conférence'
   if (/europa\s*league|\buel\b/.test(k)) return 'Ligue Europa'
+  if (/trophee?\s*des\s*champions|trophée des champions/.test(k)) return 'Trophée des Champions'
+  if (/coupe\s*de\s*france/.test(k)) return 'Coupe de France'
   if (/ligue\s*1|ligue un/.test(k)) return 'Ligue 1'
   if (/premier\s*league|\bepl\b/.test(k)) return 'Premier League'
   if (/la\s*liga|laliga/.test(k)) return 'La Liga'
   if (/serie\s*a/.test(k)) return 'Serie A'
   if (/bundesliga/.test(k)) return 'Bundesliga'
   return raw
+}
+
+function competitionTabKey(label: string): string {
+  return label
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
 }
 
 const SEASON_STAT_ORDER: { keys: string[]; label: string }[] = [
@@ -261,35 +287,7 @@ function appearancesInBlock(details: Record<string, unknown>[]): number {
   return 0
 }
 
-function extractSeasonStats(player: Record<string, unknown>): {
-  label?: string
-  stats: PlayerSeasonStat[]
-} {
-  const blocks = smIncludeRows<Record<string, unknown>>(player.statistics)
-    .map((b) => rec(b))
-    .filter((b): b is Record<string, unknown> => Boolean(b))
-    .filter((b) => smIncludeRows(b.details).length > 0)
-    .sort((a, b) => seasonSortKey(b) - seasonSortKey(a) || appearancesInBlock(smIncludeRows(b.details)) - appearancesInBlock(smIncludeRows(a.details)))
-
-  const block = blocks[0]
-  if (!block) return { stats: [] }
-
-  const season = unwrap(block.season)
-  const leagueRaw = named(season?.league)
-  const league = leagueRaw ? translateCompetitionLabel(leagueRaw) : undefined
-  const seasonName = str(season?.name)
-  const team = named(block.team)
-  const label = [league, seasonName].filter(Boolean).join(' · ') || undefined
-  void team // club déjà dans l’en-tête fiche joueur
-
-  const details = smIncludeRows<Record<string, unknown>>(block.details)
-  const byDev = new Map<string, number>()
-  for (const d of details) {
-    const v = detailNum(d)
-    if (v == null) continue
-    byDev.set(typeDev(d), v)
-  }
-
+function statsFromByDev(byDev: Map<string, number>): PlayerSeasonStat[] {
   const stats: PlayerSeasonStat[] = []
   const used = new Set<string>()
   for (const row of SEASON_STAT_ORDER) {
@@ -302,7 +300,108 @@ function extractSeasonStats(player: Record<string, unknown>): {
       break
     }
   }
-  return { label, stats }
+  return stats
+}
+
+function detailsToByDev(details: Record<string, unknown>[]): Map<string, number> {
+  const byDev = new Map<string, number>()
+  for (const d of details) {
+    const v = detailNum(d)
+    if (v == null) continue
+    byDev.set(typeDev(d), v)
+  }
+  return byDev
+}
+
+function mergeByDev(into: Map<string, number>, from: Map<string, number>) {
+  const fromRating = from.get('RATING')
+  for (const [key, v] of from) {
+    if (key === 'RATING') continue
+    into.set(key, (into.get(key) ?? 0) + v)
+  }
+  if (fromRating != null) {
+    const prev = into.get('RATING')
+    into.set('RATING', prev == null ? fromRating : (prev + fromRating) / 2)
+  }
+}
+
+function extractSeasonBlocks(player: Record<string, unknown>): {
+  label?: string
+  stats: PlayerSeasonStat[]
+  blocks: PlayerSeasonBlock[]
+} {
+  const blocks = smIncludeRows<Record<string, unknown>>(player.statistics)
+    .map((b) => rec(b))
+    .filter((b): b is Record<string, unknown> => Boolean(b))
+    .filter((b) => smIncludeRows(b.details).length > 0)
+    .sort(
+      (a, b) =>
+        seasonSortKey(b) - seasonSortKey(a) ||
+        appearancesInBlock(smIncludeRows(b.details)) - appearancesInBlock(smIncludeRows(a.details)),
+    )
+
+  if (!blocks.length) return { stats: [], blocks: [] }
+
+  const latestKey = seasonSortKey(blocks[0]!)
+  const seasonName = str(unwrap(blocks[0]!.season)?.name)
+  const peer = blocks.filter((b) => {
+    if (latestKey > 0 && seasonSortKey(b) === latestKey) return true
+    if (seasonName && str(unwrap(b.season)?.name) === seasonName) return true
+    return false
+  })
+  const seasonPeer = peer.length ? peer : [blocks[0]!]
+
+  const byComp = new Map<string, { label: string; byDev: Map<string, number> }>()
+  const allByDev = new Map<string, number>()
+
+  for (const block of seasonPeer) {
+    const season = unwrap(block.season)
+    const leagueRaw = named(season?.league)
+    const league = leagueRaw ? translateCompetitionLabel(leagueRaw) : 'Autres'
+    const details = smIncludeRows<Record<string, unknown>>(block.details)
+    const byDev = detailsToByDev(details)
+    mergeByDev(allByDev, byDev)
+    const prev = byComp.get(league)
+    if (!prev) byComp.set(league, { label: league, byDev: new Map(byDev) })
+    else mergeByDev(prev.byDev, byDev)
+  }
+
+  const seasonBlocks: PlayerSeasonBlock[] = [
+    {
+      key: 'all',
+      tabLabel: 'Toutes compétitions',
+      seasonLabel: seasonName ? `Saison ${seasonName}` : undefined,
+      stats: statsFromByDev(allByDev),
+    },
+  ]
+
+  const preferredOrder = ['Ligue 1', 'Ligue des champions', "Supercoupe de l'UEFA", 'Coupe de France', 'Ligue Europa']
+  const compLabels = [...byComp.keys()].sort((a, b) => {
+    const ia = preferredOrder.indexOf(a)
+    const ib = preferredOrder.indexOf(b)
+    if (ia >= 0 || ib >= 0) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
+    return a.localeCompare(b, 'fr')
+  })
+
+  for (const label of compLabels) {
+    const row = byComp.get(label)
+    if (!row) continue
+    const stats = statsFromByDev(row.byDev)
+    if (!stats.length) continue
+    seasonBlocks.push({
+      key: competitionTabKey(label),
+      tabLabel: label,
+      seasonLabel: [label, seasonName].filter(Boolean).join(' · ') || undefined,
+      stats,
+    })
+  }
+
+  const all = seasonBlocks[0]!
+  return {
+    label: all.seasonLabel ?? seasonName,
+    stats: all.stats,
+    blocks: seasonBlocks,
+  }
 }
 
 function teamStatsTotals(player: Record<string, unknown>): Map<string, { matches: number; goals: number }> {
@@ -310,7 +409,7 @@ function teamStatsTotals(player: Record<string, unknown>): Map<string, { matches
   for (const raw of smIncludeRows<Record<string, unknown>>(player.statistics)) {
     const block = rec(raw)
     if (!block) continue
-    const team = named(block.team)
+    const team = namedTeam(block.team)
     if (!team) continue
     const details = smIncludeRows<Record<string, unknown>>(block.details)
     let matches = 0
@@ -328,39 +427,135 @@ function teamStatsTotals(player: Record<string, unknown>): Map<string, { matches
   return map
 }
 
+function teamKey(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '')
+}
+
 function extractCareer(player: Record<string, unknown>): PlayerCareerSpell[] {
   const statsByTeam = teamStatsTotals(player)
-  const rows = smIncludeRows<Record<string, unknown>>(player.teams)
-  const out: PlayerCareerSpell[] = []
-  const seen = new Set<string>()
-  for (const raw of rows) {
+  const byTeam = new Map<string, PlayerCareerSpell>()
+
+  const upsert = (opts: {
+    team?: string
+    logoUrl?: string
+    start?: string
+    end?: string | null
+    current?: boolean
+  }) => {
+    const team = formatSmClubName(opts.team) ?? opts.team?.trim()
+    if (!team) return
+    const key = teamKey(team)
+    const totals = statsByTeam.get(team) ?? statsByTeam.get(opts.team ?? '')
+    const prev = byTeam.get(key)
+    if (!prev) {
+      byTeam.set(key, {
+        team,
+        logoUrl: opts.logoUrl,
+        start: opts.start,
+        end: opts.current ? null : opts.end,
+        current: Boolean(opts.current),
+        matches: totals?.matches || undefined,
+        goals: totals?.goals || undefined,
+      })
+      return
+    }
+    if (!prev.logoUrl && opts.logoUrl) prev.logoUrl = opts.logoUrl
+    if (opts.start && (!prev.start || opts.start < prev.start)) prev.start = opts.start
+    if (opts.current) {
+      prev.current = true
+      prev.end = null
+    } else if (opts.end && prev.end == null && !prev.current) {
+      prev.end = opts.end
+    } else if (opts.end && prev.end && opts.end > prev.end) {
+      prev.end = opts.end
+    }
+    if (totals) {
+      prev.matches = totals.matches || prev.matches
+      prev.goals = totals.goals || prev.goals
+    }
+  }
+
+  for (const raw of smIncludeRows<Record<string, unknown>>(player.teams)) {
     const row = rec(raw)
     if (!row) continue
-    const team = named(row.team) ?? str(row.team_name)
-    if (!team) continue
-    const start = formatYear(row.start ?? row.started_at ?? row.from)
+    const team = namedTeam(row.team) ?? formatSmClubName(str(row.team_name))
     const endRaw = row.end ?? row.ended_at ?? row.to
     const current = endRaw == null || str(endRaw) == null || str(endRaw) === ''
-    const end = current ? null : formatYear(endRaw)
-    const key = `${team}:${start ?? ''}:${end ?? ''}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    const totals = statsByTeam.get(team)
-    out.push({
+    upsert({
       team,
       logoUrl: imagePath(row.team),
-      start,
-      end,
+      start: formatYear(row.start ?? row.started_at ?? row.from),
+      end: current ? null : formatYear(endRaw),
       current,
-      matches: totals?.matches || undefined,
-      goals: totals?.goals || undefined,
     })
+  }
+
+  const transferRows = smIncludeRows<Record<string, unknown>>(player.transfers)
+    .map((raw) => rec(raw))
+    .filter((row): row is Record<string, unknown> => Boolean(row))
+    .sort((a, b) => {
+      const da = Date.parse(String(a.date ?? a.completed_at ?? a.starting_at ?? a.created_at ?? '')) || 0
+      const db = Date.parse(String(b.date ?? b.completed_at ?? b.starting_at ?? b.created_at ?? '')) || 0
+      return da - db
+    })
+
+  for (let i = 0; i < transferRows.length; i++) {
+    const row = transferRows[i]!
+    const year = formatYear(row.date ?? row.completed_at ?? row.starting_at ?? row.created_at)
+    const fromTeam = namedTeam(row.fromTeam ?? row.from_team ?? row.team_from)
+    const toTeam = namedTeam(row.toTeam ?? row.to_team ?? row.team_to)
+    const nextYear =
+      i + 1 < transferRows.length
+        ? formatYear(
+            transferRows[i + 1]!.date ??
+              transferRows[i + 1]!.completed_at ??
+              transferRows[i + 1]!.starting_at ??
+              transferRows[i + 1]!.created_at,
+          )
+        : undefined
+    upsert({
+      team: fromTeam,
+      logoUrl: imagePath(row.fromTeam ?? row.from_team),
+      end: year,
+      current: false,
+    })
+    upsert({
+      team: toTeam,
+      logoUrl: imagePath(row.toTeam ?? row.to_team),
+      start: year,
+      end: nextYear ?? null,
+      current: i === transferRows.length - 1,
+    })
+  }
+
+  for (const raw of smIncludeRows<Record<string, unknown>>(player.statistics)) {
+    const block = rec(raw)
+    if (!block) continue
+    const team = namedTeam(block.team)
+    const seasonYear = formatYear(unwrap(block.season)?.starting_at ?? unwrap(block.season)?.name)
+    upsert({
+      team,
+      logoUrl: imagePath(block.team),
+      start: seasonYear,
+      current: false,
+    })
+  }
+
+  const out = [...byTeam.values()]
+  if (!out.some((s) => s.current) && out.length) {
+    out.sort((a, b) => String(b.start ?? '').localeCompare(String(a.start ?? '')))
+    out[0]!.current = true
+    out[0]!.end = null
   }
   out.sort((a, b) => {
     if (a.current !== b.current) return a.current ? -1 : 1
     return String(b.start ?? '').localeCompare(String(a.start ?? ''))
   })
-  return out.slice(0, 12)
+  return out.slice(0, 20)
 }
 
 function formatTransferAmount(raw: unknown): string | undefined {
@@ -382,8 +577,8 @@ function extractTransfers(player: Record<string, unknown>): PlayerTransfer[] {
   for (const raw of rows) {
     const row = rec(raw)
     if (!row) continue
-    const fromTeam = named(row.fromTeam ?? row.from_team ?? row.team_from)
-    const toTeam = named(row.toTeam ?? row.to_team ?? row.team_to)
+    const fromTeam = namedTeam(row.fromTeam ?? row.from_team ?? row.team_from)
+    const toTeam = namedTeam(row.toTeam ?? row.to_team ?? row.team_to)
     if (!fromTeam && !toTeam) continue
     const dateRaw = str(row.date ?? row.completed_at ?? row.starting_at ?? row.created_at)
     const date = dateRaw
@@ -432,7 +627,7 @@ function extractTrophies(player: Record<string, unknown>): PlayerTrophyRow[] {
     out.push({
       title,
       kind,
-      team: named(row.team),
+      team: namedTeam(row.team),
       teamLogo: imagePath(row.team),
       season: str(unwrap(row.season)?.name) ?? formatYear(unwrap(row.season)?.starting_at),
     })
@@ -474,7 +669,7 @@ export function extractPlayerProfileFromSmPayload(
   if (!name) return null
 
   const dob = str(player.date_of_birth)
-  const season = extractSeasonStats(player)
+  const season = extractSeasonBlocks(player)
   const photo = str(player.image_path)
   const rawPos = named(player.detailedPosition) ?? named(player.position) ?? named(player.detailed_position)
   const career = extractCareer(player)
@@ -499,6 +694,7 @@ export function extractPlayerProfileFromSmPayload(
     foot: pickFoot(smIncludeRows(player.metadata)),
     seasonLabel: season.label,
     seasonStats: season.stats,
+    seasonBlocks: season.blocks,
     career,
     transfers,
     marketValueLabel,

@@ -266,13 +266,13 @@ export function SubscriptionPlansPage() {
           </li>
         </ul>
         <Link
-          to="/profile"
+          to={user && !user.isAnonymous ? '/profile' : '/'}
           className={cn(
             'inline-block text-sm font-semibold hover:underline',
             L ? 'text-tf-electric' : 'text-sky-300',
           )}
         >
-          ← Retour au profil
+          {user && !user.isAnonymous ? '← Retour au profil' : '← Retour à l’accueil'}
         </Link>
       </Card>
     </div>

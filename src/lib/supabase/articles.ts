@@ -109,7 +109,7 @@ function toAdminArticle(row: ArticleRow): AdminArticle {
     bodyMarkdown,
     bodyLegacy,
     coverImageUrl: row.cover_image_url ?? undefined,
-    authorName: row.author_name?.trim() || 'Talk Foot',
+    authorName: row.author_name?.trim() || 'la rédaction Talk Foot',
     leagueIds: row.league_ids ?? [],
     clubIds: row.club_ids ?? [],
     publishedAt: row.published_at,
@@ -137,7 +137,7 @@ function toPersistPayload(input: AdminArticleDraftInput) {
     league_ids: input.leagueIds ?? [],
     club_ids: input.clubIds ?? [],
     cover_image_url: input.coverImageUrl?.trim() || null,
-    author_name: input.authorName?.trim() || 'Talk Foot',
+    author_name: input.authorName?.trim() || 'la rédaction Talk Foot',
   }
 }
 
@@ -156,7 +156,7 @@ export function articleRowToNewsItem(row: ArticleRow): NewsItem {
     publishedAt: row.published_at,
     bodyMarkdown: bodyMarkdown || undefined,
     coverImageUrl: row.cover_image_url ?? undefined,
-    authorName: row.author_name ?? undefined,
+    authorName: row.author_name?.trim() || 'la rédaction Talk Foot',
     updatedAt: row.updated_at,
   }
   const paragraphs = body.length > 0 ? body : row.excerpt?.trim() ? [row.excerpt.trim()] : []

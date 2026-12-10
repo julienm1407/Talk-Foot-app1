@@ -82,16 +82,50 @@ describe('extractPlayerProfileFromSmPayload', () => {
     expect(p?.weight).toBe('68 kg')
     expect(p?.foot).toBe('Pied droit')
     expect(p?.dateOfBirth).toMatch(/2006/)
-    expect(p?.seasonLabel).toContain('Ligue 1')
+    expect(p?.seasonLabel).toMatch(/2024/)
     expect(p?.seasonStats.find((s) => s.label === 'Buts')?.value).toBe('2')
     expect(p?.seasonStats.find((s) => s.label === 'Note')?.value).toBe('7,1')
-    expect(p?.career[0]?.team).toBe('Paris Saint Germain')
+    expect(p?.career[0]?.team).toBe('Paris Saint-Germain')
     expect(p?.career[0]?.current).toBe(true)
     expect(careerSpellLabel(p!.career[0]!)).toContain('auj.')
     expect(p?.trophies[0]?.title).toBe('Trophée des Champions')
     expect(p?.pitchSlot).toBe('mid-c')
-    expect(p?.trophyGroups[0]?.team).toBe('Paris Saint Germain')
+    expect(p?.trophyGroups[0]?.team).toBe('Paris Saint-Germain')
+    expect(p?.seasonBlocks?.[0]?.key).toBe('all')
+    expect(p?.seasonBlocks?.some((b) => b.tabLabel === 'Ligue 1')).toBe(true)
     expect(p?.matches).toHaveLength(1)
     expect(p?.matches[0]?.rating).toBe(6.8)
+  })
+
+  it('complète la carrière via les transferts si teams est incomplet', () => {
+    const sparse = {
+      data: {
+        ...payload.data,
+        teams: [{ start: '2023-07-01', end: null, team: { name: 'Paris Saint Germain' } }],
+        transfers: [
+          {
+            date: '2018-07-01',
+            fromTeam: { name: 'Stade Rennais' },
+            toTeam: { name: 'Borussia Dortmund' },
+          },
+          {
+            date: '2019-07-01',
+            fromTeam: { name: 'Borussia Dortmund' },
+            toTeam: { name: 'FC Barcelona' },
+          },
+          {
+            date: '2023-07-01',
+            fromTeam: { name: 'FC Barcelona' },
+            toTeam: { name: 'Paris Saint Germain' },
+          },
+        ],
+      },
+    }
+    const p = extractPlayerProfileFromSmPayload(sparse)
+    const teams = (p?.career ?? []).map((c) => c.team)
+    expect(teams.some((t) => /rennes|saint/i.test(t))).toBe(true)
+    expect(teams.some((t) => /dortmund/i.test(t))).toBe(true)
+    expect(teams.some((t) => /barcelon/i.test(t))).toBe(true)
+    expect(teams[0]).toBe('Paris Saint-Germain')
   })
 })

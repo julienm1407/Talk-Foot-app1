@@ -445,7 +445,7 @@ export function AdminPage() {
       excerpt: '',
       bodyMarkdown:
         '## Introduction\n\nPremier paragraphe : contexte et accroche en 2–3 phrases.\n\n## Développement\n\nDétaille les faits, l’analyse ou le récit. Un paragraphe par idée.\n\n## À retenir\n\n- Point clé 1\n- Point clé 2\n- Point clé 3',
-      authorName: user?.displayName || user?.email || 'Talk Foot',
+      authorName: 'la rédaction Talk Foot',
     }
     const created = await createDraftArticle(sb, draftInputFromForm(next))
     if (!created) {

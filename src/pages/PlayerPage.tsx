@@ -1,5 +1,5 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useSportMonksPlayerProfile } from '../hooks/useSportMonksPlayerProfile'
 import { parsePlayerIdParam, playerPathForId } from '../utils/playerRoute'
 import { clubPathForId } from '../utils/clubRoute'
@@ -14,6 +14,9 @@ import { cn } from '../utils/cn'
 import { TF_FOCUS_VISIBLE } from '../theme/designSystem'
 import { formatLineupRating, lineupRatingBackground } from '../utils/lineupPlayerRatingColor'
 import { careerSpellLabel } from '../api/sportMonks/extractPlayerProfileFromSm'
+import { CompetitionMark } from '../components/brand/CompetitionMark'
+import { inferTalkFootCompIdFromSmLeague } from '../api/footballApi'
+import { formatSmClubName } from '../utils/formatSmClubName'
 
 function resolveTeamId(teamName?: string, hintId?: string): string | null {
   if (hintId && ALL_CLUBS_CATALOG.some((c) => c.id === hintId)) return hintId
@@ -38,15 +41,28 @@ function frPosition(raw?: string): string | undefined {
 function frCompetition(raw?: string): string | undefined {
   if (!raw) return undefined
   const k = raw.toLowerCase()
+  if (/uefa\s*super\s*cup|super\s*cup|supercoupe/.test(k)) return "Supercoupe de l'UEFA"
   if (/champions\s*league|\bucl\b|ligue des champions/.test(k)) return 'Ligue des champions'
   if (/europa\s*conference|conference\s*league|\buecl\b/.test(k)) return 'Ligue Europa Conférence'
   if (/europa\s*league|\buel\b/.test(k)) return 'Ligue Europa'
+  if (/trophee?\s*des\s*champions|trophée des champions/.test(k)) return 'Trophée des Champions'
+  if (/coupe\s*de\s*france/.test(k)) return 'Coupe de France'
   if (/premier\s*league/.test(k)) return 'Premier League'
   if (/ligue\s*1/.test(k)) return 'Ligue 1'
   if (/la\s*liga|laliga/.test(k)) return 'La Liga'
   if (/serie\s*a/.test(k)) return 'Serie A'
   if (/bundesliga/.test(k)) return 'Bundesliga'
   return raw
+}
+
+function resultBadge(result: 'W' | 'D' | 'L' | null | undefined): {
+  label: 'V' | 'N' | 'D'
+  className: string
+} | null {
+  if (result === 'W') return { label: 'V', className: 'text-emerald-300' }
+  if (result === 'D') return { label: 'N', className: 'text-slate-300' }
+  if (result === 'L') return { label: 'D', className: 'text-rose-300' }
+  return null
 }
 
 export function PlayerPage() {
@@ -56,6 +72,7 @@ export function PlayerPage() {
   const { toggleFavoritePlayer, isPlayerFavorite, maxFavoritePlayers, favoritePlayers } = useFanPreferences()
   const { matches } = useMatches()
   const { debates } = useDebates()
+  const [seasonTab, setSeasonTab] = useState('all')
 
   const indexHit = useMemo(
     () => (playerId ? readPlayerSearchIndex().find((p) => p.playerId === playerId) : null),
@@ -90,10 +107,24 @@ export function PlayerPage() {
       .slice(0, 4)
   }, [debates, profile?.name, indexHit?.name])
 
-  const recent = (profile?.matches ?? []).slice(0, 20)
+  const recent = profile?.matches ?? []
   const career = profile?.career ?? []
   const transfers = profile?.transfers ?? []
-  const stats = (profile?.seasonStats ?? [])
+  const seasonBlocks = profile?.seasonBlocks?.length
+    ? profile.seasonBlocks
+    : profile?.seasonStats?.length
+      ? [
+          {
+            key: 'all',
+            tabLabel: 'Toutes compétitions',
+            seasonLabel: profile.seasonLabel,
+            stats: profile.seasonStats,
+          },
+        ]
+      : []
+  const activeBlock =
+    seasonBlocks.find((b) => b.key === seasonTab) ?? seasonBlocks.find((b) => b.key === 'all') ?? seasonBlocks[0]
+  const stats = (activeBlock?.stats ?? [])
     .filter((s) => {
       if (/^passes$/i.test(s.label) && !/d[ée]cis|réuss/i.test(s.label)) return false
       const n = Number(String(s.value).replace(',', '.').replace(/[^\d.-]/g, ''))
@@ -104,7 +135,7 @@ export function PlayerPage() {
   const displayName = profile?.name ?? indexHit?.name ?? 'Joueur'
   const position = frPosition(profile?.position ?? indexHit?.position)
   const number = indexHit?.number
-  const teamName = profile?.currentTeam ?? indexHit?.teamName
+  const teamName = formatSmClubName(profile?.currentTeam ?? indexHit?.teamName) ?? profile?.currentTeam ?? indexHit?.teamName
   const teamLogo = profile?.currentTeamLogo ?? indexHit?.teamLogoUrl
   const country = profile?.country?.trim()
 
@@ -125,7 +156,6 @@ export function PlayerPage() {
       {loading && !profile && !indexHit ? (
         <p className="py-10 text-center text-sm font-semibold text-sky-200/80">Chargement de la fiche…</p>
       ) : null}
-      {/* Erreur API seulement si aucune donnée locale / index — sinon on affiche le reste. */}
       {error && !profile && !indexHit ? (
         <p className="py-10 text-center text-sm font-semibold text-amber-200">
           Oups, réessaie dans un instant
@@ -220,19 +250,43 @@ export function PlayerPage() {
             ) : null}
           </header>
 
-          {stats.length > 0 ? (
+          {seasonBlocks.length > 0 ? (
             <section className="mt-4">
               <h2 className="px-1 text-[10px] font-black uppercase tracking-[0.16em] text-sky-300/80">
-                {profile?.seasonLabel ? `Saison · ${frCompetition(profile.seasonLabel) ?? profile.seasonLabel}` : 'Saison'}
+                {activeBlock?.seasonLabel
+                  ? `Saison · ${frCompetition(activeBlock.seasonLabel) ?? activeBlock.seasonLabel}`
+                  : 'Saison'}
               </h2>
-              <div className="mt-2 grid grid-cols-5 gap-1.5">
-                {stats.map((s) => (
-                  <div key={s.key} className="rounded-xl border border-white/10 bg-[#0a1c30] px-1 py-2 text-center">
-                    <p className="text-base font-black text-white">{s.value}</p>
-                    <p className="mt-0.5 text-[9px] font-bold uppercase tracking-wide text-sky-200/70">{s.label}</p>
-                  </div>
-                ))}
-              </div>
+              {seasonBlocks.length > 1 ? (
+                <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
+                  {seasonBlocks.map((b) => (
+                    <button
+                      key={b.key}
+                      type="button"
+                      onClick={() => setSeasonTab(b.key)}
+                      className={cn(
+                        TF_FOCUS_VISIBLE,
+                        'shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-black',
+                        (activeBlock?.key ?? 'all') === b.key
+                          ? 'border-sky-300/50 bg-sky-400/20 text-sky-50'
+                          : 'border-white/12 bg-white/5 text-sky-100/80',
+                      )}
+                    >
+                      {b.tabLabel}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {stats.length > 0 ? (
+                <div className="mt-2 grid grid-cols-5 gap-1.5">
+                  {stats.map((s) => (
+                    <div key={s.key} className="rounded-xl border border-white/10 bg-[#0a1c30] px-1 py-2 text-center">
+                      <p className="text-base font-black text-white">{s.value}</p>
+                      <p className="mt-0.5 text-[9px] font-bold uppercase tracking-wide text-sky-200/70">{s.label}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
             </section>
           ) : null}
 
@@ -305,7 +359,7 @@ export function PlayerPage() {
           {recent.length > 0 ? (
             <section className="mt-4">
               <h2 className="px-1 text-[10px] font-black uppercase tracking-[0.16em] text-sky-300/80">
-                20 derniers matchs
+                Derniers matchs
               </h2>
               <ul className="mt-2 space-y-1.5">
                 {recent.map((m) => {
@@ -313,8 +367,12 @@ export function PlayerPage() {
                     m.kickoffAt && !Number.isNaN(Date.parse(m.kickoffAt))
                       ? formatHubDayLabel(m.kickoffAt)
                       : '—'
-                  const venue = m.isHome ? 'Domicile' : 'Extérieur'
-                  const comp = frCompetition(m.competition)
+                  const comp = frCompetition(m.competition) ?? m.competition
+                  const compId = inferTalkFootCompIdFromSmLeague({ name: m.competition })
+                  const ours = m.isHome ? m.scoreHome : m.scoreAway
+                  const theirs = m.isHome ? m.scoreAway : m.scoreHome
+                  const badge = resultBadge(m.result)
+                  const venueBit = m.isHome ? 'domicile' : `à ${m.opponent}`
                   const line = [
                     m.goals > 0 ? `${m.goals} but${m.goals > 1 ? 's' : ''}` : null,
                     m.assists > 0 ? `${m.assists} passe${m.assists > 1 ? 's' : ''} D` : null,
@@ -331,16 +389,23 @@ export function PlayerPage() {
                             {comp ? ` · ${comp}` : ''}
                           </p>
                           <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm font-black text-white">
-                            {m.competitionLogoUrl ? (
-                              <img src={m.competitionLogoUrl} alt="" className="h-3.5 w-3.5 object-contain" />
-                            ) : null}
+                            <CompetitionMark competitionId={compId} size={14} className="shrink-0" />
                             {m.opponentLogoUrl ? (
                               <img src={m.opponentLogoUrl} alt="" className="h-4 w-4 object-contain" />
                             ) : null}
                             <span className="min-w-0 truncate">{m.opponent}</span>
                           </p>
                           <p className="mt-0.5 text-[11px] font-semibold text-sky-100/80">
-                            {venue} · {m.scoreHome}-{m.scoreAway}
+                            {badge ? (
+                              <span className={cn('mr-1 font-black', badge.className)}>{badge.label}</span>
+                            ) : null}
+                            <span className="tabular-nums">
+                              {ours}-{theirs}
+                            </span>
+                            <span>
+                              {' '}
+                              {venueBit}
+                            </span>
                             {m.absence === 'injured'
                               ? ' · 🩹 Blessé'
                               : m.absence === 'suspended'

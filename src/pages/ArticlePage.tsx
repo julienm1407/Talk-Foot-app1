@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveEncartSimulation } from '../hooks/useLiveEncartSimulation'
 import { HubStripLive, HubStripUpcoming } from '../components/match/HubMatchEncart'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useDebates } from '../contexts/DebatesContext'
 import { useSupporterGroups } from '../hooks/useSupporterGroups'
 import { useMatches } from '../contexts/MatchesContext'
+import { editorialByline, fixEditorialTypos } from '../utils/formatSmClubName'
 import {
   debateSnippetsForArticle,
   getGroupDiscussPreviewsForArticle,
@@ -15,7 +16,6 @@ import { getSupabaseBrowserClient } from '../lib/supabase/client'
 import { fetchPublishedArticleBySlug } from '../lib/supabase/articles'
 import { isSupabaseConfigured } from '../lib/supabase/isEnabled'
 import { useArticleSeo } from '../hooks/useArticleSeo'
-import { LogoEncartLink } from '../layout/LogoMark'
 import {
   DebatesRichBody,
   EncartChrome,
@@ -28,7 +28,6 @@ import {
 } from '../theme/appSectionThemes'
 import { cn } from '../utils/cn'
 import { useAppearance } from '../contexts/AppearanceContext'
-import { ThemeAppearanceToggle } from '../components/ui/ThemeAppearanceToggle'
 import { AdSlot } from '../components/ui/AdSlot'
 import { EditorialProse } from '../components/ads/EditorialProse'
 import { ArticleMarkdown } from '../components/article/ArticleMarkdown'
@@ -65,10 +64,6 @@ function articleTagClass(tag: string, light: boolean): string {
   return light ? L[k] : D[k]
 }
 
-function loginWithNext(path: string): string {
-  return `/login?next=${encodeURIComponent(path)}`
-}
-
 function encartBlock(key: ArticleEncartKey) {
   const m = getArticleEncartMeta(key)
   return {
@@ -88,7 +83,6 @@ function encartBlock(key: ArticleEncartKey) {
 
 export function ArticlePage() {
   const { slug } = useParams()
-  const navigate = useNavigate()
   const [article, setArticle] = useState<(NewsItem & { slug: string; body: string[] }) | undefined>()
   const [articleLoading, setArticleLoading] = useState(true)
   const [comments, setComments] = useState<ArticleComment[]>([])
@@ -156,15 +150,20 @@ export function ArticlePage() {
   )
 
   const featuredMatch = useMemo(() => {
-    const live = matches
+    const clubIds = new Set((article?.clubIds ?? []).filter(Boolean))
+    const pool = clubIds.size
+      ? matches.filter((m) => clubIds.has(m.home.id) || clubIds.has(m.away.id))
+      : matches
+    const live = pool
       .filter((m) => m.status === 'live')
       .sort((a, b) => +new Date(a.kickoffAt) - +new Date(b.kickoffAt))[0]
     if (live) return live
-    const upcoming = matches
-      .filter((m) => m.status === 'upcoming')
-      .sort((a, b) => +new Date(a.kickoffAt) - +new Date(b.kickoffAt))[0]
-    return upcoming ?? null
-  }, [matches])
+    return (
+      pool
+        .filter((m) => m.status === 'upcoming')
+        .sort((a, b) => +new Date(a.kickoffAt) - +new Date(b.kickoffAt))[0] ?? null
+    )
+  }, [matches, article?.clubIds])
   const articleLiveMirror = useLiveEncartSimulation(
     featuredMatch?.status === 'live' ? featuredMatch : null,
   )
@@ -200,7 +199,7 @@ export function ArticlePage() {
       publishedAt: article.publishedAt ?? new Date().toISOString(),
       modifiedAt: article.updatedAt ?? article.publishedAt ?? new Date().toISOString(),
       section: article.tag,
-      authorName: article.authorName,
+      authorName: editorialByline(article.authorName),
     }
   }, [article, articleExcerpt])
 
@@ -260,9 +259,8 @@ export function ArticlePage() {
 
   if (!isReady || articleLoading) {
     return (
-      <div className="relative flex min-h-dvh items-center justify-center">
-        <div className="tf-page-backdrop" aria-hidden />
-        <p className={cn('relative text-sm font-semibold', isLight ? 'text-tf-grey' : 'text-slate-400')}>
+      <div className="flex min-h-[40vh] items-center justify-center px-4">
+        <p className={cn('text-sm font-semibold', isLight ? 'text-tf-grey' : 'text-slate-400')}>
           Chargement…
         </p>
       </div>
@@ -271,65 +269,24 @@ export function ArticlePage() {
 
   if (!article) {
     return (
-      <div className="relative min-h-dvh overflow-x-hidden text-tf-app-fg">
-        <div className="tf-page-backdrop" aria-hidden />
-        <header
+      <div className="mx-auto flex max-w-lg flex-col items-center px-4 py-16 text-center">
+        <h1
           className={cn(
-            'relative border-b px-4 py-4 backdrop-blur-xl sm:px-6',
-            isLight
-              ? 'border-tf-dark/12 bg-gradient-to-b from-white via-tf-ice/90 to-[#e2eef6]'
-              : 'border-white/10 bg-tf-night/80',
+            'font-display text-2xl font-black tracking-tight',
+            isLight ? 'text-tf-dark' : 'text-white',
           )}
         >
-          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 sm:gap-4">
-            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-              <button
-                type="button"
-                onClick={() => navigate(-1)}
-                className={cn(
-                  'shrink-0 rounded-2xl border px-3 py-2 text-xs font-black uppercase tracking-wide transition',
-                  isLight
-                    ? 'border-tf-dark/12 bg-white/90 text-tf-dark hover:bg-white'
-                    : 'border-white/15 bg-white/10 text-white hover:bg-white/15',
-                )}
-                aria-label="Retour en arrière"
-              >
-                ← Retour
-              </button>
-            <LogoEncartLink to="/login" isLight={isLight} className="opacity-95 hover:opacity-100" />
-            </div>
-            <Link
-              to="/login"
-              className={cn(
-                'rounded-2xl border px-4 py-2 text-xs font-black uppercase tracking-wide backdrop-blur-sm transition',
-                isLight
-                  ? 'border-tf-dark/12 bg-white/90 text-tf-dark hover:bg-white'
-                  : 'border-white/15 bg-white/10 text-white hover:bg-white/15',
-              )}
-            >
-              Connexion
-            </Link>
-          </div>
-        </header>
-        <div className="relative mx-auto flex max-w-lg flex-col items-center px-4 py-20 text-center">
-          <h1
-            className={cn(
-              'font-display text-2xl font-black tracking-tight',
-              isLight ? 'text-tf-dark' : 'text-white',
-            )}
-          >
-            Article introuvable
-          </h1>
-          <p className={cn('mt-3 text-sm font-semibold', isLight ? 'text-tf-grey' : 'text-slate-200')}>
-            Ce lien n’est plus valide ou l’article a été déplacé.
-          </p>
-          <Link
-            to="/login"
-            className="mt-8 inline-flex items-center justify-center rounded-2xl bg-gradient-to-b from-sky-500 to-blue-600 px-8 py-3 text-sm font-black text-white shadow-[0_8px_24px_rgba(14,165,233,0.3)] outline-none transition hover:from-sky-400 hover:to-blue-500 focus-visible:ring-2 focus-visible:ring-sky-400/50"
-          >
-            Découvrir Talk Foot
-          </Link>
-        </div>
+          Article introuvable
+        </h1>
+        <p className={cn('mt-3 text-sm font-semibold', isLight ? 'text-tf-grey' : 'text-slate-200')}>
+          Ce lien n’est plus valide ou l’article a été déplacé.
+        </p>
+        <Link
+          to="/"
+          className="mt-8 inline-flex items-center justify-center rounded-2xl bg-gradient-to-b from-sky-500 to-blue-600 px-8 py-3 text-sm font-black text-white shadow-[0_8px_24px_rgba(14,165,233,0.3)] outline-none transition hover:from-sky-400 hover:to-blue-500 focus-visible:ring-2 focus-visible:ring-sky-400/50"
+        >
+          Retour à l’accueil
+        </Link>
       </div>
     )
   }
@@ -340,17 +297,14 @@ export function ArticlePage() {
     article.publishedAt ?? article.updatedAt ?? '1970-01-01T00:00:00.000Z',
   )
 
-  const toLive = user ? livePath : loginWithNext(livePath)
-  const toStade = user ? stadePath : loginWithNext(stadePath)
-  const toDebates = user ? debatesPath : loginWithNext(debatesPath)
-  const toDebate = (debateId: string) =>
-    user ? `/debate/${debateId}` : loginWithNext(`/debate/${debateId}`)
-  const toGroups = user ? groupsPath : loginWithNext(groupsPath)
-  const toMatches = user ? '/match' : loginWithNext('/match')
-  const toRankingsBets = user ? '/rankings' : loginWithNext('/rankings')
-  const appHome = user ? '/' : '/login'
-
-  const toGroup = (id: string) => (user ? `/group/${id}` : loginWithNext(`/group/${id}`))
+  const toLive = livePath
+  const toStade = stadePath
+  const toDebates = debatesPath
+  const toDebate = (debateId: string) => `/debate/${debateId}`
+  const toGroups = groupsPath
+  const toMatches = '/match'
+  const toRankingsBets = '/rankings'
+  const toGroup = (id: string) => `/group/${id}`
 
   const liveEnc = encarts.live
   const featuredIsLive = featuredMatch?.status === 'live'
@@ -363,71 +317,8 @@ export function ArticlePage() {
   const matchesEncart = getAppSectionTheme('matches').encart
 
   return (
-    <div className="relative min-h-dvh overflow-x-hidden text-tf-app-fg">
-      <div className="tf-page-backdrop pointer-events-none" aria-hidden />
-
-      <header
-        className={cn(
-          'sticky top-0 z-50 border-b backdrop-blur-xl',
-          isLight
-            ? 'border-tf-dark/12 bg-gradient-to-b from-white via-tf-ice/90 to-[#e2eef6] shadow-[0_12px_40px_rgba(1,30,51,0.08)]'
-            : 'border-white/10 bg-gradient-to-b from-tf-void via-tf-night to-[#071422] shadow-[0_16px_48px_rgba(0,0,0,0.35)]',
-        )}
-      >
-        <div
-          className={cn(
-            'pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b to-transparent',
-            isLight ? 'from-orange-500/[0.04]' : 'from-orange-500/[0.06]',
-          )}
-          aria-hidden
-        />
-        <div className="relative mx-auto flex w-full max-w-tf-content min-w-0 items-center justify-between gap-3 px-[var(--tf-page-gutter)] py-3 sm:gap-4">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => navigate(-1)}
-              className={cn(
-                'shrink-0 rounded-2xl border px-3 py-2 text-[11px] font-black uppercase tracking-wide transition sm:text-xs',
-                isLight
-                  ? 'border-tf-dark/12 bg-white/90 text-tf-dark hover:bg-white'
-                  : 'border-white/15 bg-white/10 text-white hover:bg-white/15',
-              )}
-              aria-label="Retour en arrière"
-            >
-              ← Retour
-            </button>
-            <LogoEncartLink to={appHome} isLight={isLight} />
-          </div>
-          <div className="flex min-w-0 shrink-0 items-center justify-end gap-2">
-            <ThemeAppearanceToggle variant="headerIcon" />
-            <Link to={toLive} className="shrink-0">
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-2xl border px-2.5 py-2 text-[10px] font-black uppercase tracking-wide backdrop-blur-sm sm:px-3 sm:text-[11px]',
-                  isLight
-                    ? 'border-tf-dark/12 bg-white/90 text-tf-dark'
-                    : 'border-white/15 bg-white/10 text-white',
-                )}
-              >
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-70" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
-                </span>
-                Live
-              </span>
-            </Link>
-            <Link
-              to={user ? '/' : '/login'}
-              className="inline-flex shrink-0 items-center justify-center rounded-2xl bg-gradient-to-b from-sky-500 to-blue-600 px-3 py-2 text-[11px] font-black text-white shadow-[0_6px_20px_rgba(14,165,233,0.28)] outline-none transition hover:from-sky-400 hover:to-blue-500 focus-visible:ring-2 focus-visible:ring-sky-400/45 sm:px-4 sm:text-xs"
-            >
-              {user ? 'Accueil' : 'Rejoindre'}
-            </Link>
-          </div>
-        </div>
-        <div className="h-1 w-full bg-gradient-to-r from-sky-400 via-tf-electric to-cyan-400 opacity-95" aria-hidden />
-      </header>
-
-      <main className="relative mx-auto w-full min-w-0 max-w-tf-ultra px-[var(--tf-page-gutter)] pb-10 pt-4 sm:pb-14 sm:pt-6">
+    <div className="relative w-full min-w-0 text-tf-app-fg">
+      <main className="relative mx-auto w-full min-w-0 max-w-tf-ultra px-[var(--tf-page-gutter)] pb-6 pt-3 sm:pb-10 sm:pt-4">
         <div className="tf-panel rounded-[22px] p-4 sm:rounded-[28px] sm:p-5 md:p-6">
           <div className="mx-auto flex w-full min-w-0 flex-col gap-8 sm:gap-10">
             {/* Ligne 1 : image ~30 % | live compact ~70 % */}
@@ -555,7 +446,7 @@ export function ArticlePage() {
                   </p>
                 ) : null}
                 <p className={cn('mt-2 text-xs font-bold', isLight ? 'text-slate-600' : 'text-sky-100/85')}>
-                  Par {article.authorName || 'Talk Foot'}
+                  Par {editorialByline(article.authorName)}
                 </p>
               </header>
 
@@ -628,17 +519,18 @@ export function ArticlePage() {
             >
               <ArticleProse light={isLight}>
                 {article.bodyMarkdown?.trim() ? (
-                  <ArticleMarkdown markdown={article.bodyMarkdown} />
+                  <ArticleMarkdown markdown={fixEditorialTypos(article.bodyMarkdown)} />
                 ) : (
                   <div className="tf-article-prose__body">
                     {article.body.map((p, i) => (
                       <p key={`${article.id}-p-${i}`} className="tf-article-p">
-                        {p}
+                        {fixEditorialTypos(p)}
                       </p>
                     ))}
                   </div>
                 )}
               </ArticleProse>
+              {/* Pub freemium (AdSense / placeholder) — masquée si showAds=false (Ultra/Ambassadeur). */}
               <div className="mt-8 w-full">
                 <AdSlot
                   compact

@@ -1,3 +1,4 @@
+import { formatSmClubName } from '../../utils/formatSmClubName'
 import { smIncludeRows } from './normalizeSmFixtureIncludes'
 import { extractCurrentGoalsFromSmFixture } from './transformSportMonksToMatch'
 import { smFixtureHomeAwayParticipantIds } from './smFixtureParticipantSides'
@@ -37,10 +38,25 @@ function num(v: unknown): number | null {
 }
 
 function teamShort(p: SmParticipant | undefined): string {
-  const n = String(p?.name ?? '').trim()
-  if (!n) return 'Adversaire'
+  const raw = String(p?.name ?? '').trim()
+  if (!raw) return 'Adversaire'
+  const n = formatSmClubName(raw) ?? raw
   const parts = n.split(/\s+/).filter(Boolean)
+  if (/saint-germain/i.test(n)) return 'PSG'
   return parts.length <= 2 ? n : (parts[parts.length - 1] ?? n)
+}
+
+function translateMatchCompetition(raw?: string): string | undefined {
+  if (!raw) return undefined
+  const k = raw.toLowerCase()
+  if (/uefa\s*super\s*cup|super\s*cup|supercoupe/.test(k)) return "Supercoupe de l'UEFA"
+  if (/champions?\s*league|\bucl\b|ligue des champions/.test(k)) return 'Ligue des champions'
+  if (/europa\s*conference|conference\s*league|\buecl\b/.test(k)) return 'Ligue Europa Conférence'
+  if (/europa\s*league|\buel\b/.test(k)) return 'Ligue Europa'
+  if (/trophee?\s*des\s*champions|trophée des champions/.test(k)) return 'Trophée des Champions'
+  if (/coupe\s*de\s*france/.test(k)) return 'Coupe de France'
+  if (/ligue\s*1|ligue un/.test(k)) return 'Ligue 1'
+  return raw
 }
 
 function typeDevName(d: Record<string, unknown>): string {
@@ -234,7 +250,7 @@ export function extractPlayerRecentMatchesFromSmPlayerPayload(
       kickoffAt,
       opponent,
       opponentLogoUrl,
-      competition: comp.name,
+      competition: translateMatchCompetition(comp.name) ?? comp.name,
       competitionLogoUrl: comp.logoUrl,
       scoreHome: score.home,
       scoreAway: score.away,

@@ -188,16 +188,6 @@ export default function App() {
         <Route path="/child-safety" element={<ChildSafetyPage />} />
         <Route path="/p/:shareId" element={<PronoShareLandingPage />} />
         <Route
-          path="/article/:slug"
-          element={
-            <MainAppProviders>
-              <RouteSuspense>
-                <ArticlePage />
-              </RouteSuspense>
-            </MainAppProviders>
-          }
-        />
-        <Route
           path="/"
           element={
             <MainAppProviders>
@@ -211,6 +201,14 @@ export default function App() {
           }
         >
           <Route index element={<HomePage />} />
+          <Route
+            path="article/:slug"
+            element={
+              <RouteSuspense>
+                <ArticlePage />
+              </RouteSuspense>
+            }
+          />
           <Route path="matches" element={<Navigate to="/match" replace />} />
           <Route
             path="debates"
