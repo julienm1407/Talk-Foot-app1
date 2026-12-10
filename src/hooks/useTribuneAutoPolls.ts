@@ -32,6 +32,33 @@ function isRealGoalHighlight(h: Highlight): boolean {
   return /\b(goal|scored|marque)\b/i.test(raw)
 }
 
+function slugifySubKey(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^a-z0-9]+/g, '')
+    .slice(0, 48)
+}
+
+/** « Konsa entre, Saliba sort » — une seule formulation. */
+function formatSubstitutionOfficialBody(raw: string): string {
+  const t = String(raw ?? '').trim()
+  if (!t) return ''
+  const entreSort = t.match(/^(.+?)\s+entre,\s*(.+?)\s+sort\.?$/i)
+  if (entreSort) return `${entreSort[1]!.trim()} entre, ${entreSort[2]!.trim()} sort`
+  const remplace = t.match(/^(.+?)\s+remplace\s+(.+?)\.?$/i)
+  if (remplace) return `${remplace[1]!.trim()} entre, ${remplace[2]!.trim()} sort`
+  const remplacePar = t.match(/^(.+?)\s+remplac[ée]\s+par\s+(.+?)\.?$/i)
+  if (remplacePar) return `${remplacePar[2]!.trim()} entre, ${remplacePar[1]!.trim()} sort`
+  const comesOn = t.match(/^(.+?)\s+comes on for\s+(.+?)\.?$/i)
+  if (comesOn) return `${comesOn[1]!.trim()} entre, ${comesOn[2]!.trim()} sort`
+  return t
+    .replace(/^(changement|remplacement)\s*(pour|:)?\s*/i, '')
+    .replace(/\.\s*$/, '')
+    .trim()
+}
+
 type EnsurePoll = (input: {
   question: string
   options: TribunePollOption[]
@@ -307,23 +334,30 @@ export function useTribuneOfficialMatchPosts({
         if (seenKeys.current.has(key)) continue
         seenKeys.current.add(key)
         void postOfficialTribune(match.id, `${min ?? '?'}’ Penalty${team ? ` ${team}` : ''}`, min, key)
-      } else if (/changement|substitution|remplacé|replaced|remplace|comes on for/i.test(raw)) {
-        const key = `sub:${match.id}:${min}:${frDetail.slice(0, 40).toLowerCase()}`
-        if (seenKeys.current.has(key)) continue
-        seenKeys.current.add(key)
-        const body = frDetail
-          .replace(/^(changement|remplacement)\s*(pour|:)?\s*/i, '')
-          .replace(/\.\s*$/, '')
-          .trim()
-        const minLabel = min != null ? `${min}'` : "?'"
+      } else if (/changement|substitution|remplacé|replaced|remplace|comes on for|entre,.+sort/i.test(raw)) {
+        // Un seul post / événement SM (évite commentaire + event).
+        if (h.id.startsWith('sm-comment-')) continue
+        const eventKey = h.id.startsWith('sm-event-')
+          ? `sub-event:${match.id}:${h.id}`
+          : `sub:${match.id}:${min}:${slugifySubKey(frDetail)}`
+        if (seenKeys.current.has(eventKey)) continue
+        seenKeys.current.add(eventKey)
+        const minLabel =
+          typeof h.minute === 'number'
+            ? formatGoalEventMinute(h.minute, {
+                inSecondHalf: h.inSecondHalf,
+                inExtraTime: h.inExtraTime,
+              }) || `${h.minute}'`
+            : "?'"
+        const body = formatSubstitutionOfficialBody(frDetail || String(h.detail ?? h.title ?? ''))
         const teamPart = team ? ` ${team}` : ''
         void postOfficialTribune(
           match.id,
           body
-            ? `🔁 ${minLabel} Remplacement${teamPart} : ${body}`
+            ? `🔁 ${minLabel}${teamPart} : ${body}`
             : `🔁 ${minLabel} Remplacement${teamPart}`.trim(),
           min,
-          key,
+          eventKey,
         )
       }
     }

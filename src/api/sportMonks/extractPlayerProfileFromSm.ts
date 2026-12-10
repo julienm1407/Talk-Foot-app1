@@ -142,7 +142,7 @@ function translateFoot(raw: string): string {
 }
 
 function translatePosition(raw: string): string {
-  const k = raw.toLowerCase()
+  const k = raw.toLowerCase().trim()
   const map: [RegExp, string][] = [
     [/goalkeeper|^gk\b|gardien/, 'Gardien'],
     [/centre.?back|center.?back|^cb\b/, 'Défenseur central'],
@@ -158,9 +158,9 @@ function translatePosition(raw: string): string {
     [/right.?wing|^rw\b/, 'Ailier droit'],
     [/second.?striker/, 'Second attaquant'],
     [/centre.?forward|center.?forward|striker|^st\b|^cf\b/, 'Attaquant'],
-    [/forward|attacker/, 'Attaquant'],
-    [/midfield/, 'Milieu'],
-    [/defend/, 'Défenseur'],
+    [/^attack(er|ing)?$|forward/, 'Attaquant'],
+    [/midfield|midfielder/, 'Milieu'],
+    [/defend|defender/, 'Défenseur'],
   ]
   for (const [re, label] of map) {
     if (re.test(k)) return label
@@ -168,20 +168,29 @@ function translatePosition(raw: string): string {
   return raw
 }
 
+function translateCompetitionLabel(raw: string): string {
+  const k = raw.toLowerCase()
+  if (/champions?\s*league|\bucl\b|ligue des champions/.test(k)) return 'Ligue des champions'
+  if (/europa\s*conference|conference\s*league|\buecl\b/.test(k)) return 'Ligue Europa Conférence'
+  if (/europa\s*league|\buel\b/.test(k)) return 'Ligue Europa'
+  if (/ligue\s*1|ligue un/.test(k)) return 'Ligue 1'
+  if (/premier\s*league|\bepl\b/.test(k)) return 'Premier League'
+  if (/la\s*liga|laliga/.test(k)) return 'La Liga'
+  if (/serie\s*a/.test(k)) return 'Serie A'
+  if (/bundesliga/.test(k)) return 'Bundesliga'
+  return raw
+}
+
 const SEASON_STAT_ORDER: { keys: string[]; label: string }[] = [
-  { keys: ['MINUTES_PLAYED'], label: 'Minutes' },
-  { keys: ['GOALS'], label: 'Buts' },
   { keys: ['APPEARANCES', 'MATCHES', 'GAMES_PLAYED'], label: 'Matchs' },
-  { keys: ['RATING'], label: 'Note' },
+  { keys: ['GOALS'], label: 'Buts' },
   { keys: ['ASSISTS'], label: 'Passes D' },
-  { keys: ['BENCH', 'SUBSTITUTE_APPEARANCES', 'SUBSTITUTIONS_IN', 'SUBSTITUTE_IN'], label: 'Banc' },
-  { keys: ['PASSES', 'TOTAL_PASSES'], label: 'Passes' },
-  { keys: ['SHOTS_TOTAL', 'SHOTS'], label: 'Tirs' },
-  { keys: ['SHOTS_ON_TARGET', 'SHOTS_ON_GOAL'], label: 'Cadrés' },
   { keys: ['YELLOWCARDS', 'YELLOW_CARDS'], label: 'Jaunes' },
   { keys: ['REDCARDS', 'RED_CARDS'], label: 'Rouges' },
-  { keys: ['CLEAN_SHEETS', 'CLEANSHEET'], label: 'Cleansheets' },
   { keys: ['SAVES'], label: 'Arrêts' },
+  { keys: ['CLEAN_SHEETS', 'CLEANSHEET'], label: 'Cleansheets' },
+  { keys: ['RATING'], label: 'Note' },
+  { keys: ['MINUTES_PLAYED'], label: 'Minutes' },
 ]
 
 function imagePath(v: unknown): string | undefined {
@@ -252,10 +261,12 @@ function extractSeasonStats(player: Record<string, unknown>): {
   if (!block) return { stats: [] }
 
   const season = unwrap(block.season)
-  const league = named(season?.league)
+  const leagueRaw = named(season?.league)
+  const league = leagueRaw ? translateCompetitionLabel(leagueRaw) : undefined
   const seasonName = str(season?.name)
   const team = named(block.team)
-  const label = [league, seasonName, team].filter(Boolean).join(' · ') || undefined
+  const label = [league, seasonName].filter(Boolean).join(' · ') || undefined
+  void team // club déjà dans l’en-tête fiche joueur
 
   const details = smIncludeRows<Record<string, unknown>>(block.details)
   const byDev = new Map<string, number>()

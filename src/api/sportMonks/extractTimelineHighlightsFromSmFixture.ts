@@ -5,7 +5,11 @@ import {
   formatEventMinuteLabel,
 } from '../../utils/matchEventMinute'
 import { isSmExtraTimeEvent, isSmPenaltyShootoutEvent } from '../../utils/matchRegulationScore'
-import { translateSportMonksLiveTextToFr } from '../../utils/translateSportMonksLiveEnToFr'
+import {
+  stillLooksEnglish,
+  translateSportMonksLiveTextToFr,
+} from '../../utils/translateSportMonksLiveEnToFr'
+import { parseSubstitutionFromFreeText } from './extractSubstitutesFromSmFixture'
 import { normalizeSmFixtureIncludes } from './normalizeSmFixtureIncludes'
 import {
   cardColorFromHighlightText,
@@ -73,11 +77,12 @@ function eventDevLooksLikeGoal(u: string, ev?: SmFixtureEventRow): boolean {
   if (u.includes('GOALKICK') || u.includes('GOAL KICK') || u.includes('GOALKEEPER')) return false
   if (u.includes('DISALLOWED') || u.includes('CANCELLED')) return false
   if (smEventDevIsPenaltyShootout(u)) return false
+  if (u.includes('ASSIST') && !u.includes('GOAL')) return false
   if (u.includes('MISSED') && u.includes('PENALTY')) return false
   if (u.includes('PENALTY') && (u.includes('AWARD') || u.includes('CONCEDED'))) return false
   if (u.includes('OWN GOAL') || u.includes('OWNGOAL') || u.includes('OWN-GOAL')) return true
   if (/\bGOAL\b/.test(u)) return true
-  if (u.includes('PENALTY')) return true
+  if (u.includes('PENALTY') && (u.includes('SCORED') || u.includes('GOAL') || u === 'PENALTY')) return true
   if (/\bGOL\b/.test(u)) return true
   return false
 }
@@ -114,33 +119,67 @@ function eventPlayerLabel(ev: SmFixtureEventRow, related = false): string | unde
 function frenchEventSentence(
   ev: SmFixtureEventRow,
   type: Highlight['type'],
-  minuteLabel: string,
+  _minuteLabel: string,
   scorerName?: string,
   assistName?: string,
   cardPlayer?: string,
 ): string {
   const dev = String(ev.type?.developer_name ?? ev.type?.name ?? '').trim()
   const u = dev.toUpperCase()
+  // SportMonks : player_id = entrant, related_player_id = sortant.
   if (u.includes('SUBSTITUT') || u === 'SUB' || u.includes('SUBSTITUTION')) {
-    const outName = eventPlayerLabel(ev)
-    const inName = eventPlayerLabel(ev, true)
-    if (outName && inName) return `${inName} remplace ${outName}`
+    const inName = eventPlayerLabel(ev)
+    const outName = eventPlayerLabel(ev, true)
+    if (inName && outName) return `${inName} entre, ${outName} sort`
     if (inName) return `Entrée de ${inName}`
     if (outName) return `Sortie de ${outName}`
     return 'Remplacement'
   }
   if (type === 'But' && scorerName) {
     const og = eventDevIsOwnGoal(u) ? ' contre son camp' : ''
+    const pen = u.includes('PENALTY') && !eventDevIsOwnGoal(u) ? ' (penalty)' : ''
     const assist = assistName ? ` Passe de ${assistName}.` : ''
-    return `But de ${scorerName}${og}.${assist}`
+    return `But de ${scorerName}${og}${pen}.${assist}`
   }
   if (type === 'Carton' && cardPlayer) {
     const color = cardColorFromEventDev(dev) === 'red' ? 'Carton rouge' : 'Carton jaune'
     return `${color} pour ${cardPlayer}.`
   }
-  const info = String(ev.info ?? ev.addition ?? '').trim()
-  const blob = [dev, scorerName, eventPlayerLabel(ev), info].filter(Boolean).join(' · ')
-  return translateSportMonksLiveTextToFr(blob || minuteLabel)
+  const player = eventPlayerLabel(ev)
+  const related = eventPlayerLabel(ev, true)
+  if (type === 'Arrêt' || u.includes('SAVE')) {
+    if (player && related) return `Arrêt de ${player} sur une frappe de ${related}`
+    if (player) return `Arrêt de ${player}`
+    return 'Arrêt du gardien'
+  }
+  if (type === 'Occasion' || u.includes('SHOT') || u.includes('ATTEMPT') || u.includes('CHANCE')) {
+    if (player && related) return `Frappe de ${player}, intervention de ${related}`
+    if (player) {
+      if (u.includes('BLOCK')) return `Tir de ${player} bloqué`
+      if (u.includes('MISS') || u.includes('WIDE') || u.includes('OFF TARGET')) return `Tir de ${player} à côté`
+      if (u.includes('WOODWORK') || u.includes('POST') || u.includes('BAR')) return `Tir de ${player} sur le montant`
+      return `Occasion de ${player}`
+    }
+    return 'Occasion'
+  }
+  if (u.includes('CORNER')) {
+    return player ? `Corner — ${player}` : 'Corner'
+  }
+  if (u.includes('OFFSIDE')) {
+    return player ? `Hors-jeu — ${player}` : 'Hors-jeu'
+  }
+  if (u.includes('FOUL')) {
+    return player ? `Faute de ${player}` : 'Faute'
+  }
+  if (type === 'VAR' || u.includes('VAR')) {
+    return 'Décision VAR'
+  }
+  // Pas de collage EN → FR mot à mot : phrase courte depuis le type.
+  if (u.includes('KICK') && u.includes('OFF')) return 'Coup d’envoi'
+  if (u.includes('HALF') && u.includes('END')) return 'Fin de mi-temps'
+  if (u.includes('HALF') && u.includes('START')) return 'Reprise'
+  if (u.includes('INJURY')) return player ? `Blessure — ${player}` : 'Blessure'
+  return 'Action de match'
 }
 
 function highlightTypeFromEventDev(dev: string, ev?: SmFixtureEventRow): Highlight['type'] {
@@ -358,13 +397,9 @@ function cardPlayerFromEvent(ev: SmFixtureEventRow, dev: string): string | undef
 }
 
 function scorerFromEvent(ev: SmFixtureEventRow): string | undefined {
+  // related_player = passeur (ou sortant) — jamais le buteur.
   const player = String(ev.player?.display_name ?? ev.player?.name ?? ev.player_name ?? '').trim()
   if (player && isPlausibleGoalScorerName(player)) return player
-  const relatedPlayerObj = ev.relatedPlayer ?? ev.related_player
-  const related = String(
-    relatedPlayerObj?.display_name ?? relatedPlayerObj?.name ?? ev.related_player_name ?? '',
-  ).trim()
-  if (related && isPlausibleGoalScorerName(related)) return related
   const dev = String(ev.type?.developer_name ?? ev.type?.name ?? '').trim()
   const fromDev = parseGoalScorerName(dev)
   if (fromDev && isPlausibleGoalScorerName(fromDev)) return fromDev
@@ -520,19 +555,47 @@ export function extractTimelineHighlightsFromSmFixture(
       const inSecondHalf = eventInSecondHalf(c, minute)
       const order = typeof c.order === 'number' ? c.order : typeof c.id === 'number' ? c.id : 0
       const rawComment = String(c.comment ?? '').trim()
+      const subParsed = parseSubstitutionFromFreeText(rawComment)
       const scorerName = parseGoalScorerName(rawComment) ?? undefined
       const cardPlayer =
         (() => {
           const parsed = parseCardPlayerName(rawComment)
           return parsed && isPlausibleCardPlayerName(parsed) ? parsed : undefined
         })()
-      let type =
-        c.is_goal && !commentLooksLikeCorner(rawComment) && scorerName && isPlausibleGoalScorerName(scorerName)
-          ? 'But'
-          : highlightTypeFromComment(rawComment, Boolean(c.is_important))
+      const looksAssistOnly =
+        /\bassist(?:ed)?\s+by\b/i.test(rawComment) && !commentLooksLikeGoal(rawComment) && !c.is_goal
+      let type: Highlight['type'] = subParsed
+        ? 'Info'
+        : looksAssistOnly
+          ? 'Info'
+          : c.is_goal &&
+              !commentLooksLikeCorner(rawComment) &&
+              scorerName &&
+              isPlausibleGoalScorerName(scorerName) &&
+              commentLooksLikeGoal(rawComment)
+            ? 'But'
+            : highlightTypeFromComment(rawComment, Boolean(c.is_important))
       if (type === 'Carton' && !cardPlayer) type = 'Info'
       if (type === 'But' && (!scorerName || !isPlausibleGoalScorerName(scorerName))) type = 'Info'
-      const detail = translateSportMonksLiveTextToFr(rawComment)
+      if (type === 'But' && !commentLooksLikeGoal(rawComment) && !c.is_goal) type = 'Info'
+      let detail: string
+      if (subParsed?.inName && subParsed.outName) {
+        detail = `${subParsed.inName} entre, ${subParsed.outName} sort`
+      } else {
+        const translated = translateSportMonksLiveTextToFr(rawComment)
+        if (stillLooksEnglish(translated)) {
+          if (type === 'Arrêt') detail = 'Arrêt du gardien'
+          else if (type === 'Occasion') detail = 'Occasion'
+          else if (type === 'VAR') detail = 'Décision VAR'
+          else if (type === 'Carton' && cardPlayer) {
+            detail = `${cardColorFromHighlightText(rawComment) === 'red' ? 'Carton rouge' : 'Carton jaune'} pour ${cardPlayer}.`
+          } else if (type === 'But' && scorerName) {
+            detail = `But de ${scorerName}.`
+          } else detail = 'Action de match'
+        } else {
+          detail = translated
+        }
+      }
       const assistName = type === 'But' ? parseGoalAssistFromText(rawComment) ?? undefined : undefined
       const ownGoal = type === 'But' && commentIsOwnGoal(rawComment)
       out.push({
@@ -541,7 +604,7 @@ export function extractTimelineHighlightsFromSmFixture(
         minute,
         order,
         type,
-        title: scorerName ?? cardPlayer ?? '',
+        title: scorerName ?? cardPlayer ?? (subParsed ? 'Remplacement' : ''),
         detail,
         ...(inSecondHalf ? { inSecondHalf } : {}),
         ...(scorerName ? { scorerName } : {}),
@@ -556,9 +619,17 @@ export function extractTimelineHighlightsFromSmFixture(
 
   const eventGoals = out.filter((h) => h.type === 'But' && h.id.startsWith('sm-event-'))
   const eventCards = out.filter((h) => h.type === 'Carton' && h.id.startsWith('sm-event-'))
+  const eventSubs = out.filter(
+    (h) =>
+      h.id.startsWith('sm-event-') &&
+      /entre|sort|remplac|changement/i.test(`${h.title ?? ''} ${h.detail ?? ''}`),
+  )
   const cardTeamHints = teamHintsFromSmFixture(normalized, homeId, awayId)
 
   const withoutDupComments = out.filter((h) => {
+    if (h.id.startsWith('sm-comment-') && /entre,.+sort|remplac|changement|substitution/i.test(`${h.detail ?? ''}`)) {
+      if (eventSubs.some((ev) => Math.abs((ev.minute ?? 0) - (h.minute ?? 0)) <= 1)) return false
+    }
     if (h.type === 'But' && h.id.startsWith('sm-comment-')) {
       if (eventGoals.some((ev) => goalsAreApiDuplicates(h, ev))) return false
     }

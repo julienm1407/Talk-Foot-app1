@@ -94,7 +94,7 @@ function playerNameFromEvent(ev: SmFixtureEventRow, kind: 'in' | 'out'): string 
   return String(rel?.display_name ?? rel?.name ?? ev.related_player_name ?? '').trim()
 }
 
-function parseSubstitutionFromFreeText(text: string): { team?: string; outName: string; inName: string } | null {
+export function parseSubstitutionFromFreeText(text: string): { team?: string; outName: string; inName: string } | null {
   const cleaned = String(text ?? '').trim()
   if (!cleaned) return null
   for (const re of SUBSTITUTION_COMMENT_RES) {

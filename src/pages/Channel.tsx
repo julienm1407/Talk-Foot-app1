@@ -94,7 +94,10 @@ import { competitionHubPath } from '../data/talkFootCompetitions'
 import { CompetitionMark } from '../components/brand/CompetitionMark'
 import { formatCompetitionRoundLabel } from '../utils/competitionRoundLabel'
 import { formatGoalEventMinute } from '../utils/matchEventMinute'
-import { translateSportMonksLiveTextToFr } from '../utils/translateSportMonksLiveEnToFr'
+import {
+  stillLooksEnglish,
+  translateSportMonksLiveTextToFr,
+} from '../utils/translateSportMonksLiveEnToFr'
 import { useLiveMatchChatSync } from '../hooks/useLiveMatchChatSync'
 import { deriveBettingSuspension, GOAL_BET_LOCK_MS } from '../utils/bettingSuspension'
 import { resolveLiveScoreForBetting } from '../utils/liveBettingScore'
@@ -1879,7 +1882,7 @@ function MatchChannelPage() {
           id: `off-${p.id}`,
           userId: 'talk-foot-official',
           username: 'Talk Foot',
-          text: translateSportMonksLiveTextToFr(p.body),
+          text: stillLooksEnglish(p.body) ? translateSportMonksLiveTextToFr(p.body) : p.body,
           time: Number.isFinite(created.getTime()) ? formatChatAtLabel(created) : '--:--',
           avatarSeed: 'talk-foot-official',
           avatarAccent: 'amber' as const,
@@ -4468,7 +4471,7 @@ function MatchChannelPage() {
             )}
             <ChannelPrivateSalonGate matchId={match?.id} light={L}>
             <ChatPanelErrorBoundary light={L}>
-            <div className="relative min-h-0 flex-1 overflow-hidden">
+            <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
             {match && !isMuxSalon && typeof document !== 'undefined' ? (
               createPortal(
                 <div className="tf-live-goal-burst-portal pointer-events-none fixed inset-0 z-[2147482450] overflow-hidden">
@@ -4485,11 +4488,11 @@ function MatchChannelPage() {
             <div
               ref={chatScrollRef}
               className={cn(
-                'tf-chat-scroll relative z-[1] space-y-1.5 overflow-y-auto rounded-xl bg-[#071525] p-1.5',
+                'tf-chat-scroll relative z-[1] min-h-0 flex-1 space-y-1.5 overflow-y-auto rounded-xl bg-[#071525] p-1.5',
                 showMobileChannelChrome
                   ? 'shadow-none'
                   : 'shadow-[inset_0_0_0_1px_rgba(148,184,214,0.18)]',
-                'min-h-0 h-full max-md:h-0 max-md:flex-1 md:min-h-[240px] md:h-[min(58vh,560px)]',
+                'h-0 max-md:flex-1 md:min-h-[240px] md:h-[min(58vh,560px)] md:flex-none',
               )}
             >
               {chatLocked ? (

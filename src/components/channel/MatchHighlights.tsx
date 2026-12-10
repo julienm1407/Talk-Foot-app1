@@ -8,6 +8,7 @@ import {
   isPlausibleCardPlayerName,
 } from '../../utils/liveFootballOdds'
 import {
+  stillLooksEnglish,
   stripSportMonksCommentPrefix,
   translateSportMonksLiveTextToFr,
 } from '../../utils/translateSportMonksLiveEnToFr'
@@ -123,36 +124,33 @@ function dedupeTimelineCards(items: Highlight[]): Highlight[] {
   return [...others, ...byKey.values()]
 }
 
-function translateCombinedParts(text: string): string {
-  if (!text.includes(' — ')) return translateSportMonksLiveTextToFr(text)
-  return text
-    .split(' — ')
-    .map((part) => translateSportMonksLiveTextToFr(part.trim()))
-    .filter(Boolean)
-    .join(' — ')
+function preferFrenchDetail(text: string): string {
+  const raw = stripSportMonksCommentPrefix(text)
+  if (!raw) return ''
+  if (!stillLooksEnglish(raw)) return raw
+  const fr = translateSportMonksLiveTextToFr(raw)
+  if (!stillLooksEnglish(fr)) return fr
+  return ''
 }
 
 function highlightDetailText(h: Highlight, teamLabels?: MatchHighlightTeamLabels): string {
   const typeLabel = shortTitle[h.type]
   if (h.type === 'But' && h.scorerName) {
-    const scorerLine = formatGoalScorerLabel(h.scorerName, h.assistName, { ownGoal: h.ownGoal })
-    const raw = stripSportMonksCommentPrefix(String(h.detail ?? '').trim())
-    const fr = raw ? translateCombinedParts(raw) : ''
-    if (fr && !fr.toLowerCase().includes(scorerLine.toLowerCase())) {
-      return `${scorerLine} — ${fr}`
-    }
-    return scorerLine
+    return formatGoalScorerLabel(h.scorerName, h.assistName, { ownGoal: h.ownGoal })
   }
   if (h.type === 'Carton') {
     return cardTimelineLine(h, teamLabels)
   }
-  const titleRaw = stripSportMonksCommentPrefix(String(h.title ?? '').trim())
   const detailRaw = stripSportMonksCommentPrefix(String(h.detail ?? '').trim())
-  let combined = detailRaw || titleRaw
-  if (titleRaw && titleRaw.toLowerCase() !== typeLabel.toLowerCase() && detailRaw) {
-    combined = `${titleRaw} — ${detailRaw}`
-  }
-  return translateCombinedParts(combined)
+  const titleRaw = stripSportMonksCommentPrefix(String(h.title ?? '').trim())
+  const fromDetail = preferFrenchDetail(detailRaw)
+  if (fromDetail) return fromDetail
+  const fromTitle = preferFrenchDetail(titleRaw)
+  if (fromTitle && fromTitle.toLowerCase() !== typeLabel.toLowerCase()) return fromTitle
+  if (h.type === 'Arrêt') return 'Arrêt du gardien'
+  if (h.type === 'Occasion') return 'Occasion'
+  if (h.type === 'VAR') return 'Décision VAR'
+  return typeLabel
 }
 
 function showHighlightHeadline(h: Highlight): boolean {

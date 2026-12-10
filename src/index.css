@@ -3337,12 +3337,25 @@ body:has([data-tf-channel-dock='true']) .tf-channel-shell {
     min-height: 0;
   }
 
-  .tf-channel-live .tf-chat-scroll {
-    /* Remplit toute la hauteur jusqu’au composer — pas de min 60dvh (grand vide). */
+  .tf-channel-live .tf-chat-panel-flex {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .tf-channel-live .tf-chat-panel-flex > .relative.flex {
     flex: 1 1 0;
     min-height: 0;
-    height: 0;
-    max-height: 100%;
+  }
+
+  .tf-channel-live .tf-chat-scroll {
+    /* Remplit toute la hauteur jusqu’au composer — pas de min 60dvh (grand vide). */
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: 0 !important;
+    max-height: none !important;
     overflow-x: hidden;
     overflow-y: auto;
     /* Le spacer gère la place du composer — ne pas re-compter inset/nav ici. */

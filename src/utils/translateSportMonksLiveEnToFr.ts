@@ -416,6 +416,12 @@ function finalizeLiveTextFr(s: string): string {
     .trim()
 }
 
+export function stillLooksEnglish(text: string): boolean {
+  return /\b(the|and|after|before|awarded|corner|kick|foul|card|substitution|referee|goal|goals?|offside|penalty|attempt|saved|missed|blocked|concession|injury|stoppage|leading|ends|won|wins|defense|attack|underway|save|against|with|half|match|shown|beat|beating|begins|replaces|comes|conceded|footed|assisted|header|right-footed|left-footed|from)\b/i.test(
+    text,
+  )
+}
+
 /**
  * Texte brut commentaire / libellé event → français quand des motifs anglais connus sont détectés.
  */
@@ -426,10 +432,7 @@ export function translateSportMonksLiveTextToFr(raw: string): string {
   const fromRules = applySentenceRules(stripped)
   if (fromRules !== stripped) return finalizeLiveTextFr(fromRules)
 
-  const looksEn =
-    /\b(the|and|after|before|awarded|corner|kick|foul|card|substitution|referee|goal|goals?|offside|penalty|attempt|saved|missed|blocked|concession|injury|stoppage|leading|ends|won|wins|defense|attack|underway|save|against|with|half|match|shown|beat|beating|begins|replaces|comes|conceded|footed|assisted|header)\b/i.test(
-      stripped,
-    )
+  const looksEn = stillLooksEnglish(stripped)
 
   let out = stripped
   if (looksEn) {

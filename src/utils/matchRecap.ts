@@ -32,12 +32,47 @@ export type MatchRecapModel = {
 }
 
 export function scorersFromHighlights(highlights: Highlight[]): MatchRecapScorer[] {
+  const goals = highlights.filter((h) => {
+    if (h.type !== 'But') return false
+    const name = h.scorerName?.trim()
+    if (!name) return false
+    const blob = `${h.title ?? ''} ${h.detail ?? ''}`.toLowerCase()
+    // Passeurs / assists seuls exclus — but, penalty, c.s.c. uniquement.
+    if (/\bassist/i.test(blob) && !/\bbut\b|goal|penalty|c\.?s\.?c|contre son camp|own ?goal/i.test(blob)) {
+      return false
+    }
+    return true
+  })
+
+  // Préférer les événements structurés SM aux commentaires.
+  const preferred = goals.some((h) => h.id.startsWith('sm-event-'))
+    ? goals.filter((h) => h.id.startsWith('sm-event-'))
+    : goals
+
   const out: MatchRecapScorer[] = []
   const seen = new Set<string>()
-  for (const h of highlights) {
-    if (h.type !== 'But') continue
+  const assistNames = new Set(
+    preferred
+      .map((h) => h.assistName?.trim().toLowerCase())
+      .filter((n): n is string => Boolean(n)),
+  )
+
+  for (const h of preferred) {
     const name = h.scorerName?.trim()
     if (!name) continue
+    // Si un « buteur » n’est que le passeur d’un autre but à la même minute → ignorer.
+    if (
+      assistNames.has(name.toLowerCase()) &&
+      preferred.some(
+        (o) =>
+          o !== h &&
+          o.minute === h.minute &&
+          o.assistName?.trim().toLowerCase() === name.toLowerCase() &&
+          o.scorerName?.trim().toLowerCase() !== name.toLowerCase(),
+      )
+    ) {
+      continue
+    }
     const assist = h.assistName?.trim() || undefined
     const key = `${h.side ?? ''}:${name.toLowerCase()}:${h.minute ?? ''}:${h.ownGoal ? 'og' : ''}`
     if (seen.has(key)) continue

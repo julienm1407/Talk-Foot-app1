@@ -24,6 +24,16 @@ function resolveTeamId(teamName?: string, hintId?: string): string | null {
   return hit?.id ?? null
 }
 
+function frPosition(raw?: string): string | undefined {
+  if (!raw) return undefined
+  const k = raw.toLowerCase().trim()
+  if (/attack|forward|striker|attaquant/.test(k)) return 'Attaquant'
+  if (/mid|milieu/.test(k)) return 'Milieu'
+  if (/defen|arrière|latéral|défenseur/.test(k)) return 'Défenseur'
+  if (/goal|gardien|keeper|^gk\b/.test(k)) return 'Gardien'
+  return raw
+}
+
 export function PlayerPage() {
   const { playerId: raw } = useParams()
   const playerId = parsePlayerIdParam(raw)
@@ -68,16 +78,18 @@ export function PlayerPage() {
   const recent = (profile?.matches ?? []).slice(0, 5)
   const stats = (profile?.seasonStats ?? [])
     .filter((s) => {
+      if (/^passes$/i.test(s.label) && !/d[ée]cis|réuss/i.test(s.label)) return false
       const n = Number(String(s.value).replace(',', '.').replace(/[^\d.-]/g, ''))
       return Number.isFinite(n) ? n > 0 : Boolean(String(s.value).trim()) && s.value !== '—' && s.value !== '-'
     })
     .slice(0, 5)
   const photo = profile?.photoUrl ?? indexHit?.photoUrl
   const displayName = profile?.name ?? indexHit?.name ?? 'Joueur'
-  const position = profile?.position ?? indexHit?.position
+  const position = frPosition(profile?.position ?? indexHit?.position)
   const number = indexHit?.number
   const teamName = profile?.currentTeam ?? indexHit?.teamName
   const teamLogo = profile?.currentTeamLogo ?? indexHit?.teamLogoUrl
+  const country = profile?.country?.trim()
 
   usePageSeo(playerId ? playerPathForId(playerId) : '/joueur', {
     title: `${displayName} — Talk Foot`,
@@ -103,6 +115,22 @@ export function PlayerPage() {
       {profile || indexHit ? (
         <>
           <header className="rounded-2xl border border-white/12 bg-[#0a1c30] p-4">
+            {teamName ? (
+              <div className="mb-3 flex items-center gap-2">
+                {teamLogo ? <img src={teamLogo} alt="" className="h-6 w-6 object-contain" /> : null}
+                {teamId ? (
+                  <Link
+                    to={clubPathForId(teamId)}
+                    className="text-sm font-black text-sky-100 underline-offset-2 hover:underline"
+                  >
+                    {teamName}
+                  </Link>
+                ) : (
+                  <span className="text-sm font-black text-sky-100">{teamName}</span>
+                )}
+              </div>
+            ) : null}
+
             <div className="flex items-start gap-3">
               {photo ? (
                 <img src={photo} alt="" className="h-20 w-20 rounded-full object-cover ring-2 ring-white/20" />
@@ -113,29 +141,17 @@ export function PlayerPage() {
               )}
               <div className="min-w-0 flex-1">
                 <h1 className="text-xl font-black text-white">{displayName}</h1>
-                {teamName ? (
-                  <div className="mt-1 flex items-center gap-1.5">
-                    {teamLogo ? <img src={teamLogo} alt="" className="h-4 w-4 object-contain" /> : null}
-                    {teamId ? (
-                      <Link to={clubPathForId(teamId)} className="text-sm font-bold text-sky-200 underline-offset-2 hover:underline">
-                        {teamName}
-                      </Link>
-                    ) : (
-                      <span className="text-sm font-bold text-sky-200">{teamName}</span>
-                    )}
-                  </div>
-                ) : null}
-                <p className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs font-semibold text-sky-100/80">
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold text-sky-100/80">
                   {position ? <span>{position}</span> : null}
                   {profile?.age ? <span>{profile.age} ans</span> : null}
                   {number ? <span>n°{number}</span> : null}
                 </p>
-                {profile?.country ? (
+                {country ? (
                   <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-sky-100/75">
-                    {profile.countryFlagUrl ? (
+                    {profile?.countryFlagUrl ? (
                       <img src={profile.countryFlagUrl} alt="" className="h-3 w-4 rounded-[2px] object-cover" />
                     ) : null}
-                    {profile.country}
+                    <span>{country}</span>
                   </p>
                 ) : null}
               </div>
@@ -158,6 +174,15 @@ export function PlayerPage() {
               >
                 {following ? '★ Suivi — notif quand il marque' : '☆ Suivre — notif quand il marque'}
               </button>
+            ) : null}
+
+            {nextMatch ? (
+              <Link
+                to={`/channel/${nextMatch.id}`}
+                className="mt-2 flex w-full items-center justify-center rounded-xl bg-tf-cta px-3 py-2.5 text-sm font-black text-white"
+              >
+                Prochain match · Rejoindre la tribune
+              </Link>
             ) : null}
           </header>
 
@@ -184,12 +209,6 @@ export function PlayerPage() {
                 {nextMatch.home.shortName} – {nextMatch.away.shortName}
               </p>
               <p className="text-xs font-semibold text-sky-100/75">{formatHubDayLabel(nextMatch.kickoffAt)}</p>
-              <Link
-                to={`/channel/${nextMatch.id}`}
-                className="mt-2 inline-flex rounded-xl bg-tf-cta px-3 py-2 text-xs font-black text-white"
-              >
-                Rejoindre la tribune
-              </Link>
             </section>
           ) : null}
 
@@ -202,8 +221,7 @@ export function PlayerPage() {
                 {recent.map((m) => {
                   const line = [
                     m.goals > 0 ? `${m.goals} but${m.goals > 1 ? 's' : ''}` : null,
-                    m.assists > 0 ? `${m.assists} passe${m.assists > 1 ? 's' : ''}` : null,
-                    m.rating != null ? null : null,
+                    m.assists > 0 ? `${m.assists} passe${m.assists > 1 ? 's' : ''} D` : null,
                   ].filter(Boolean)
                   return (
                     <li

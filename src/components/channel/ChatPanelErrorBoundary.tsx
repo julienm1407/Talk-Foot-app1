@@ -58,6 +58,10 @@ export class ChatPanelErrorBoundary extends Component<Props, State> {
         </div>
       )
     }
-    return this.props.children
+    return (
+      <div className="tf-chat-panel-flex flex min-h-0 flex-1 flex-col overflow-hidden">
+        {this.props.children}
+      </div>
+    )
   }
 }
