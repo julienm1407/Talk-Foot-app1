@@ -1,5 +1,9 @@
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect } from 'react'
+import {
+  TF_APP_NAVIGATE_EVENT,
+  type TfAppNavigateDetail,
+} from '../utils/hardNavigate'
 import { ErrorBoundary } from '../components/ErrorBoundary'
 import { BottomNav } from './BottomNav'
 import { TopBar } from './TopBar'
@@ -32,6 +36,7 @@ const mainBottomPadHomeDesktop = 'xl:pb-2 2xl:pb-3'
 
 export function AppShell() {
   const location = useLocation()
+  const navigate = useNavigate()
   useRouteViewReset()
   const isMobileTouch = useIsMobileTouchViewport()
   const routeSurfaceKey = `${location.pathname || '/'}:${(location.state as { tfNavAt?: number } | null)?.tfNavAt ?? 0}`
@@ -49,6 +54,17 @@ export function AppShell() {
     enabled: !isChannel && !isGroupTribune,
     order: ['/', '/match', '/groups'],
   })
+
+  /** Bridge Android : navigation hors pile clic portail (évite hard reload / flash session). */
+  useEffect(() => {
+    const onTfNavigate = (event: Event) => {
+      const detail = (event as CustomEvent<TfAppNavigateDetail>).detail
+      if (!detail?.path) return
+      navigate(detail.path, { replace: detail.replace, state: { tfNavAt: Date.now() } })
+    }
+    window.addEventListener(TF_APP_NAVIGATE_EVENT, onTfNavigate as EventListener)
+    return () => window.removeEventListener(TF_APP_NAVIGATE_EVENT, onTfNavigate as EventListener)
+  }, [navigate])
 
   /** Libère un éventuel `tf-keyboard-open` coincé (Android) qui masquait la BottomNav hors chat. */
   useEffect(() => {

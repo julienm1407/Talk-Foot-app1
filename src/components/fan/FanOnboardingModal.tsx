@@ -39,7 +39,6 @@ export function FanOnboardingModal() {
     preferencesComplete,
     favoriteLeagueId,
     favoriteClubIds,
-    setFavoriteClubIds,
   } = useFanPreferences()
   const [step, setStep] = useState<1 | 2>(1)
   const [leagueId, setLeagueId] = useState<string | null>(null)
@@ -47,17 +46,20 @@ export function FanOnboardingModal() {
   const [clubQuery, setClubQuery] = useState('')
   const { shouldIgnoreBackdropClose, backdropPointerEvents } = useModalBackdropGuard(onboardingOpen)
 
+  // Sync uniquement à l’ouverture : sinon retirer un club (setFavoriteClubIds)
+  // rejouait l’effet → step forcé à 1 (« Suivant » qui bug) et Annuler laissait
+  // déjà les changements persistés.
   useEffect(() => {
     if (!onboardingOpen) return
     setStep(1)
     setLeagueId(favoriteLeagueId)
     setClubIds([...favoriteClubIds].slice(0, MAX_CLUBS))
     setClubQuery('')
-  }, [onboardingOpen, favoriteLeagueId, favoriteClubIds])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- snapshot à l’open seulement
+  }, [onboardingOpen])
 
   const applyClubIds = (next: string[]) => {
     setClubIds(next)
-    setFavoriteClubIds(next)
   }
 
   const leagueList = useMemo(
