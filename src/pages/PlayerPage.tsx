@@ -2,13 +2,16 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import { useSportMonksPlayerProfile } from '../hooks/useSportMonksPlayerProfile'
 import { parsePlayerIdParam, playerPathForId } from '../utils/playerRoute'
-import { clubPathForId } from '../utils/clubRoute'
+import {
+  channelPathForSmFixtureId,
+  clubPathForId,
+  resolveClubIdFromTeamName,
+} from '../utils/clubRoute'
 import { useFanPreferences } from '../contexts/FanPreferencesContext'
 import { useMatches } from '../contexts/MatchesContext'
 import { useDebates } from '../contexts/DebatesContext'
 import { usePageSeo } from '../hooks/usePageSeo'
 import { readPlayerSearchIndex } from '../data/playerSearchIndex'
-import { ALL_CLUBS_CATALOG } from '../data/allClubsCatalog'
 import { formatHubDayLabel, formatKickoff, MATCH_DISPLAY_TIME_ZONE } from '../utils/time'
 import { ClubCrest } from '../components/brand/ClubCrest'
 import { resolveClubCatalogLogoUrl } from '../utils/catalogLogos'
@@ -31,16 +34,6 @@ function formatPlayerNextKickoffLine(iso: string): string {
   }).format(d)
   const capped = day.charAt(0).toUpperCase() + day.slice(1)
   return `${capped} · ${formatKickoff(iso)}`
-}
-
-function resolveTeamId(teamName?: string, hintId?: string): string | null {
-  if (hintId && ALL_CLUBS_CATALOG.some((c) => c.id === hintId)) return hintId
-  if (!teamName) return null
-  const n = teamName.trim().toLowerCase()
-  const hit = ALL_CLUBS_CATALOG.find(
-    (c) => c.name.toLowerCase() === n || c.shortName.toLowerCase() === n || c.name.toLowerCase().includes(n),
-  )
-  return hit?.id ?? null
 }
 
 function frPosition(raw?: string): string | undefined {
@@ -95,7 +88,7 @@ export function PlayerPage() {
   )
 
   const teamId =
-    resolveTeamId(profile?.currentTeam ?? indexHit?.teamName, indexHit?.teamId) ??
+    resolveClubIdFromTeamName(profile?.currentTeam ?? indexHit?.teamName, indexHit?.teamId) ??
     indexHit?.teamId ??
     null
   const following = playerId ? isPlayerFavorite(playerId) : false
@@ -301,28 +294,48 @@ export function PlayerPage() {
             <section className="mt-4">
               <h2 className="px-1 text-[10px] font-black uppercase tracking-[0.16em] text-sky-300/80">Carrière</h2>
               <ul className="mt-2 space-y-1.5">
-                {career.map((spell) => (
-                  <li
-                    key={`${spell.team}-${spell.start ?? ''}-${spell.end ?? ''}`}
-                    className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#0a1c30] px-3 py-2"
-                  >
-                    {spell.logoUrl ? (
-                      <img src={spell.logoUrl} alt="" className="h-7 w-7 shrink-0 object-contain" />
-                    ) : (
-                      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-[10px] font-black text-white">
-                        {spell.team.slice(0, 1)}
-                      </span>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-black text-white">{spell.team}</p>
-                      <p className="text-[11px] font-semibold text-sky-100/75">
-                        {careerSpellLabel(spell)}
-                        {spell.matches != null ? ` · ${spell.matches} matchs` : ''}
-                        {spell.goals != null ? ` · ${spell.goals} buts` : ''}
-                      </p>
-                    </div>
-                  </li>
-                ))}
+                {career.map((spell) => {
+                  const clubId = resolveClubIdFromTeamName(spell.team)
+                  const rowClass =
+                    'flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-[#0a1c30] px-3 py-2 text-left transition'
+                  const rowInner = (
+                    <>
+                      {spell.logoUrl ? (
+                        <img src={spell.logoUrl} alt="" className="h-7 w-7 shrink-0 object-contain" />
+                      ) : (
+                        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-[10px] font-black text-white">
+                          {spell.team.slice(0, 1)}
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-black text-white">
+                          {spell.team}
+                          {clubId ? <span className="ml-1 text-sky-300/80">›</span> : null}
+                        </p>
+                        <p className="text-[11px] font-semibold text-sky-100/75">
+                          {careerSpellLabel(spell)}
+                          {spell.matches != null ? ` · ${spell.matches} matchs` : ''}
+                          {spell.goals != null ? ` · ${spell.goals} buts` : ''}
+                        </p>
+                      </div>
+                    </>
+                  )
+                  return (
+                    <li key={`${spell.team}-${spell.start ?? ''}-${spell.end ?? ''}`}>
+                      {clubId ? (
+                        <Link
+                          to={clubPathForId(clubId)}
+                          className={cn(rowClass, TF_FOCUS_VISIBLE, 'hover:border-sky-300/40 active:bg-[#0d2438]')}
+                          aria-label={`Voir la fiche ${spell.team}`}
+                        >
+                          {rowInner}
+                        </Link>
+                      ) : (
+                        <div className={rowClass}>{rowInner}</div>
+                      )}
+                    </li>
+                  )
+                })}
               </ul>
             </section>
           ) : null}
@@ -355,40 +368,46 @@ export function PlayerPage() {
 
           {nextMatch ? (
             <section className="mt-4 overflow-hidden rounded-2xl border border-white/12 bg-[#0a1c30]">
-              <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2">
-                <CompetitionMark competitionId={nextMatch.competition.id} size={20} />
-                <p className="min-w-0 truncate text-[11px] font-bold text-sky-100/85">
-                  {nextMatch.competition.shortName}
-                </p>
-                <p className="ml-auto shrink-0 text-[10px] font-semibold tabular-nums text-sky-200/75">
-                  {formatPlayerNextKickoffLine(nextMatch.kickoffAt)}
-                </p>
-              </div>
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-4">
-                <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
-                  <ClubCrest
-                    id={nextMatch.home.id}
-                    shortName={nextMatch.home.shortName}
-                    colors={nextMatch.home.colors}
-                    logoUrl={nextMatch.home.logoUrl ?? resolveClubCatalogLogoUrl(nextMatch.home.id) ?? undefined}
-                    size={40}
-                    clickable={false}
-                  />
-                  <p className="line-clamp-2 text-xs font-black leading-tight text-white">{nextMatch.home.name}</p>
+              <Link
+                to={`/channel/${nextMatch.id}`}
+                className={cn('block transition hover:bg-white/[0.03]', TF_FOCUS_VISIBLE)}
+                aria-label={`Ouvrir le match ${nextMatch.home.shortName} – ${nextMatch.away.shortName}`}
+              >
+                <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2">
+                  <CompetitionMark competitionId={nextMatch.competition.id} size={20} />
+                  <p className="min-w-0 truncate text-[11px] font-bold text-sky-100/85">
+                    {nextMatch.competition.shortName}
+                  </p>
+                  <p className="ml-auto shrink-0 text-[10px] font-semibold tabular-nums text-sky-200/75">
+                    {formatPlayerNextKickoffLine(nextMatch.kickoffAt)}
+                  </p>
                 </div>
-                <span className="text-sm font-black text-sky-300/90">—</span>
-                <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
-                  <ClubCrest
-                    id={nextMatch.away.id}
-                    shortName={nextMatch.away.shortName}
-                    colors={nextMatch.away.colors}
-                    logoUrl={nextMatch.away.logoUrl ?? resolveClubCatalogLogoUrl(nextMatch.away.id) ?? undefined}
-                    size={40}
-                    clickable={false}
-                  />
-                  <p className="line-clamp-2 text-xs font-black leading-tight text-white">{nextMatch.away.name}</p>
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-4">
+                  <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+                    <ClubCrest
+                      id={nextMatch.home.id}
+                      shortName={nextMatch.home.shortName}
+                      colors={nextMatch.home.colors}
+                      logoUrl={nextMatch.home.logoUrl ?? resolveClubCatalogLogoUrl(nextMatch.home.id) ?? undefined}
+                      size={40}
+                      clickable={false}
+                    />
+                    <p className="line-clamp-2 text-xs font-black leading-tight text-white">{nextMatch.home.name}</p>
+                  </div>
+                  <span className="text-sm font-black text-sky-300/90">—</span>
+                  <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+                    <ClubCrest
+                      id={nextMatch.away.id}
+                      shortName={nextMatch.away.shortName}
+                      colors={nextMatch.away.colors}
+                      logoUrl={nextMatch.away.logoUrl ?? resolveClubCatalogLogoUrl(nextMatch.away.id) ?? undefined}
+                      size={40}
+                      clickable={false}
+                    />
+                    <p className="line-clamp-2 text-xs font-black leading-tight text-white">{nextMatch.away.name}</p>
+                  </div>
                 </div>
-              </div>
+              </Link>
               <div className="border-t border-white/10 px-3 py-3">
                 <Link
                   to={`/channel/${nextMatch.id}`}
@@ -425,53 +444,61 @@ export function PlayerPage() {
                     m.assists > 0 ? `${m.assists} passe${m.assists > 1 ? 's' : ''} D` : null,
                   ].filter(Boolean)
                   return (
-                    <li
-                      key={m.fixtureId}
-                      className="rounded-xl border border-white/10 bg-[#0a1c30] px-3 py-2.5"
-                    >
-                      <div className="flex items-start gap-2">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[10px] font-bold text-sky-200/70">
-                            {dateLabel}
-                            {comp ? ` · ${comp}` : ''}
-                          </p>
-                          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm font-black text-white">
-                            <CompetitionMark competitionId={compId} size={14} className="shrink-0" />
-                            {m.opponentLogoUrl ? (
-                              <img src={m.opponentLogoUrl} alt="" className="h-4 w-4 object-contain" />
-                            ) : null}
-                            <span className="min-w-0 truncate">{m.opponent}</span>
-                          </p>
-                          <p className="mt-0.5 text-[11px] font-semibold text-sky-100/80">
-                            {badge ? (
-                              <span className={cn('mr-1 font-black', badge.className)}>{badge.label}</span>
-                            ) : null}
-                            <span className="tabular-nums">
-                              {ours}-{theirs}
+                    <li key={m.fixtureId}>
+                      <Link
+                        to={channelPathForSmFixtureId(m.fixtureId)}
+                        className={cn(
+                          'block rounded-xl border border-white/10 bg-[#0a1c30] px-3 py-2.5 transition',
+                          'hover:border-sky-300/40 active:bg-[#0d2438]',
+                          TF_FOCUS_VISIBLE,
+                        )}
+                        aria-label={`Ouvrir le match contre ${m.opponent}`}
+                      >
+                        <div className="flex items-start gap-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[10px] font-bold text-sky-200/70">
+                              {dateLabel}
+                              {comp ? ` · ${comp}` : ''}
+                            </p>
+                            <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm font-black text-white">
+                              <CompetitionMark competitionId={compId} size={14} className="shrink-0" />
+                              {m.opponentLogoUrl ? (
+                                <img src={m.opponentLogoUrl} alt="" className="h-4 w-4 object-contain" />
+                              ) : null}
+                              <span className="min-w-0 truncate">{m.opponent}</span>
+                              <span className="shrink-0 text-sky-300/80">›</span>
+                            </p>
+                            <p className="mt-0.5 text-[11px] font-semibold text-sky-100/80">
+                              {badge ? (
+                                <span className={cn('mr-1 font-black', badge.className)}>{badge.label}</span>
+                              ) : null}
+                              <span className="tabular-nums">
+                                {ours}-{theirs}
+                              </span>
+                              <span>
+                                {' '}
+                                {venueBit}
+                              </span>
+                              {m.absence === 'injured'
+                                ? ' · 🩹 Blessé'
+                                : m.absence === 'suspended'
+                                  ? ' · 🟥 Suspendu'
+                                  : m.minutes != null
+                                    ? ` · ${m.minutes}′`
+                                    : ''}
+                              {line.length ? ` · ${line.join(' · ')}` : ''}
+                            </p>
+                          </div>
+                          {m.rating != null && m.rating > 0 && !m.absence ? (
+                            <span
+                              className="rounded-md px-1.5 py-0.5 text-xs font-black text-white"
+                              style={{ background: lineupRatingBackground(m.rating) }}
+                            >
+                              {formatLineupRating(m.rating)}
                             </span>
-                            <span>
-                              {' '}
-                              {venueBit}
-                            </span>
-                            {m.absence === 'injured'
-                              ? ' · 🩹 Blessé'
-                              : m.absence === 'suspended'
-                                ? ' · 🟥 Suspendu'
-                                : m.minutes != null
-                                  ? ` · ${m.minutes}′`
-                                  : ''}
-                            {line.length ? ` · ${line.join(' · ')}` : ''}
-                          </p>
+                          ) : null}
                         </div>
-                        {m.rating != null && m.rating > 0 && !m.absence ? (
-                          <span
-                            className="rounded-md px-1.5 py-0.5 text-xs font-black text-white"
-                            style={{ background: lineupRatingBackground(m.rating) }}
-                          >
-                            {formatLineupRating(m.rating)}
-                          </span>
-                        ) : null}
-                      </div>
+                      </Link>
                     </li>
                   )
                 })}

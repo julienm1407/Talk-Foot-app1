@@ -4,6 +4,11 @@ import { Link } from 'react-router-dom'
 import { useSportMonksPlayerProfile } from '../../hooks/useSportMonksPlayerProfile'
 import { useFanPreferences } from '../../contexts/FanPreferencesContext'
 import { playerPathForId } from '../../utils/playerRoute'
+import {
+  channelPathForSmFixtureId,
+  clubPathForId,
+  resolveClubIdFromTeamName,
+} from '../../utils/clubRoute'
 import { type PlayerRecentMatch } from '../../api/sportMonks/extractPlayerRecentMatchesFromSm'
 import {
   careerSpellLabel,
@@ -151,57 +156,72 @@ function trophyKindLabel(kind: PlayerTrophyRow['kind']) {
   return null
 }
 
-function MatchStatRow({ m, light }: { m: PlayerRecentMatch; light?: boolean }) {
+function MatchStatRow({
+  m,
+  light,
+  onNavigate,
+}: {
+  m: PlayerRecentMatch
+  light?: boolean
+  onNavigate?: () => void
+}) {
   const dateLabel = m.kickoffAt && !Number.isNaN(Date.parse(m.kickoffAt)) ? formatHubDayLabel(m.kickoffAt) : '—'
   const venue = m.isHome ? 'Domicile' : 'Extérieur'
   const absenceLabel =
     m.absence === 'injured' ? '🩹 Blessé' : m.absence === 'suspended' ? '🟥 Suspendu' : null
   return (
-    <li
-      className={cn(
-        'grid grid-cols-[4.6rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 border-b py-2 last:border-b-0',
-        light ? 'border-slate-100' : 'border-white/8',
-      )}
-    >
-      <span className={cn('text-[10px] font-semibold', light ? 'text-slate-500' : 'text-sky-200/70')}>{dateLabel}</span>
-      <div className="min-w-0">
-        <p className={cn('flex min-w-0 items-center gap-1 truncate text-[12px] font-black', light ? 'text-slate-900' : 'text-white')}>
-          {m.opponentLogoUrl ? <img src={m.opponentLogoUrl} alt="" className="h-3.5 w-3.5 shrink-0 object-contain" /> : null}
-          <span className="truncate">{m.opponent}</span>
-        </p>
-        <p className={cn('text-[10px] font-bold tabular-nums', light ? 'text-slate-500' : 'text-sky-200/70')}>
-          {venue} · {m.scoreHome}-{m.scoreAway}
-          {absenceLabel ? ` · ${absenceLabel}` : m.minutes != null ? ` · ${m.minutes}′` : ''}
-        </p>
-      </div>
-      <div className="flex items-center gap-1.5">
-        {absenceLabel ? (
-          <span className={cn('text-[10px] font-black', light ? 'text-amber-700' : 'text-amber-200')}>{absenceLabel}</span>
-        ) : (
-          <>
-            <span className={cn('w-4 text-center text-[11px] font-black tabular-nums', light ? 'text-slate-800' : 'text-sky-50')}>
-              {m.goals || '–'}
-            </span>
-            <span className={cn('w-4 text-center text-[11px] font-black tabular-nums', light ? 'text-slate-800' : 'text-sky-50')}>
-              {m.assists || '–'}
-            </span>
-            <span className="flex w-5 justify-center gap-0.5">
-              {m.yellow > 0 ? <span className="h-3 w-2 rounded-[2px] bg-amber-400" title="Jaune" /> : null}
-              {m.red > 0 ? <span className="h-3 w-2 rounded-[2px] bg-rose-500" title="Rouge" /> : null}
-            </span>
-            {m.rating != null ? (
-              <span
-                className="min-w-[2.1rem] rounded-md px-1.5 py-0.5 text-center text-[11px] font-black text-white"
-                style={{ backgroundColor: lineupRatingBackground(m.rating) }}
-              >
-                {formatLineupRating(m.rating)}
-              </span>
-            ) : (
-              <span className={cn('min-w-[2.1rem] text-center text-[10px]', light ? 'text-slate-400' : 'text-sky-200/40')}>—</span>
-            )}
-          </>
+    <li className={cn('border-b last:border-b-0', light ? 'border-slate-100' : 'border-white/8')}>
+      <Link
+        to={channelPathForSmFixtureId(m.fixtureId)}
+        onClick={onNavigate}
+        className={cn(
+          'grid grid-cols-[4.6rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 py-2 rounded-lg -mx-1 px-1',
+          TF_FOCUS_VISIBLE,
+          light ? 'hover:bg-slate-50' : 'hover:bg-white/[0.04]',
         )}
-      </div>
+        aria-label={`Ouvrir le match contre ${m.opponent}`}
+      >
+        <span className={cn('text-[10px] font-semibold', light ? 'text-slate-500' : 'text-sky-200/70')}>{dateLabel}</span>
+        <div className="min-w-0">
+          <p className={cn('flex min-w-0 items-center gap-1 truncate text-[12px] font-black', light ? 'text-slate-900' : 'text-white')}>
+            {m.opponentLogoUrl ? <img src={m.opponentLogoUrl} alt="" className="h-3.5 w-3.5 shrink-0 object-contain" /> : null}
+            <span className="truncate">{m.opponent}</span>
+            <span className={cn('shrink-0', light ? 'text-slate-400' : 'text-sky-300/80')}>›</span>
+          </p>
+          <p className={cn('text-[10px] font-bold tabular-nums', light ? 'text-slate-500' : 'text-sky-200/70')}>
+            {venue} · {m.scoreHome}-{m.scoreAway}
+            {absenceLabel ? ` · ${absenceLabel}` : m.minutes != null ? ` · ${m.minutes}′` : ''}
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {absenceLabel ? (
+            <span className={cn('text-[10px] font-black', light ? 'text-amber-700' : 'text-amber-200')}>{absenceLabel}</span>
+          ) : (
+            <>
+              <span className={cn('w-4 text-center text-[11px] font-black tabular-nums', light ? 'text-slate-800' : 'text-sky-50')}>
+                {m.goals || '–'}
+              </span>
+              <span className={cn('w-4 text-center text-[11px] font-black tabular-nums', light ? 'text-slate-800' : 'text-sky-50')}>
+                {m.assists || '–'}
+              </span>
+              <span className="flex w-5 justify-center gap-0.5">
+                {m.yellow > 0 ? <span className="h-3 w-2 rounded-[2px] bg-amber-400" title="Jaune" /> : null}
+                {m.red > 0 ? <span className="h-3 w-2 rounded-[2px] bg-rose-500" title="Rouge" /> : null}
+              </span>
+              {m.rating != null ? (
+                <span
+                  className="min-w-[2.1rem] rounded-md px-1.5 py-0.5 text-center text-[11px] font-black text-white"
+                  style={{ backgroundColor: lineupRatingBackground(m.rating) }}
+                >
+                  {formatLineupRating(m.rating)}
+                </span>
+              ) : (
+                <span className={cn('min-w-[2.1rem] text-center text-[10px]', light ? 'text-slate-400' : 'text-sky-200/40')}>—</span>
+              )}
+            </>
+          )}
+        </div>
+      </Link>
     </li>
   )
 }
@@ -470,17 +490,43 @@ export function MatchLineupPlayerSheet({
               <Card light={light}>
                 <CardTitle light={light}>Carrière</CardTitle>
                 <ul className="space-y-2">
-                  {profile.career.map((spell) => (
-                    <li key={`${spell.team}-${spell.start ?? ''}-${spell.end ?? ''}`} className="flex items-center gap-2">
-                      <Crest src={spell.logoUrl} alt={spell.team} size={26} />
-                      <span className={cn('min-w-0 flex-1 truncate text-[13px] font-black', light ? 'text-slate-900' : 'text-white')}>
-                        {spell.team}
-                      </span>
-                      <span className={cn('shrink-0 text-[11px] font-bold', light ? 'text-slate-500' : 'text-sky-200/75')}>
-                        {careerSpellLabel(spell)}
-                      </span>
-                    </li>
-                  ))}
+                  {profile.career.map((spell) => {
+                    const clubId = resolveClubIdFromTeamName(spell.team)
+                    const row = (
+                      <>
+                        <Crest src={spell.logoUrl} alt={spell.team} size={26} />
+                        <span className={cn('min-w-0 flex-1 truncate text-[13px] font-black', light ? 'text-slate-900' : 'text-white')}>
+                          {spell.team}
+                          {clubId ? (
+                            <span className={cn('ml-1', light ? 'text-slate-400' : 'text-sky-300/80')}>›</span>
+                          ) : null}
+                        </span>
+                        <span className={cn('shrink-0 text-[11px] font-bold', light ? 'text-slate-500' : 'text-sky-200/75')}>
+                          {careerSpellLabel(spell)}
+                        </span>
+                      </>
+                    )
+                    return (
+                      <li key={`${spell.team}-${spell.start ?? ''}-${spell.end ?? ''}`}>
+                        {clubId ? (
+                          <Link
+                            to={clubPathForId(clubId)}
+                            onClick={onClose}
+                            className={cn(
+                              'flex items-center gap-2 rounded-lg -mx-1 px-1 py-0.5',
+                              TF_FOCUS_VISIBLE,
+                              light ? 'hover:bg-slate-50' : 'hover:bg-white/[0.04]',
+                            )}
+                            aria-label={`Voir la fiche ${spell.team}`}
+                          >
+                            {row}
+                          </Link>
+                        ) : (
+                          <div className="flex items-center gap-2">{row}</div>
+                        )}
+                      </li>
+                    )
+                  })}
                 </ul>
               </Card>
             ) : null}
@@ -560,7 +606,7 @@ export function MatchLineupPlayerSheet({
               ) : (
                 <ul>
                   {matches.map((m) => (
-                    <MatchStatRow key={m.fixtureId} m={m} light={light} />
+                    <MatchStatRow key={m.fixtureId} m={m} light={light} onNavigate={onClose} />
                   ))}
                 </ul>
               )}

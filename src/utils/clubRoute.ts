@@ -1,4 +1,4 @@
-import { ALL_CLUBS_BY_ID } from '../data/allClubsCatalog'
+import { ALL_CLUBS_BY_ID, ALL_CLUBS_CATALOG } from '../data/allClubsCatalog'
 import { findTeamById } from '../data/teamLookup'
 
 /**
@@ -35,6 +35,27 @@ export function resolveClubIdFromSlug(slug: string): string | null {
 export function clubPathForId(clubId: string): string {
   const slug = ID_PREFERRED_SLUG[clubId] ?? clubId
   return `/club/${slug}`
+}
+
+/** Résout un nom de club SM / affichage vers un id catalogue Talk Foot (sinon null). */
+export function resolveClubIdFromTeamName(teamName?: string, hintId?: string): string | null {
+  if (hintId && ALL_CLUBS_BY_ID[hintId]) return hintId
+  if (!teamName) return null
+  const n = teamName.trim().toLowerCase()
+  if (!n) return null
+  const hit = ALL_CLUBS_CATALOG.find(
+    (c) =>
+      c.name.toLowerCase() === n ||
+      c.shortName.toLowerCase() === n ||
+      c.name.toLowerCase().includes(n) ||
+      n.includes(c.shortName.toLowerCase()),
+  )
+  return hit?.id ?? null
+}
+
+/** URL tribune pour un fixture SportMonks (`m-sm-{id}`). */
+export function channelPathForSmFixtureId(fixtureId: number): string {
+  return `/channel/m-sm-${fixtureId}`
 }
 
 export { findTeamById }
