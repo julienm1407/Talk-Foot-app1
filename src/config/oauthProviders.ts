@@ -18,7 +18,7 @@ export const LOGIN_OAUTH_PROVIDERS = [
 
 export const LOGIN_OAUTH_APPLE = {
   id: 'apple' as const,
-  label: 'Se connecter avec Apple',
+  label: 'Continuer avec Apple',
   variant: 'apple' as const,
 }
 

@@ -50,6 +50,8 @@ const config: CapacitorConfig = {
     SocialLogin: {
       providers: {
         google: true,
+        // Requis App Store (Guideline 2.1) : Sign in with Apple natif iOS / iPadOS.
+        apple: true,
       },
     },
   },

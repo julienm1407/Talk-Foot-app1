@@ -662,6 +662,23 @@ function SupabaseAuthProvider({ children }: { children: ReactNode }) {
         /* repli Custom Tabs ci-dessous */
       }
     }
+    if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios' && provider === 'apple') {
+      try {
+        const { signInAppleWithIdToken } = await import('../lib/auth/appleNative')
+        await signInAppleWithIdToken(sb)
+        resumeAnonymousSignIn()
+        return true
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Connexion Apple impossible.'
+        if (/cancel|annul|1001/i.test(msg)) {
+          resumeAnonymousSignIn()
+          setAuthNotice('Connexion Apple annulée.')
+          return false
+        }
+        setAuthNotice(msg)
+        /* repli navigateur OAuth ci-dessous */
+      }
+    }
     const redirectTo = getSupabaseOAuthRedirectTo()
     const { data, error } = await sb.auth.signInWithOAuth({
       provider,
@@ -681,7 +698,9 @@ function SupabaseAuthProvider({ children }: { children: ReactNode }) {
         await openExternalUrl(data.url)
       } catch (err) {
         resumeAnonymousSignIn()
-        setAuthNotice(err instanceof Error ? err.message : 'Impossible d’ouvrir Google.')
+        setAuthNotice(
+          err instanceof Error ? err.message : `Impossible d’ouvrir la connexion ${provider}.`,
+        )
         return false
       }
     }

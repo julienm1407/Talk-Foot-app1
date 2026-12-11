@@ -34,9 +34,10 @@ const GOOGLE_BUTTON_CLASS = cn(
   'border-slate-200/80 bg-white text-slate-800 hover:bg-slate-50 hover:border-slate-300 focus:ring-tf-grey/30',
 )
 
+/** HIG Apple : fond #000 / texte #fff — styles inline pour éviter un bouton « blank » en review iPad. */
 const APPLE_BUTTON_CLASS = cn(
-  'flex w-full items-center justify-center gap-3 rounded-xl border px-4 py-3 text-sm font-bold shadow-sm transition focus:outline-none focus:ring-2',
-  'border-black bg-black text-white hover:bg-zinc-800 focus:ring-zinc-500/40',
+  'flex w-full min-h-[48px] items-center justify-center gap-3 rounded-xl border px-4 py-3 text-sm font-bold shadow-sm transition focus:outline-none focus:ring-2',
+  'border-[#000000] bg-[#000000] text-[#ffffff] hover:bg-[#1a1a1a] focus:ring-zinc-500/40',
 )
 
 export function LoginPage() {
@@ -168,19 +169,20 @@ export function LoginPage() {
 
   const oauthButtons =
     Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios'
-      ? [...LOGIN_OAUTH_PROVIDERS, LOGIN_OAUTH_APPLE]
+      ? [LOGIN_OAUTH_APPLE, ...LOGIN_OAUTH_PROVIDERS]
       : LOGIN_OAUTH_PROVIDERS
 
   const runOAuth = async (provider: TalkFootOauthProviderId) => {
     setError(null)
     setOauthLoading(true)
+    const label = provider === 'apple' ? 'Apple' : 'Google'
     try {
       const ok = await loginWithOAuthProvider(provider)
       if (!ok) {
-        setError('Connexion Google impossible. Le détail est affiché au-dessus.')
+        setError(`Connexion ${label} impossible. Le détail est affiché au-dessus.`)
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Connexion Google impossible.')
+      setError(err instanceof Error ? err.message : `Connexion ${label} impossible.`)
     } finally {
       setOauthLoading(false)
     }
@@ -497,9 +499,24 @@ export function LoginPage() {
                       p.id === 'apple' ? APPLE_BUTTON_CLASS : GOOGLE_BUTTON_CLASS,
                       oauthLoading && 'pointer-events-none opacity-60',
                     )}
+                    style={
+                      p.id === 'apple'
+                        ? { backgroundColor: '#000000', color: '#ffffff', borderColor: '#000000' }
+                        : undefined
+                    }
+                    aria-label={p.label}
                   >
-                    <OAuthProviderIcon id={p.id as TalkFootOauthProviderId} />
-                    {oauthLoading ? 'Redirection…' : p.label}
+                    <OAuthProviderIcon
+                      id={p.id as TalkFootOauthProviderId}
+                      className={
+                        p.id === 'apple'
+                          ? 'h-5 w-5 shrink-0 text-[#ffffff] fill-[#ffffff]'
+                          : undefined
+                      }
+                    />
+                    <span className={p.id === 'apple' ? 'text-[#ffffff]' : undefined}>
+                      {oauthLoading ? 'Redirection…' : p.label}
+                    </span>
                   </button>
                 ))}
               </div>
