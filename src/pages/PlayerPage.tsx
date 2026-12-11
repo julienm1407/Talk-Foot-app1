@@ -310,13 +310,24 @@ export function PlayerPage() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-black text-white">
                           {spell.team}
+                          {spell.scope === 'national' ? (
+                            <span className="ml-1 text-[10px] font-bold uppercase text-sky-300/70">sélec.</span>
+                          ) : null}
                           {clubId ? <span className="ml-1 text-sky-300/80">›</span> : null}
                         </p>
                         <p className="text-[11px] font-semibold text-sky-100/75">
                           {careerSpellLabel(spell)}
                           {spell.matches != null ? ` · ${spell.matches} matchs` : ''}
+                          {spell.starts != null ? ` · ${spell.starts} tit.` : ''}
                           {spell.goals != null ? ` · ${spell.goals} buts` : ''}
+                          {spell.assists != null ? ` · ${spell.assists} passes D` : ''}
+                          {spell.minutes != null && spell.minutes > 0
+                            ? ` · ${Math.round(spell.minutes)}′`
+                            : ''}
                         </p>
+                        {spell.statsSource === 'unavailable' ? (
+                          <p className="text-[10px] font-semibold text-amber-200/80">Stats indisponibles</p>
+                        ) : null}
                       </div>
                     </>
                   )

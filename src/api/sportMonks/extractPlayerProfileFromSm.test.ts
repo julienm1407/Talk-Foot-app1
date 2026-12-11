@@ -130,7 +130,7 @@ describe('extractPlayerProfileFromSmPayload', () => {
     expect(teams[0]).toBe('Paris Saint-Germain')
   })
 
-  it('ne double-compte pas total + compétitions pour les stats club', () => {
+  it('évite le double-compte overall+compétitions (max overall vs somme comps)', () => {
     const inflated = {
       data: {
         ...payload.data,

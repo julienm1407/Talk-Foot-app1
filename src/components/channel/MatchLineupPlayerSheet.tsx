@@ -503,6 +503,8 @@ export function MatchLineupPlayerSheet({
                         </span>
                         <span className={cn('shrink-0 text-[11px] font-bold', light ? 'text-slate-500' : 'text-sky-200/75')}>
                           {careerSpellLabel(spell)}
+                          {spell.matches != null ? ` · ${spell.matches} m` : ''}
+                          {spell.goals != null ? ` · ${spell.goals} b` : ''}
                         </span>
                       </>
                     )

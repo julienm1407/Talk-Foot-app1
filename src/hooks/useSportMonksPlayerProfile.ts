@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import {
   fetchSportMonksPlayer,
+  fetchSportMonksPlayerLineups,
   fetchSportMonksPlayerTransfers,
 } from '../api/sportMonks/sportMonksApi'
+import { mergeLineupPayloadIntoPlayerPayload } from '../api/sportMonks/aggregatePlayerCareerFromLineups'
 import {
   extractPlayerProfileFromSmPayload,
   type PlayerProfile,
 } from '../api/sportMonks/extractPlayerProfileFromSm'
 import { getSportMonksToken } from '../utils/apiTokens'
 
-const cache = new Map<string, PlayerProfile>()
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000
+const cache = new Map<string, { profile: PlayerProfile; at: number }>()
 
 function transferRowCount(v: unknown): number {
   if (Array.isArray(v)) return v.length
@@ -62,8 +65,8 @@ export function useSportMonksPlayerProfile(
     }
     const key = `${playerId}:${excludeFixtureId ?? 0}`
     const hit = cache.get(key)
-    if (hit) {
-      setProfile(hit)
+    if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
+      setProfile(hit.profile)
       setLoading(false)
       setError(null)
       return
@@ -76,12 +79,18 @@ export function useSportMonksPlayerProfile(
       try {
         const json = await fetchSportMonksPlayer(token, playerId)
         if (cancelled) return
-        let merged = json
+        let merged: unknown = json
         try {
           const transfers = await fetchSportMonksPlayerTransfers(token, playerId)
-          if (!cancelled) merged = mergeTransfersIntoPlayerPayload(json, transfers) as typeof json
+          if (!cancelled) merged = mergeTransfersIntoPlayerPayload(merged, transfers)
         } catch {
           /* endpoint transferts optionnel */
+        }
+        try {
+          const lineups = await fetchSportMonksPlayerLineups(token, playerId)
+          if (!cancelled) merged = mergeLineupPayloadIntoPlayerPayload(merged, lineups)
+        } catch {
+          /* lineups optionnels — repli statistics saison */
         }
         if (cancelled) return
         const next = extractPlayerProfileFromSmPayload(merged, {
@@ -93,7 +102,7 @@ export function useSportMonksPlayerProfile(
           setError('Fiche joueur introuvable.')
           return
         }
-        cache.set(key, next)
+        cache.set(key, { profile: next, at: Date.now() })
         setProfile(next)
       } catch (err) {
         if (cancelled) return

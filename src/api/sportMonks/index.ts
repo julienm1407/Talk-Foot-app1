@@ -134,6 +134,11 @@ export {
   type PlayerPitchSlot,
 } from './extractPlayerProfileFromSm'
 export {
+  aggregatePlayerCareerFromLineups,
+  mergeLineupPayloadIntoPlayerPayload,
+  type PlayerCareerClubTotals,
+} from './aggregatePlayerCareerFromLineups'
+export {
   extractStartingXisFromFixture,
   extractMatchLineupBundleFromFixture,
   type SmStartingXiPlayer,

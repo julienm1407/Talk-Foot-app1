@@ -415,6 +415,16 @@ export async function fetchSportMonksPlayerTransfers(token: string, playerId: nu
 }
 
 /**
+ * Lineups + détails match (minutes, buts, passes…) — source fiable pour totaux carrière.
+ * Les blocs `statistics` saison/compétition sont souvent incomplets côté SM.
+ */
+export async function fetchSportMonksPlayerLineups(token: string, playerId: number) {
+  return sportMonksFetchJson<SportMonksListEnvelope<unknown>>(`/players/${playerId}`, token, {
+    include: 'lineups.details.type;teams.team',
+  })
+}
+
+/**
  * Effectif d’une équipe (`/squads/teams/{teamId}`).
  * @example `GET /squads/teams/9?include=team;player.nationality;…&filters=playerstatisticSeasons:25583`
  */
