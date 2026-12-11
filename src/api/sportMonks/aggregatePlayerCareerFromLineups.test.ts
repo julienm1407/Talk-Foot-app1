@@ -46,16 +46,49 @@ describe('aggregatePlayerCareerFromLineups', () => {
             type_id: 12,
             details: [{ type: { developer_name: 'MINUTES_PLAYED' }, value: 0 }],
           },
+          {
+            id: 5,
+            fixture_id: 103,
+            team_id: 591,
+            type_id: 11,
+            details: [{ type: { developer_name: 'GOALS' }, value: 2 }],
+          },
         ],
       },
     }
     const byTeam = aggregatePlayerCareerFromLineups(payload)
     const psg = byTeam.get(591)
+    // fixture 100 once + 101 sub ; 102 unused ; 103 starter sans minutes → ignoré
     expect(psg?.matches).toBe(2)
     expect(psg?.starts).toBe(1)
     expect(psg?.goals).toBe(2)
     expect(psg?.assists).toBe(1)
     expect(psg?.minutes).toBe(110)
+    expect(psg?.incompleteLineups).toBe(2)
+  })
+
+  it('compte les remplaçants dès que minutes > 0', () => {
+    const payload = {
+      data: {
+        lineups: [
+          {
+            fixture_id: 1,
+            team_id: 591,
+            type_id: 12,
+            details: [
+              { type: { developer_name: 'MINUTES_PLAYED' }, value: 27 },
+              { type: { developer_name: 'GOALS' }, value: 1 },
+              { type: { developer_name: 'ASSISTS' }, value: 1 },
+            ],
+          },
+        ],
+      },
+    }
+    const psg = aggregatePlayerCareerFromLineups(payload).get(591)
+    expect(psg?.matches).toBe(1)
+    expect(psg?.starts).toBe(0)
+    expect(psg?.goals).toBe(1)
+    expect(psg?.assists).toBe(1)
   })
 
   it('préfère les lineups aux statistics saison incomplètes pour la carrière club', () => {

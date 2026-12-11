@@ -1,17 +1,19 @@
 /**
  * Agrégation carrière joueur depuis `player.lineups.details` (SportMonks).
  *
- * Les blocs `statistics` (totaux par saison/compétition) sont souvent incomplets
- * (ex. Dembélé PSG : stats saison ≈ 111/59 alors que les lineups couvrent toute
- * la période PSG). On ne fabrique aucune donnée : on additionne uniquement les
- * détails présents sur chaque lineup SM.
+ * Règles strictes (phase validation) :
+ * - Un match ne compte que si MINUTES_PLAYED > 0 (remplaçants inclus).
+ * - Pas de repli « titulaire sans minutes = match joué ».
+ * - Buts / passes / cartons : uniquement les détails du lineup de ce fixture.
+ * - Déduplication stricte par (team_id, fixture_id) — pas de Math.random.
+ * - Lignes sans fixture_id ou sans minutes exploitables → incomplete, non comptées.
  */
 
 export type PlayerCareerClubTotals = {
   teamSmId: number
-  /** Matchs avec minutes > 0 (ou titulaire si minutes absentes). */
+  /** Matchs avec MINUTES_PLAYED > 0. */
   matches: number
-  /** Compositions titulaire (type_id starter SM, souvent 11). */
+  /** type_id starter SM (souvent 11) parmi les matchs joués. */
   starts: number
   minutes: number
   goals: number
@@ -23,7 +25,7 @@ export type PlayerCareerClubTotals = {
   penaltiesMissed: number
   shots: number
   shotsOnTarget: number
-  /** Nombre de lineups SM sans détail minutes/buts exploitables. */
+  /** Lineups ignorés (pas de fixture_id, ou minutes absentes / non positives). */
   incompleteLineups: number
 }
 
@@ -36,7 +38,6 @@ function num(v: unknown): number | null {
   if (typeof v === 'number' && Number.isFinite(v)) return v
   const nested = rec(v)
   if (nested) {
-    // Ignore objets non scalaires (ex. rating breakdown).
     const direct = nested.total ?? nested.value ?? nested.average
     if (typeof direct === 'number' && Number.isFinite(direct)) return direct
     if (typeof direct === 'string') {
@@ -124,8 +125,19 @@ export function aggregatePlayerCareerFromLineups(
   for (const row of lineupRows(payload)) {
     const teamSmId = num(row.team_id)
     if (teamSmId == null || teamSmId <= 0) continue
-    const fixtureId = num(row.fixture_id) ?? num(row.id)
-    const dedupeKey = `${teamSmId}:${fixtureId ?? `row-${row.id ?? Math.random()}`}`
+
+    const fixtureId = num(row.fixture_id)
+    if (fixtureId == null || fixtureId <= 0) {
+      let totals = map.get(teamSmId)
+      if (!totals) {
+        totals = emptyTotals(teamSmId)
+        map.set(teamSmId, totals)
+      }
+      totals.incompleteLineups += 1
+      continue
+    }
+
+    const dedupeKey = `${teamSmId}:${fixtureId}`
     if (seenFixtureByTeam.has(dedupeKey)) continue
     seenFixtureByTeam.add(dedupeKey)
 
@@ -141,13 +153,11 @@ export function aggregatePlayerCareerFromLineups(
     let penaltiesMissed = 0
     let shots = 0
     let shotsOnTarget = 0
-    let hasUsefulDetail = false
 
     for (const d of details) {
       const key = typeDev(d)
       const v = detailNum(d)
       if (v == null) continue
-      hasUsefulDetail = true
       if (key === 'MINUTES_PLAYED') minutes = v
       else if (key === 'GOALS') goals = v
       else if (key === 'ASSISTS') assists = v
@@ -156,7 +166,6 @@ export function aggregatePlayerCareerFromLineups(
       else if (key === 'CLEAN_SHEETS' || key === 'CLEANSHEET' || key === 'CLEAN_SHEET') cleanSheets = v
       else if (key === 'PENALTIES_SCORED' || key === 'PENALTY_GOALS') penaltiesScored = v
       else if (key === 'PENALTIES_MISSED' || key === 'MISSED_PENALTIES') penaltiesMissed = v
-      else if (key === 'PENALTIES' && v > 0) penaltiesScored = Math.max(penaltiesScored, v)
       else if (key === 'SHOTS_TOTAL' || key === 'SHOTS') shots = v
       else if (key === 'SHOTS_ON_TARGET') shotsOnTarget = v
     }
@@ -167,31 +176,24 @@ export function aggregatePlayerCareerFromLineups(
       map.set(teamSmId, totals)
     }
 
-    if (!hasUsefulDetail && minutes == null) {
+    // Strict : uniquement minutes > 0 (titulaire ou remplaçant entré).
+    if (minutes == null || minutes <= 0) {
       totals.incompleteLineups += 1
-      // Titulaire sans détails : compte comme match joué (donnée SM minimale).
-      if (isStarterType(typeId)) {
-        totals.matches += 1
-        totals.starts += 1
-      }
       continue
     }
 
-    const played = minutes != null ? minutes > 0 : isStarterType(typeId)
-    if (played) {
-      totals.matches += 1
-      if (isStarterType(typeId)) totals.starts += 1
-      if (minutes != null) totals.minutes += minutes
-      totals.goals += goals
-      totals.assists += assists
-      totals.yellow += yellow
-      totals.red += red
-      totals.cleanSheets += cleanSheets
-      totals.penaltiesScored += penaltiesScored
-      totals.penaltiesMissed += penaltiesMissed
-      totals.shots += shots
-      totals.shotsOnTarget += shotsOnTarget
-    }
+    totals.matches += 1
+    if (isStarterType(typeId)) totals.starts += 1
+    totals.minutes += minutes
+    totals.goals += goals
+    totals.assists += assists
+    totals.yellow += yellow
+    totals.red += red
+    totals.cleanSheets += cleanSheets
+    totals.penaltiesScored += penaltiesScored
+    totals.penaltiesMissed += penaltiesMissed
+    totals.shots += shots
+    totals.shotsOnTarget += shotsOnTarget
   }
 
   return map
