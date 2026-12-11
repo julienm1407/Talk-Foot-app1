@@ -7,6 +7,7 @@ const BACKDROP_GUARD_MS = 380
 
 /**
  * Modale boutique : portail plein écran (#tf-shop-modal-root) + flou sur toute la page.
+ * L’hôte DOM est 0×0 ; la hitbox est ce shell `fixed inset-0`.
  */
 export function ShopModalPortal({
   children,
@@ -18,6 +19,7 @@ export function ShopModalPortal({
   ariaLabelledBy?: string
 }) {
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
+  const shellRef = useRef<HTMLDivElement>(null)
   const backdropReadyAt = useRef(0)
 
   useLayoutEffect(() => {
@@ -29,7 +31,8 @@ export function ShopModalPortal({
     backdropReadyAt.current = Date.now() + BACKDROP_GUARD_MS
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const unlockPinch = attachPinchZoomLock(portalTarget)
+    const shell = shellRef.current
+    const unlockPinch = shell ? attachPinchZoomLock(shell) : () => {}
     return () => {
       document.body.style.overflow = prev
       unlockPinch()
@@ -58,7 +61,9 @@ export function ShopModalPortal({
 
   return createPortal(
     <div
-      className="absolute inset-0 size-full min-h-[100dvh] min-w-full overflow-hidden"
+      ref={shellRef}
+      className="pointer-events-auto fixed inset-0 z-[1] size-full min-h-[100dvh] min-w-full overflow-hidden"
+      data-tf-modal="true"
       role="dialog"
       aria-modal="true"
       aria-labelledby={ariaLabelledBy}

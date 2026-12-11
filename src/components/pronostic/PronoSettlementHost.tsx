@@ -7,7 +7,6 @@ import { useFanPreferences } from '../../contexts/FanPreferencesContext'
 import { fireImmediateMatchNotification, isNativePushRuntime } from '../../lib/push/nativeMatchPush'
 import type { Bet } from '../../types/bet'
 import { getBetMatchFixtureLabel } from '../../utils/betDisplay'
-import { getModalPortalRoot } from '../../utils/modalPortalRoot'
 import { cn } from '../../utils/cn'
 
 const SEEN_KEY = 'talkfoot.pronoSettlementSeen.v1'
@@ -74,14 +73,14 @@ export function PronoSettlementHost() {
   }, [bets, myRank, pronoResultAlertsEnabled])
 
   if (!card) return null
-  const portal = getModalPortalRoot()
-  if (!portal) return null
+  // document.body : hors #tf-app-modal-root pour ne pas marquer la couche modale « occupée ».
+  if (typeof document === 'undefined') return null
   const won = card.status === 'won'
   const tokens = Math.round(card.payout ?? 0)
   const label = getBetMatchFixtureLabel(null, card)
 
   return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 bottom-[5.5rem] z-[70] flex justify-center px-3 sm:bottom-8">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[5.5rem] z-[2147482880] flex justify-center px-3 sm:bottom-8">
       <div
         className={cn(
           'pointer-events-auto w-full max-w-md rounded-2xl border p-4 shadow-2xl',
@@ -115,6 +114,6 @@ export function PronoSettlementHost() {
         </div>
       </div>
     </div>,
-    portal,
+    document.body,
   )
 }

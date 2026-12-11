@@ -110,6 +110,15 @@ export function TopBar() {
   const mobileDenseHeader = belowXl && Boolean(backTarget)
   const monEspace = useMonEspaceDrawerOptional()
 
+  /** Profil / autre route : ne jamais laisser recherche ou notifs collées au-dessus du chrome. */
+  useEffect(() => {
+    setSearchOpen(false)
+    setInboxOpen(false)
+    pm.close()
+    // pm.close est stable via le contexte ; on ne dépend que de la route.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- close overlays on navigate only
+  }, [location.pathname, location.key])
+
   useEffect(() => {
     if (!inboxOpen && !pm.isOpen) return
     const onDoc = (e: MouseEvent | TouchEvent) => {

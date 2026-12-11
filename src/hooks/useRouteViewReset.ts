@@ -19,11 +19,9 @@ export function useRouteViewReset() {
       }
     }
 
-    for (const id of ['tf-shop-modal-root', 'tf-app-modal-root'] as const) {
-      const root = document.getElementById(id)
-      if (root?.querySelector('[data-tf-modal="true"]')) continue
-      if (root?.childElementCount) root.replaceChildren()
-    }
+    // Ne plus replaceChildren() sur les racines modales : ça orpheline les portails React
+    // (toasts update / settlement) et laisse parfois une couche morte sur Android.
+    // Les hôtes sont 0×0 (pointer-events:none) — seuls les enfants fixed portent les taps.
 
     requestAnimationFrame(() => {
       void document.body.offsetHeight

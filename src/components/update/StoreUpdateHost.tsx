@@ -18,8 +18,8 @@ export function StoreUpdateHost() {
   } = useNativeStoreUpdate()
 
   if (ui.kind === 'none') return null
-  const portal = getModalPortalRoot()
-  if (!portal) return null
+  if (typeof document === 'undefined') return null
+  const portal = getModalPortalRoot() ?? document.body
 
   const bannerPos = isChannel
     ? 'bottom-[max(0.75rem,env(safe-area-inset-bottom))]'
@@ -28,7 +28,7 @@ export function StoreUpdateHost() {
   if (ui.kind === 'critical') {
     return createPortal(
       <div
-        className="fixed inset-0 z-[80] flex items-center justify-center bg-[#011e33]/92 px-5"
+        className="pointer-events-auto fixed inset-0 z-[2147482950] flex items-center justify-center bg-[#011e33]/92 px-5"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="tf-update-critical-title"
@@ -61,7 +61,7 @@ export function StoreUpdateHost() {
   if (ui.kind === 'whatsNew') {
     return createPortal(
       <div
-        className="fixed inset-0 z-[70] flex items-end justify-center bg-[#011e33]/55 p-4 sm:items-center"
+        className="pointer-events-auto fixed inset-0 z-[2147482950] flex items-end justify-center bg-[#011e33]/55 p-4 sm:items-center"
         role="dialog"
         aria-modal="true"
         aria-labelledby="tf-whats-new-title"
@@ -101,7 +101,7 @@ export function StoreUpdateHost() {
   if (ui.kind === 'optional') {
     return createPortal(
       <div
-        className="fixed inset-0 z-[80] flex items-center justify-center bg-[#011e33]/70 px-5"
+        className="pointer-events-auto fixed inset-0 z-[2147482950] flex items-center justify-center bg-[#011e33]/70 px-5"
         role="dialog"
         aria-modal="true"
         aria-labelledby="tf-update-optional-title"
@@ -151,7 +151,7 @@ export function StoreUpdateHost() {
   return createPortal(
     <div
       className={cn(
-        'pointer-events-none fixed inset-x-0 z-[55] flex justify-center px-3',
+        'pointer-events-none fixed inset-x-0 z-[2147482880] flex justify-center px-3',
         bannerPos,
       )}
       role="status"
@@ -177,6 +177,6 @@ export function StoreUpdateHost() {
         ) : null}
       </div>
     </div>,
-    portal,
+    document.body,
   )
 }

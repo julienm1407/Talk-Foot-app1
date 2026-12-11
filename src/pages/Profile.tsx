@@ -124,15 +124,11 @@ export function ProfilePage() {
     if (wonBets.length) creditWonBets(wonBets)
   }, [bets, creditWonBets])
 
-  /** iOS / PWA : libère overlays fantômes qui bloquent les taps sur le profil. */
+  /** Libère body.overflow ; plus de wipe DOM des racines modales (casse les portails React). */
   useEffect(() => {
     document.body.style.overflow = ''
-    for (const id of ['tf-shop-modal-root', 'tf-app-modal-root'] as const) {
-      const root = document.getElementById(id)
-      // Ne pas détruire une modale ouverte (clubs favoris / shop).
-      if (root?.querySelector('[data-tf-modal="true"]')) continue
-      if (root?.childElementCount) root.replaceChildren()
-    }
+    document.documentElement.classList.remove('tf-keyboard-open', 'tf-keyboard-overlay')
+    document.documentElement.style.setProperty('--tf-keyboard-offset', '0px')
     if (window.location.hash === '#notifications') {
       window.setTimeout(() => {
         document.getElementById('notifications')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
