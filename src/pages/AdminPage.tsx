@@ -33,7 +33,9 @@ import {
   type ArticleComment,
 } from '../lib/supabase/articleComments'
 import {
+  banUserProfile,
   fetchUserReportsForModeration,
+  releaseContentHold,
   updateUserReportStatus,
   type UserReportRow,
 } from '../lib/supabase/userReports'
@@ -63,6 +65,8 @@ import { TalkFootMatchAdminCard } from '../components/admin/TalkFootMatchAdminCa
 import { HomeDebateAdminCard } from '../components/admin/HomeDebateAdminCard'
 import { AppUpdateConfigCard } from '../components/admin/AppUpdateConfigCard'
 import { MatchTribuneAudienceCard } from '../components/admin/MatchTribuneAudienceCard'
+import { AdminAlertsPanel } from '../components/admin/AdminAlertsPanel'
+import { fetchAdminAlerts, type AdminAlertRow } from '../lib/supabase/adminAlerts'
 
 type FormState = {
   id?: string
@@ -339,6 +343,7 @@ export function AdminPage() {
   const [dashboard, setDashboard] = useState<ArticleDashboardStats | null>(null)
   const [commentsToModerate, setCommentsToModerate] = useState<ArticleComment[]>([])
   const [userReports, setUserReports] = useState<UserReportRow[]>([])
+  const [adminAlerts, setAdminAlerts] = useState<AdminAlertRow[]>([])
   const [editorialUsers, setEditorialUsers] = useState<Array<{ email: string; role: EditorialRole }>>([])
   const [roleEmail, setRoleEmail] = useState('')
   const [roleValue, setRoleValue] = useState<EditorialRole>('redacteur')
@@ -367,12 +372,14 @@ export function AdminPage() {
       userReports.filter((r) => r.status === 'open').length,
     [commentsToModerate, userReports],
   )
+  const openAlertCount = useMemo(() => adminAlerts.filter((a) => !a.readAt).length, [adminAlerts])
   const sectionBadges = useMemo(
     () => ({
       moderation: moderationAlertCount,
+      alerts: openAlertCount,
       operations: pendingRefundCount,
     }),
-    [moderationAlertCount, pendingRefundCount],
+    [moderationAlertCount, openAlertCount, pendingRefundCount],
   )
 
   const statusLabel = useCallback((status: AdminArticle['status']) => {
@@ -399,18 +406,20 @@ export function AdminPage() {
     setArticles(rows)
     const stats = await fetchArticleDashboardStats(sb)
     setDashboard(stats)
-    const [comments, roles, newsletter, refunds, reports] = await Promise.all([
+    const [comments, roles, newsletter, refunds, reports, alerts] = await Promise.all([
       fetchCommentsForModeration(sb),
       fetchEditorialUsers(sb),
       fetchNewsletterCampaigns(sb),
       fetchRefundRequests(sb),
       fetchUserReportsForModeration(sb),
+      fetchAdminAlerts(sb),
     ])
     setCommentsToModerate(comments)
     setEditorialUsers(roles)
     setCampaigns(newsletter)
     setRefundRequests(refunds)
     setUserReports(reports)
+    setAdminAlerts(alerts)
     setLoading(false)
   }, [sb])
 
@@ -1267,26 +1276,37 @@ export function AdminPage() {
           {activeSection === 'moderation' ? (
             <div className="space-y-4">
               <Card className="p-4">
-                <h2 className="font-display text-lg font-black text-tf-app-fg">Utilisateurs signalés</h2>
+                <h2 className="font-display text-lg font-black text-tf-app-fg">Signalements</h2>
                 <p className="mt-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  Signalements envoyés depuis le chat ou le profil.
+                  Chat, profils, débats, commentaires et formulaires « Signaler un problème ». Les
+                  signalements CSAM / mineur masquent le contenu immédiatement.
                 </p>
                 <div className="mt-3 space-y-2">
                   {userReports.length === 0 ? (
                     <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
-                      Aucun signalement utilisateur pour le moment.
+                      Aucun signalement pour le moment.
                     </p>
                   ) : (
                     userReports.map((r) => (
                       <div
                         key={r.id}
-                        className="rounded-xl border border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+                        className={cn(
+                          'rounded-xl border px-3 py-2',
+                          r.isCsam
+                            ? 'border-rose-400 bg-rose-50 dark:border-rose-500/50 dark:bg-rose-950/40'
+                            : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900',
+                        )}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="text-xs font-black text-slate-700 dark:text-slate-300">
-                            {r.reportedDisplayName || r.reportedUserId} · {r.reason} · {r.status}
+                            {r.isCsam ? '⚠ CSAM · ' : ''}
+                            {r.targetType}
+                            {r.targetId ? ` #${r.targetId.slice(0, 8)}` : ''} ·{' '}
+                            {r.reportedDisplayName || r.reportedUserId || '—'} · {r.reason} · {r.status}
+                            {r.contentHidden ? ' · masqué' : ''}
+                            {r.reporterIsAnonymous ? ' · anonyme' : ''}
                           </p>
-                          <div className="flex gap-2">
+                          <div className="flex flex-wrap gap-2">
                             {r.status === 'open' ? (
                               <>
                                 <Button
@@ -1317,6 +1337,12 @@ export function AdminPage() {
                                   onClick={() =>
                                     void (async () => {
                                       if (!sb) return
+                                      if (r.targetType && r.targetId) {
+                                        await releaseContentHold(sb, {
+                                          targetType: r.targetType,
+                                          targetId: r.targetId,
+                                        })
+                                      }
                                       const ok = await updateUserReportStatus(sb, {
                                         reportId: r.id,
                                         status: 'dismissed',
@@ -1324,23 +1350,59 @@ export function AdminPage() {
                                       if (ok) {
                                         setUserReports((prev) =>
                                           prev.map((x) =>
-                                            x.id === r.id ? { ...x, status: 'dismissed' } : x,
+                                            x.id === r.id
+                                              ? { ...x, status: 'dismissed', contentHidden: false }
+                                              : x,
                                           ),
                                         )
                                       }
                                     })()
                                   }
                                 >
-                                  Ignorer
+                                  Ignorer / rétablir
                                 </Button>
                               </>
                             ) : null}
-                            <Link
-                              to={`/user/${r.reportedUserId}`}
-                              className="rounded-lg px-2 py-1 text-xs font-black text-sky-700 underline-offset-2 hover:underline dark:text-sky-300"
-                            >
-                              Profil
-                            </Link>
+                            {r.reportedUserId ? (
+                              <>
+                                <Link
+                                  to={`/user/${r.reportedUserId}`}
+                                  className="rounded-lg px-2 py-1 text-xs font-black text-sky-700 underline-offset-2 hover:underline dark:text-sky-300"
+                                >
+                                  Profil
+                                </Link>
+                                <Button
+                                  variant="ghost"
+                                  className="rounded-lg px-2 py-1 text-xs text-rose-700 dark:text-rose-300"
+                                  onClick={() =>
+                                    void (async () => {
+                                      if (!sb || !r.reportedUserId) return
+                                      if (
+                                        !window.confirm(
+                                          `Bannir le compte ${r.reportedDisplayName || r.reportedUserId} ?`,
+                                        )
+                                      ) {
+                                        return
+                                      }
+                                      const ok = await banUserProfile(sb, r.reportedUserId)
+                                      if (ok) {
+                                        await updateUserReportStatus(sb, {
+                                          reportId: r.id,
+                                          status: 'reviewed',
+                                        })
+                                        setUserReports((prev) =>
+                                          prev.map((x) =>
+                                            x.id === r.id ? { ...x, status: 'reviewed' } : x,
+                                          ),
+                                        )
+                                      }
+                                    })()
+                                  }
+                                >
+                                  Bannir
+                                </Button>
+                              </>
+                            ) : null}
                           </div>
                         </div>
                         {r.details ? (
@@ -1389,6 +1451,10 @@ export function AdminPage() {
                 </div>
               </Card>
             </div>
+          ) : null}
+
+          {activeSection === 'alerts' ? (
+            <AdminAlertsPanel alerts={adminAlerts} onChanged={() => void refresh()} />
           ) : null}
 
           {activeSection === 'audience' ? (

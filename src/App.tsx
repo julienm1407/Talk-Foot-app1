@@ -14,6 +14,7 @@ import { TermsPage } from './pages/TermsPage'
 import { AboutPage } from './pages/AboutPage'
 import { DeleteAccountPage } from './pages/DeleteAccountPage'
 import { ChildSafetyPage } from './pages/ChildSafetyPage'
+import { ReportProblemPage } from './pages/ReportProblemPage'
 import { SubscriptionPlansPage } from './pages/SubscriptionPlansPage'
 import { HomePage } from './pages/Home'
 import { PronoShareLandingPage } from './pages/PronoShareLanding'
@@ -339,6 +340,14 @@ export default function App() {
             element={
               <RouteSuspense>
                 <SubscriptionPlansPage />
+              </RouteSuspense>
+            }
+          />
+          <Route
+            path="signaler"
+            element={
+              <RouteSuspense>
+                <ReportProblemPage />
               </RouteSuspense>
             }
           />

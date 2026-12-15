@@ -3340,9 +3340,13 @@ body:has([data-tf-channel-dock='true']) .tf-channel-shell {
     padding-bottom: var(--tf-sys-bottom-inset, 48px);
   }
 
-  /* Hauteur barre « Écrire un message » seule (le composer fixed gère déjà l’inset). */
+  /* Hauteur barre « Écrire un message » / Replay — alignée sur CHANNEL_MOBILE_COMPOSER_STACK_HEIGHT. */
   .tf-chat-compose-spacer--channel {
-    height: 4.25rem !important;
+    height: 6.75rem !important;
+  }
+
+  .tf-channel-live .tf-chat-scroll {
+    scroll-padding-bottom: 6.75rem;
   }
 }
 

@@ -75,6 +75,7 @@ export const LiveMatchChatMessage = memo(function LiveMatchChatMessage({
     cloudDisplayName: user?.username,
     socialEnabled,
     isBot: Boolean(message.isOfficial || user?.isTalkFootBot || user?.isGroupSalonBot),
+    messageId: message.id,
   })
 
   const chatUser: User | undefined =

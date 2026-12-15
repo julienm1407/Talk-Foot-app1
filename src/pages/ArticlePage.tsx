@@ -41,6 +41,7 @@ import {
   reportArticleComment,
   type ArticleComment,
 } from '../lib/supabase/articleComments'
+import { ReportUserModal } from '../components/social/ReportUserModal'
 import { subscribeNewsletter } from '../lib/supabase/newsletter'
 import { resolveArticleExcerpt } from '../utils/articleExcerpt'
 import { getArticleSidebarEncart } from '../utils/articleSidebarEncart'
@@ -234,11 +235,7 @@ export function ArticlePage() {
     setCommentState('ok')
   }
 
-  const reportComment = async (commentId: string) => {
-    const sb = getSupabaseBrowserClient()
-    if (!sb) return
-    await reportArticleComment(sb, { commentId, reason: 'Signalement utilisateur', reporterId: user?.id })
-  }
+  const [reportCommentTarget, setReportCommentTarget] = useState<ArticleComment | null>(null)
 
   const submitNewsletter = async () => {
     const sb = getSupabaseBrowserClient()
@@ -758,7 +755,7 @@ export function ArticlePage() {
                         <button
                           type="button"
                           className="text-[11px] font-bold text-amber-600 hover:underline"
-                          onClick={() => void reportComment(c.id)}
+                          onClick={() => setReportCommentTarget(c)}
                         >
                           Signaler
                         </button>
@@ -797,6 +794,29 @@ export function ArticlePage() {
           © {new Date().getFullYear()} Talk Foot
         </p>
       </main>
+
+      <ReportUserModal
+        open={Boolean(reportCommentTarget)}
+        onClose={() => setReportCommentTarget(null)}
+        targetType="comment"
+        targetId={reportCommentTarget?.id}
+        reportedDisplayName={reportCommentTarget?.authorName}
+        title="Signaler ce commentaire"
+        dark={!isLight}
+        onSubmitted={({ reasonId }) => {
+          const c = reportCommentTarget
+          const sb = getSupabaseBrowserClient()
+          if (!sb || !c) return
+          void reportArticleComment(sb, {
+            commentId: c.id,
+            reason: reasonId,
+            reporterId: user?.id,
+          })
+          if (reasonId === 'child_sexual') {
+            setComments((prev) => prev.filter((x) => x.id !== c.id))
+          }
+        }}
+      />
     </div>
   )
 }

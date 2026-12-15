@@ -331,10 +331,13 @@ export function GroupPage() {
             seenCloud.add(m.id)
             return true
           })
-          // Historique vide : garder le fil déjà affiché (seed) plutôt que de tout effacer.
+          // Historique cloud vide : retirer les messages cloud (masqués par la RLS)
+          // et garder seulement le message d’accueil local.
           if (!cloud.length) {
             const existing = prev[key] ?? []
-            if (existing.length) return prev
+            const kept = existing.filter((m) => !isUuidMessageId(m.id))
+            if (kept.length === existing.length) return prev
+            return { ...prev, [key]: kept }
           }
           const merged = mergeGroupThreadWithOptionalSeed(
             botSeedUserIdRef.current,

@@ -11,10 +11,13 @@ export function LegalPageShell({
   title,
   intro,
   children,
+  showDisclaimer = true,
 }: {
   title: string
   intro: string
   children: ReactNode
+  /** Masqué sur /child-safety : Google Play lit cette page telle quelle. */
+  showDisclaimer?: boolean
 }) {
   const { user } = useAuth()
   const { appearance } = useAppearance()
@@ -81,8 +84,10 @@ export function LegalPageShell({
               </a>
             </p>
             <p className="text-xs font-medium opacity-70">
-              Dernière mise à jour : {LEGAL_LAST_UPDATED_LABEL}. Ce texte est informatif ; un avis juridique reste
-              recommandé pour un usage commercial à grande échelle.
+              Dernière mise à jour : {LEGAL_LAST_UPDATED_LABEL}.
+              {showDisclaimer
+                ? ' Ce texte est informatif ; un avis juridique reste recommandé pour un usage commercial à grande échelle.'
+                : null}
             </p>
           </section>
         </article>

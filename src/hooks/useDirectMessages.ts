@@ -112,10 +112,10 @@ export function useDirectMessages(
         .order('created_at', { ascending: true })
         .limit(200)
 
-      if (!cancelled && !fetchErr && rows?.length) {
+      if (!cancelled && !fetchErr) {
         setCloudByKey((prev) => ({
           ...prev,
-          [cloudKeyForActive]: (rows as { id: string; sender_id: string; body: string; created_at: string }[]).map(
+          [cloudKeyForActive]: ((rows ?? []) as { id: string; sender_id: string; body: string; created_at: string }[]).map(
             (r) => rowToDmLine(r, myId),
           ),
         }))
@@ -182,10 +182,10 @@ export function useDirectMessages(
             .eq('thread_key', threadKey)
             .order('created_at', { ascending: true })
             .limit(200)
-          if (cancelled || fetchErr || !rows?.length) return
+          if (cancelled || fetchErr) return
           setCloudByKey((prev) => ({
             ...prev,
-            [threadKey]: (rows as { id: string; sender_id: string; body: string; created_at: string }[]).map((r) =>
+            [threadKey]: ((rows ?? []) as { id: string; sender_id: string; body: string; created_at: string }[]).map((r) =>
               rowToDmLine(r, myId),
             ),
           }))
@@ -303,6 +303,8 @@ export function useDirectMessages(
             .single()
           if (error || !data) {
             if (isSupabaseModerationError(error?.message)) return
+            const denied = /row-level security|policy|42501|23514/i.test(error?.message ?? '')
+            if (denied) return
             const line: DirectMessageLine = {
               id: `u-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
               fromMe: true,

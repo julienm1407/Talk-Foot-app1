@@ -9,6 +9,7 @@ import {
   purchaseTalkFootProduct,
   type TalkFootPurchaseResult,
 } from '../lib/payments/purchaseRouter'
+import { identifyRevenueCatUser, restoreStorePurchases } from '../lib/payments/revenueCat'
 import { nativePlatform, usesStoreBilling } from '../utils/nativePlatform'
 import type { SubscriptionTierId } from '../types/subscription'
 
@@ -93,6 +94,9 @@ export function useTalkFootPurchase() {
       setError(null)
       setBusy(true)
       try {
+        if (usesStoreBilling()) {
+          await identifyRevenueCatUser(supabaseActorId || user.id)
+        }
         const result = await purchaseTalkFootProduct({
           kind: 'subscription',
           productId: tierId,
@@ -119,6 +123,31 @@ export function useTalkFootPurchase() {
     },
     [applyStoreResult, supabaseActorId, user?.email, user?.id],
   )
+
+  const restorePurchases = useCallback(async () => {
+    if (!usesStoreBilling()) {
+      return { ok: false as const, error: 'Restauration réservée à l’app iOS / Android.' }
+    }
+    setError(null)
+    setBusy(true)
+    try {
+      if (user?.id) {
+        await identifyRevenueCatUser(supabaseActorId || user.id)
+      }
+      const out = await restoreStorePurchases()
+      if (!out.ok) {
+        setError(errorMessageFr(out.error))
+        return { ok: false as const, error: errorMessageFr(out.error) }
+      }
+      if (out.tier) {
+        grantPurchasedTier(out.tier)
+        void cloud?.flushAppSave?.()
+      }
+      return { ok: true as const, tier: out.tier }
+    } finally {
+      setBusy(false)
+    }
+  }, [cloud, grantPurchasedTier, supabaseActorId, user?.id])
 
   const purchaseMedalPack = useCallback(
     async (packId: string) => {
@@ -168,5 +197,6 @@ export function useTalkFootPurchase() {
     usesStoreBilling: usesStoreBilling(),
     purchaseSubscription,
     purchaseMedalPack,
+    restorePurchases,
   }
 }

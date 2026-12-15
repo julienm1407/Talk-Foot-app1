@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, startTransition, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
@@ -57,7 +57,11 @@ import {
   ChannelSubscriptionExtras,
 } from '../components/channel/ChannelSubscriptionExtras'
 import { ChatPanelErrorBoundary } from '../components/channel/ChatPanelErrorBoundary'
-import { MobileChatComposerDock } from '../components/channel/MobileChatComposerDock'
+import {
+  CHANNEL_MOBILE_COMPOSER_STACK_HEIGHT,
+  CHANNEL_MOBILE_FX_PANEL_EXTRA,
+  MobileChatComposerDock,
+} from '../components/channel/MobileChatComposerDock'
 import { GuestChatPseudoModal } from '../components/channel/GuestChatPseudoModal'
 import { readGuestChatPseudo, writeGuestChatPseudo } from '../utils/guestChatPseudo'
 import { markGuestFirstAction } from '../utils/guestFirstAction'
@@ -67,6 +71,8 @@ import {
 } from '../components/channel/LiveMatchChatMessage'
 import { ChatPeerMenuHost } from '../components/chat/ChatPeerMenuHost'
 import { useChatPeerMenu } from '../hooks/useChatPeerMenu'
+import { useBlockedUserIds } from '../hooks/useBlockedUserIds'
+import { useContentModerationHolds } from '../hooks/useContentModerationHolds'
 import { useChatAuthorModularAvatars, invalidateChatAuthorAvatars } from '../hooks/useChatAuthorModularAvatars'
 import { useTalkFootCloudSession } from '../hooks/useTalkFootCloudSession'
 import { syncClerkProfileToChatActor } from '../lib/supabase/chatActorProfile'
@@ -1221,6 +1227,8 @@ function MatchChannelPage() {
   }, [authUser?.id, chatActorId, selfChatUserId])
   const dm = useDirectMessagesOptional()
   const chatPeerMenu = useChatPeerMenu()
+  const { isBlocked } = useBlockedUserIds()
+  const { isUserHeld, isMessageHeld } = useContentModerationHolds()
   const chatSocialEnabled = isSupabaseConfigured() && Boolean(dm)
   const { matches } = useMatches()
   const { favoriteClubIds } = useFanPreferences()
@@ -1829,11 +1837,31 @@ function MatchChannelPage() {
     const minTs = Math.min(...cloud.map((m) => m.createdAtMs!))
     return new Date(minTs).toISOString()
   }, [chatMessages])
+  const suppressChatAutoScrollRef = useRef(false)
   const onLoadOlderChat = useCallback(() => {
     if (!oldestCloudChatIso || olderChatLoading || !hasMoreOlderChat) return
+    const scroller = chatScrollRef.current
+    const prevHeight = scroller?.scrollHeight ?? 0
+    const prevTop = scroller?.scrollTop ?? 0
+    suppressChatAutoScrollRef.current = true
     setOlderChatLoading(true)
     void loadOlderMessages(oldestCloudChatIso).then((r) => {
-      if (r.ok && r.messages.length) mergeRemoteChat(r.messages)
+      if (r.ok && r.messages.length) {
+        startTransition(() => {
+          mergeRemoteChat(r.messages)
+        })
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const el = chatScrollRef.current
+            if (el && prevHeight > 0) {
+              el.scrollTop = prevTop + (el.scrollHeight - prevHeight)
+            }
+            suppressChatAutoScrollRef.current = false
+          })
+        })
+      } else {
+        suppressChatAutoScrollRef.current = false
+      }
       if (r.ok) setHasMoreOlderChat(r.hasMoreOlder)
       setOlderChatLoading(false)
     })
@@ -1963,11 +1991,27 @@ function MatchChannelPage() {
     const zoneFiltered = (isFinished
       ? chatMessages
       : chatMessages.filter((m) => liveChatVisibleInTribune(m, selectedTribune))
-    ).filter((m) => !isBareMatchChatPromptQuestion(m.text))
+    )
+      .filter((m) => !isBareMatchChatPromptQuestion(m.text))
+      .filter((m) => !isBlocked(m.userId) && !isBlocked(m.clerkActorKey))
+      .filter(
+        (m) =>
+          !isMessageHeld(m.id) &&
+          !isUserHeld(m.userId) &&
+          !isUserHeld(m.clerkActorKey),
+      )
     return [...zoneFiltered, ...officialChatMessages].sort(
       (a, b) => (a.createdAtMs ?? 0) - (b.createdAtMs ?? 0) || a.id.localeCompare(b.id),
     )
-  }, [chatMessages, selectedTribune, isFinished, officialChatMessages])
+  }, [
+    chatMessages,
+    selectedTribune,
+    isFinished,
+    officialChatMessages,
+    isBlocked,
+    isMessageHeld,
+    isUserHeld,
+  ])
   const usedMatchChatPromptIds = useMemo(() => {
     const fromStore =
       match?.id && authUser?.id ? readUsedMatchChatPrompts(match.id, authUser.id) : new Set<MatchChatPromptId>()
@@ -2236,6 +2280,7 @@ function MatchChannelPage() {
   const chatScrollRef = useAutoScroll<HTMLDivElement>(
     [filteredChatMessages.length, filteredChatMessages.at(-1)?.id],
     [match?.id, status],
+    { suppressAutoScrollRef: suppressChatAutoScrollRef },
   )
   const pageScrollRef = useRef<HTMLDivElement | null>(null)
 
@@ -4561,6 +4606,9 @@ function MatchChannelPage() {
                   : 'shadow-[inset_0_0_0_1px_rgba(148,184,214,0.18)]',
                 'h-0 max-md:flex-1 md:min-h-[280px]',
               )}
+              style={{
+                scrollPaddingBottom: CHANNEL_MOBILE_COMPOSER_STACK_HEIGHT,
+              }}
             >
               {chatLocked ? (
                 <div
@@ -4700,6 +4748,7 @@ function MatchChannelPage() {
                             msg.userId,
                             msg.username,
                             chatUsersById[msg.userId],
+                            msg.id,
                           ),
                         )
                       }
@@ -4726,6 +4775,17 @@ function MatchChannelPage() {
                         : 'Aucun message dans cette tribune pour le moment — change de zone ou attends les autres supporters.'}
                     </div>
                   ) : null}
+                  {/* Petit air sous le dernier message ; le spacer composer (hors scroll) gère le dégagement principal. */}
+                  <div
+                    className="tf-chat-scroll-end-spacer pointer-events-none shrink-0"
+                    style={{
+                      height:
+                        animationsOpen && !isFinished && !chatLocked
+                          ? CHANNEL_MOBILE_FX_PANEL_EXTRA
+                          : '0.75rem',
+                    }}
+                    aria-hidden
+                  />
                 </>
               )}
             </div>
@@ -4757,6 +4817,11 @@ function MatchChannelPage() {
             {(!showMobileChannelChrome || channelView === 'tribune') ? (
             <MobileChatComposerDock
               variant="channel"
+              extraSpacerHeight={
+                animationsOpen && !isFinished && !chatLocked
+                  ? CHANNEL_MOBILE_FX_PANEL_EXTRA
+                  : undefined
+              }
               className={cn(
                 L
                   ? 'border-slate-200/90 bg-white/95 shadow-[0_-8px_24px_rgba(15,40,70,0.08)]'

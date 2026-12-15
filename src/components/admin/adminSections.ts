@@ -2,6 +2,7 @@ export type AdminSectionId =
   | 'overview'
   | 'editorial'
   | 'moderation'
+  | 'alerts'
   | 'operations'
   | 'audience'
   | 'team'
@@ -28,6 +29,11 @@ export const ADMIN_SECTIONS: AdminSectionDef[] = [
     id: 'moderation',
     label: 'Modération',
     description: 'Commentaires signalés et contenus sensibles.',
+  },
+  {
+    id: 'alerts',
+    label: 'Alertes',
+    description: 'Signalements mineur / contenu sexuel à traiter.',
   },
   {
     id: 'operations',

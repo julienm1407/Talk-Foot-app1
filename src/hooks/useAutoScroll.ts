@@ -1,9 +1,17 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type MutableRefObject } from 'react'
 
 /** Scroll auto vers le bas sauf si l’utilisateur a remonté (>80 px du bas). */
-export function useAutoScroll<T extends HTMLElement>(deps: unknown[], resetDeps: unknown[] = []) {
+export function useAutoScroll<T extends HTMLElement>(
+  deps: unknown[],
+  resetDeps: unknown[] = [],
+  options?: {
+    /** Si true, ignore le scroll-to-bottom (ex. préfixe « messages plus anciens »). */
+    suppressAutoScrollRef?: MutableRefObject<boolean>
+  },
+) {
   const ref = useRef<T | null>(null)
   const isLocked = useRef(false)
+  const suppressRef = options?.suppressAutoScrollRef
 
   useEffect(() => {
     const el = ref.current
@@ -33,7 +41,7 @@ export function useAutoScroll<T extends HTMLElement>(deps: unknown[], resetDeps:
 
   useEffect(() => {
     const el = ref.current
-    if (!el || isLocked.current) return
+    if (!el || isLocked.current || suppressRef?.current) return
     const scrollToBottom = () => {
       el.scrollTop = el.scrollHeight
     }

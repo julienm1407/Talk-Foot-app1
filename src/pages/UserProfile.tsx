@@ -405,7 +405,7 @@ export function UserProfilePage() {
             )}
           </div>
 
-          {peer && !peer.isTalkFootBot && authUser?.id && !authUser.isAnonymous ? (
+          {peer && !peer.isTalkFootBot ? (
             <div className="mt-4 flex justify-center sm:justify-start">
               <button
                 type="button"
@@ -417,7 +417,7 @@ export function UserProfilePage() {
                     : 'border-rose-400/45 bg-rose-500/15 text-rose-100 hover:bg-rose-500/25',
                 )}
               >
-                Signaler l’utilisateur
+                Signaler
               </button>
             </div>
           ) : null}

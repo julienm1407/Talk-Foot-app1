@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import type { TribunePollOption, TribunePollRow } from '../../lib/supabase/tribunePolls'
 import { cn } from '../../utils/cn'
 import { isPlausibleGoalScorerName } from '../../utils/liveFootballOdds'
 import { PlayerNameLink } from '../player/PlayerNameLink'
+import { getModalPortalRoot } from '../../utils/modalPortalRoot'
 
 function pollChoices(poll: TribunePollRow): TribunePollOption[] {
   if (poll.kind !== 'motm') return poll.options
@@ -75,6 +77,31 @@ function PollOptions({
   )
 }
 
+/** Liste d’options bornée (scroll interne) — évite de passer sous le composer. */
+function ScrollablePollBody({
+  children,
+  light,
+  className,
+}: {
+  children: ReactNode
+  light: boolean
+  className?: string
+}) {
+  return (
+    <div
+      className={cn(
+        'max-h-[min(42dvh,16.5rem)] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]',
+        className,
+      )}
+    >
+      {children}
+      <p className={cn('sticky bottom-0 pt-1 text-center text-[9px] font-semibold', light ? 'text-slate-400' : 'text-sky-200/55')}>
+        Faire défiler pour voir tous les choix
+      </p>
+    </div>
+  )
+}
+
 export function TribuneLivePoll({
   poll,
   canVote,
@@ -101,7 +128,17 @@ export function TribuneLivePoll({
     setOpen(false)
   }
 
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
+
   if (compact) {
+    const portalTarget = typeof document !== 'undefined' ? getModalPortalRoot() ?? document.body : null
     return (
       <div className="min-w-0 flex-1">
         <button
@@ -119,32 +156,73 @@ export function TribuneLivePoll({
             {open ? '▴' : '▾'}
           </span>
         </button>
-        {open ? (
-          <div
-            className={cn(
-              'relative z-20 mt-1 rounded-lg border px-2 py-2 shadow-lg',
-              light ? 'border-slate-200 bg-white text-slate-900' : 'border-white/15 bg-[#0b2440] text-sky-50',
-            )}
-          >
-            <p className="mb-1.5 text-[11px] font-black leading-snug">{poll.question}</p>
-            <PollOptions
-              poll={poll}
-              canVote={canVote}
-              replay={isReplay}
-              showResults={showResults}
-              light={light}
-              stacked
-              onVote={handleVote}
-            />
-            {!canVote && !voted && !isReplay ? (
-              <p className="mt-2 text-[10px] font-semibold text-sky-200/80">
-                <Link to="/login" className="underline">
-                  Compte pour voter
-                </Link>
-              </p>
-            ) : null}
-          </div>
-        ) : null}
+        {open && portalTarget
+          ? createPortal(
+              <div
+                className="pointer-events-auto fixed inset-0 z-[2147482600] flex items-end justify-center p-3 pb-[max(5.5rem,calc(env(safe-area-inset-bottom,0px)+5.5rem))] sm:items-center"
+                data-tf-modal="true"
+                role="dialog"
+                aria-modal="true"
+                aria-label={poll.question}
+              >
+                <button
+                  type="button"
+                  className="absolute inset-0 bg-black/50 backdrop-blur-[1px]"
+                  aria-label="Fermer le sondage"
+                  onClick={() => setOpen(false)}
+                />
+                <div
+                  className={cn(
+                    'relative z-10 flex w-full max-w-md flex-col overflow-hidden rounded-2xl border shadow-2xl',
+                    'max-h-[min(58dvh,26rem)]',
+                    light ? 'border-slate-200 bg-white text-slate-900' : 'border-white/15 bg-[#0b2440] text-sky-50',
+                  )}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div
+                    className={cn(
+                      'flex shrink-0 items-start justify-between gap-2 border-b px-3 py-2.5',
+                      light ? 'border-slate-200' : 'border-white/10',
+                    )}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-black uppercase tracking-wide opacity-70">Sondage</p>
+                      <p className="text-[13px] font-black leading-snug">{poll.question}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setOpen(false)}
+                      className={cn(
+                        'shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black',
+                        light ? 'bg-slate-100 text-slate-700' : 'bg-white/10 text-sky-100',
+                      )}
+                    >
+                      Fermer
+                    </button>
+                  </div>
+                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2 [-webkit-overflow-scrolling:touch]">
+                    <PollOptions
+                      poll={poll}
+                      canVote={canVote}
+                      replay={isReplay}
+                      showResults={showResults}
+                      light={light}
+                      stacked
+                      onVote={handleVote}
+                    />
+                    {!canVote && !voted && !isReplay ? (
+                      <p className="mt-2 text-[10px] font-semibold text-sky-200/80">
+                        <Link to="/login" className="underline">
+                          Compte pour voter
+                        </Link>
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              </div>,
+              portalTarget,
+            )
+          : null}
       </div>
     )
   }
@@ -163,15 +241,17 @@ export function TribuneLivePoll({
         {poll.question}
       </p>
       <div className="mt-1.5">
-        <PollOptions
-          poll={poll}
-          canVote={canVote}
-          replay={isReplay}
-          showResults={showResults}
-          light={light}
-          stacked
-          onVote={handleVote}
-        />
+        <ScrollablePollBody light={light}>
+          <PollOptions
+            poll={poll}
+            canVote={canVote}
+            replay={isReplay}
+            showResults={showResults}
+            light={light}
+            stacked
+            onVote={handleVote}
+          />
+        </ScrollablePollBody>
       </div>
       {!canVote && !voted && !isReplay ? (
         <p className="mt-1 text-[10px] font-semibold text-sky-200/80">

@@ -1,13 +1,19 @@
 import { createPortal } from 'react-dom'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useIsMobileComposerDock } from '../../hooks/useIsMobileTouchViewport'
 import { cn } from '../../utils/cn'
 
 /** Hauteur du dock saisie seul — la BottomNav est déjà réservée par le shell (`mb`). */
 export const MOBILE_CHAT_COMPOSER_DOCK_HEIGHT = '7.25rem'
 
-/** Live match : hauteur barre saisie seule (l’inset système est sur le composer fixed). */
-export const CHANNEL_MOBILE_COMPOSER_STACK_HEIGHT = '4.25rem'
+/**
+ * Live match : hauteur réservée sous le fil pour la barre « Écrire… / Replay ».
+ * Assez haute pour que le dernier message ne passe pas sous le composer (safe-area inclus côté CSS).
+ */
+export const CHANNEL_MOBILE_COMPOSER_STACK_HEIGHT = '6.75rem'
+
+/** Hauteur FX (Applaudir / Fumigène…) au-dessus du composer. */
+export const CHANNEL_MOBILE_FX_PANEL_EXTRA = '5.25rem'
 
 /**
  * Sur mobile tactile : barre de saisie fixée au-dessus de la BottomNav (portail body).
@@ -19,6 +25,8 @@ export function MobileChatComposerDock({
   gridRowClassName,
   ariaLabel = 'Écrire un message',
   variant = 'nav',
+  /** Hauteur CSS supplémentaire (ex. panneau FX ouvert). */
+  extraSpacerHeight,
 }: {
   children: ReactNode
   className?: string
@@ -26,10 +34,17 @@ export function MobileChatComposerDock({
   ariaLabel?: string
   /** `channel` : au-dessus des onglets Match / Compo / Pronos (pas de BottomNav). */
   variant?: 'nav' | 'channel'
+  extraSpacerHeight?: string
 }) {
   const mobileTouch = useIsMobileComposerDock()
-  const spacerHeight =
+  const baseHeight =
     variant === 'channel' ? CHANNEL_MOBILE_COMPOSER_STACK_HEIGHT : MOBILE_CHAT_COMPOSER_DOCK_HEIGHT
+
+  const spacerStyle: CSSProperties = {
+    height: extraSpacerHeight
+      ? `calc(${baseHeight} + ${extraSpacerHeight})`
+      : baseHeight,
+  }
 
   if (mobileTouch && typeof document !== 'undefined') {
     return (
@@ -40,11 +55,7 @@ export function MobileChatComposerDock({
             variant === 'channel' && 'tf-chat-compose-spacer--channel',
             gridRowClassName,
           )}
-          style={
-            variant === 'channel'
-              ? undefined
-              : { height: spacerHeight }
-          }
+          style={spacerStyle}
           aria-hidden
         />
         {createPortal(

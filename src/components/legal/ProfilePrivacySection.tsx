@@ -6,7 +6,7 @@ import { useAppearance } from '../../contexts/AppearanceContext'
 import { downloadPersonalDataExport, purgeAllTalkFootBrowserStorage } from '../../utils/privacyLocal'
 import { cn } from '../../utils/cn'
 import { MODERATION_POLICY_SUMMARY_FR } from '../../utils/bannedWords'
-import { LEGAL_CONTACT_EMAIL, legalContactMailto } from '../../constants/siteLegal'
+import { LEGAL_CONTACT_EMAIL } from '../../constants/siteLegal'
 import { TF_FOCUS_VISIBLE } from '../../theme/designSystem'
 import { getSupabaseBrowserClient } from '../../lib/supabase/client'
 import { isSupabaseConfigured } from '../../lib/supabase/isEnabled'
@@ -138,11 +138,8 @@ export function ProfilePrivacySection() {
           </Link>
           .
         </p>
-        <a
-          href={legalContactMailto(
-            'Signalement abus Talk Foot',
-            'Décris le contenu ou l’utilisateur concerné (capture si possible) :\n\n',
-          )}
+        <Link
+          to="/signaler"
           className={cn(
             'mt-3 inline-flex min-h-tf-touch items-center justify-center rounded-xl border px-4 py-2 text-xs font-black',
             L
@@ -150,8 +147,11 @@ export function ProfilePrivacySection() {
               : 'border-violet-400/40 bg-violet-900/50 text-violet-50 hover:bg-violet-900/70',
           )}
         >
-          Signaler un abus ({LEGAL_CONTACT_EMAIL})
-        </a>
+          Signaler un problème / Nous contacter
+        </Link>
+        <p className={cn('mt-2 text-[11px] font-medium', L ? 'text-tf-app-muted' : 'text-violet-200/80')}>
+          Formulaire dans l’app (pas d’e-mail obligatoire). Contact : {LEGAL_CONTACT_EMAIL}
+        </p>
       </div>
 
       {isClerkAuthMode() ? (

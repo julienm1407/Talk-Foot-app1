@@ -15,7 +15,16 @@ import { isPaidSubscriptionTier } from '../config/stripeCatalog'
 import { useStripeCheckoutReturn } from '../hooks/useStripeCheckoutReturn'
 import { useTalkFootPurchase } from '../hooks/useTalkFootPurchase'
 import { StripeRefundRequestPanel } from '../components/shop/StripeRefundRequestPanel'
-import { usesStoreBilling } from '../utils/nativePlatform'
+import { nativePlatform, usesStoreBilling } from '../utils/nativePlatform'
+import { openExternalUrl } from '../mobile/openExternalUrl'
+
+const APPLE_EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'
+const PRIVACY_URL = 'https://talk-foot.com/privacy'
+
+function planDurationLabel(id: SubscriptionTierId): string {
+  if (id === 'freemium') return 'Gratuit'
+  return 'Mensuel'
+}
 
 export function SubscriptionPlansPage() {
   const { appearance } = useAppearance()
@@ -28,9 +37,13 @@ export function SubscriptionPlansPage() {
     busy,
     error: payError,
     purchaseSubscription,
+    restorePurchases,
     usesStoreBilling: storeBilling,
   } = useTalkFootPurchase()
   const [payingTier, setPayingTier] = useState<SubscriptionTierId | null>(null)
+  const [restoreHint, setRestoreHint] = useState<string | null>(null)
+  const isIos = nativePlatform() === 'ios'
+  const showAppleDisclosures = storeBilling || usesStoreBilling()
 
   async function handleSubscribe(tierId: SubscriptionTierId) {
     if (!isPaidSubscriptionTier(tierId)) return
@@ -39,13 +52,25 @@ export function SubscriptionPlansPage() {
       return
     }
     setPayingTier(tierId)
-    const result = await purchaseSubscription(tierId)
-    setPayingTier(null)
-    if (result && 'ok' in result && !result.ok && !('cancelled' in result && result.cancelled)) {
-      // L’erreur est déjà exposée via payError ; 2e essai auto une seule fois.
-      window.setTimeout(() => {
-        void purchaseSubscription(tierId)
-      }, 600)
+    setRestoreHint(null)
+    try {
+      await purchaseSubscription(tierId)
+    } finally {
+      setPayingTier(null)
+    }
+  }
+
+  async function handleRestore() {
+    setRestoreHint(null)
+    const out = await restorePurchases()
+    if (!out.ok) {
+      setRestoreHint(out.error || 'Restauration impossible.')
+      return
+    }
+    if (out.tier) {
+      setRestoreHint(`Achats restaurés — formule ${SUBSCRIPTION_PLANS[out.tier].name}.`)
+    } else {
+      setRestoreHint('Aucun abonnement actif trouvé pour ce compte App Store / Play.')
     }
   }
 
@@ -106,6 +131,11 @@ export function SubscriptionPlansPage() {
             {payError}
           </p>
         ) : null}
+        {restoreHint ? (
+          <p className={cn('text-sm font-semibold', L ? 'text-emerald-800' : 'text-emerald-200/90')}>
+            {restoreHint}
+          </p>
+        ) : null}
         {user && (
           <p className={cn('text-sm font-semibold', L ? 'text-emerald-800' : 'text-emerald-200/90')}>
             Ta formule actuelle :{' '}
@@ -128,6 +158,7 @@ export function SubscriptionPlansPage() {
         {SUBSCRIPTION_TIER_ORDER.map((id) => {
           const plan = SUBSCRIPTION_PLANS[id]
           const isCurrent = tier === id
+          const paid = isPaidSubscriptionTier(id)
           return (
             <Card
               key={id}
@@ -136,12 +167,7 @@ export function SubscriptionPlansPage() {
                 isCurrent ? 'border-emerald-400/60 ring-2 ring-emerald-400/25' : 'border-white/12',
               )}
             >
-              <div
-                className={cn(
-                  'bg-gradient-to-br px-5 py-6 text-white',
-                  plan.accentClass,
-                )}
-              >
+              <div className={cn('bg-gradient-to-br px-5 py-6 text-white', plan.accentClass)}>
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="text-lg leading-none" aria-hidden>
@@ -155,6 +181,9 @@ export function SubscriptionPlansPage() {
                         </span>
                       ) : null}
                     </h2>
+                    <p className="mt-1 text-xs font-bold uppercase tracking-wide text-white/80">
+                      Durée : {planDurationLabel(id)}
+                    </p>
                   </div>
                   {isCurrent && (
                     <Badge className="border-white/30 bg-white/20 text-white">Actif</Badge>
@@ -162,33 +191,69 @@ export function SubscriptionPlansPage() {
                 </div>
                 {plan.priceLabel ? (
                   <p className="mt-1 text-2xl font-black">{plan.priceLabel}</p>
-                ) : null}
+                ) : (
+                  <p className="mt-1 text-2xl font-black">0 €</p>
+                )}
                 <p className="mt-2 text-sm text-white/85">{plan.tagline}</p>
               </div>
               <ul className="space-y-2.5 px-5 py-5">
+                <li className={cn('text-xs font-black uppercase tracking-wide', TF_TEXT_MUTED)}>
+                  Inclus
+                </li>
                 {plan.features
                   .filter((f) => f.included)
                   .map((f) => (
-                  <li key={f.id} className={cn('flex gap-2 text-sm font-medium', TF_TEXT_FG)}>
-                    <span aria-hidden className="shrink-0">
-                      {plan.featureIcon ?? '✓'}
-                    </span>
-                    <span>
-                      {f.label}
-                      {f.comingSoon ? (
-                        <span
-                          className={cn(
-                            'ml-1 text-[10px] font-bold uppercase',
-                            L ? 'text-amber-700' : 'text-amber-300/90',
-                          )}
-                        >
-                          (bientôt)
-                        </span>
-                      ) : null}
-                    </span>
-                  </li>
-                ))}
+                    <li key={f.id} className={cn('flex gap-2 text-sm font-medium', TF_TEXT_FG)}>
+                      <span aria-hidden className="shrink-0">
+                        {plan.featureIcon ?? '✓'}
+                      </span>
+                      <span>
+                        {f.label}
+                        {f.comingSoon ? (
+                          <span
+                            className={cn(
+                              'ml-1 text-[10px] font-bold uppercase',
+                              L ? 'text-amber-700' : 'text-amber-300/90',
+                            )}
+                          >
+                            (bientôt)
+                          </span>
+                        ) : null}
+                      </span>
+                    </li>
+                  ))}
               </ul>
+
+              {showAppleDisclosures && paid ? (
+                <div
+                  className={cn(
+                    'space-y-2 border-t px-5 py-3 text-xs font-medium leading-relaxed',
+                    L ? 'border-tf-grey-pastel/55 text-tf-app-muted' : 'border-white/10 text-white/75',
+                  )}
+                >
+                  <p>
+                    Renouvellement automatique, résiliable dans les réglages{' '}
+                    {isIos ? 'Apple' : 'Google Play'}.
+                  </p>
+                  <p className="flex flex-wrap gap-x-3 gap-y-1">
+                    <button
+                      type="button"
+                      className="font-bold text-tf-cta underline-offset-2 hover:underline"
+                      onClick={() => void openExternalUrl(APPLE_EULA)}
+                    >
+                      Conditions d&apos;utilisation (CLUF)
+                    </button>
+                    <button
+                      type="button"
+                      className="font-bold text-tf-cta underline-offset-2 hover:underline"
+                      onClick={() => void openExternalUrl(PRIVACY_URL)}
+                    >
+                      Politique de confidentialité
+                    </button>
+                  </p>
+                </div>
+              ) : null}
+
               <div
                 className={cn(
                   'border-t px-5 py-4',
@@ -213,7 +278,7 @@ export function SubscriptionPlansPage() {
                             : 'Redirection Stripe…'
                           : `S’abonner — ${plan.priceLabel}`}
                     </Button>
-                    {setTier && id !== tier ? (
+                    {import.meta.env.DEV && setTier && id !== tier ? (
                       <button
                         type="button"
                         className={cn(
@@ -222,7 +287,7 @@ export function SubscriptionPlansPage() {
                         )}
                         onClick={() => setTier(id as SubscriptionTierId)}
                       >
-                        Tester {plan.name} sans payer (admin)
+                        Tester {plan.name} sans payer (dev)
                       </button>
                     ) : null}
                   </div>
@@ -243,6 +308,20 @@ export function SubscriptionPlansPage() {
           )
         })}
       </div>
+
+      {showAppleDisclosures ? (
+        <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+          <Button
+            type="button"
+            variant="soft"
+            className="min-h-11 w-full max-w-sm sm:w-auto"
+            disabled={busy}
+            onClick={() => void handleRestore()}
+          >
+            Restaurer mes achats
+          </Button>
+        </div>
+      ) : null}
 
       <Card className="space-y-3 border-white/10 bg-white/[0.04] p-5 text-sm text-white/75">
         <h3 className="font-black text-white">Bon à savoir</h3>

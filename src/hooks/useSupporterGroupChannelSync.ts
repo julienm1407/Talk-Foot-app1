@@ -360,6 +360,11 @@ export function useSupporterGroupChannelSync(options: {
             const r = row as GroupMsgRow
             if (r.group_id !== groupId || r.channel_id !== channelId) return
             if (!rowMatchesDebateScope(r)) return
+            const status = (r as GroupMsgRow & { moderation_status?: string }).moderation_status
+            if (status && status !== 'visible') {
+              onRemoteDeletedRef.current?.([String(r.id)])
+              return
+            }
             onRemoteMessagesRef.current([rowToMessage(r)], 'live', undefined)
           },
         )

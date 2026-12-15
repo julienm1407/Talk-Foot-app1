@@ -37,12 +37,14 @@ export function buildChatPeerMenuTarget(
   userId: string,
   displayName: string,
   user?: User,
+  messageId?: string,
 ): ChatPeerQuickMenuTarget {
   return {
     id: userId,
     username: displayName,
     avatarSeed: user?.avatarSeed,
     accent: user?.accent,
+    messageId,
   }
 }
 
@@ -56,6 +58,7 @@ export function resolveChatMessagePeerUi(options: {
   cloudDisplayName?: string | null
   socialEnabled: boolean
   isBot?: boolean
+  messageId?: string
 }): {
   isSelfMessage: boolean
   peerSocial: boolean
@@ -88,7 +91,12 @@ export function resolveChatMessagePeerUi(options: {
     isSelfMessage,
     peerSocial,
     profileTo,
-    menuTarget: buildChatPeerMenuTarget(options.userId, displayName, options.user),
+    menuTarget: buildChatPeerMenuTarget(
+      options.userId,
+      displayName,
+      options.user,
+      options.messageId,
+    ),
     displayName,
   }
 }

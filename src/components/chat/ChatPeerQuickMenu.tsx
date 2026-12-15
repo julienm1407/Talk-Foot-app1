@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../../contexts/AuthContext'
 import { useDirectMessagesContext } from '../../contexts/DirectMessagesContext'
 import { usePrivateMessagesUi } from '../../contexts/PrivateMessagesUiContext'
+import { useTalkFootChatActorId } from '../../hooks/useTalkFootChatActorId'
 import { friendDmThreadId } from '../../data/directMessageConstants'
+import { getSupabaseBrowserClient } from '../../lib/supabase/client'
+import { blockUser } from '../../lib/supabase/userBlocks'
 import { ReportUserModal } from '../social/ReportUserModal'
 import { cn } from '../../utils/cn'
 import { TF_FOCUS_VISIBLE } from '../../theme/designSystem'
@@ -15,6 +19,8 @@ export type ChatPeerQuickMenuTarget = {
   username: string
   avatarSeed?: string
   accent?: string
+  /** Si ouvert depuis un message précis → signalement ciblé message. */
+  messageId?: string
 }
 
 export function ChatPeerQuickMenu({
@@ -28,6 +34,8 @@ export function ChatPeerQuickMenu({
   peer: ChatPeerQuickMenuTarget | null
   dark?: boolean
 }) {
+  const { user } = useAuth()
+  const actorId = useTalkFootChatActorId()
   const pm = usePrivateMessagesUi()
   const dm = useDirectMessagesContext()
   const [hint, setHint] = useState<string | null>(null)
@@ -220,6 +228,40 @@ export function ChatPeerQuickMenu({
               Signaler
             </button>
 
+            <button
+              type="button"
+              className={btn}
+              disabled={busy}
+              onClick={() => {
+                const blockerId = actorId || user?.id
+                if (!blockerId) {
+                  setHint('Session requise pour bloquer.')
+                  return
+                }
+                setBusy(true)
+                void blockUser(getSupabaseBrowserClient(), {
+                  blockerId,
+                  blockedId: peer.id,
+                }).then((out) => {
+                  setBusy(false)
+                  if (!out.ok) {
+                    setHint(out.error)
+                    return
+                  }
+                  setHint(`${peer.username} est bloqué — tu ne verras plus ses messages.`)
+                  try {
+                    window.dispatchEvent(
+                      new CustomEvent('tf-user-blocked', { detail: { blockedId: peer.id } }),
+                    )
+                  } catch {
+                    /* ignore */
+                  }
+                })
+              }}
+            >
+              Bloquer
+            </button>
+
             {hint ? <p className={cn('text-xs font-semibold', muted)}>{hint}</p> : null}
 
             <button
@@ -244,6 +286,8 @@ export function ChatPeerQuickMenu({
         }}
         reportedUserId={peer.id}
         reportedDisplayName={peer.username}
+        targetType={peer.messageId ? 'message' : 'user'}
+        targetId={peer.messageId ?? peer.id}
         dark={dark}
       />
     </div>,

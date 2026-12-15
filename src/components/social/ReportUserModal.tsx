@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTalkFootChatActorId } from '../../hooks/useTalkFootChatActorId'
+import { useTalkFootCloudSession } from '../../hooks/useTalkFootCloudSession'
 import { getSupabaseBrowserClient } from '../../lib/supabase/client'
+import { ensureAnonymousChatSessionForSend } from '../../lib/supabase/ensureSession'
 import { isSupabaseConfigured } from '../../lib/supabase/isEnabled'
 import {
-  reportUser,
+  submitAppReport,
   USER_REPORT_REASONS,
+  type ReportTargetType,
   type UserReportReasonId,
 } from '../../lib/supabase/userReports'
 import { cn } from '../../utils/cn'
@@ -14,21 +17,32 @@ import { TF_FOCUS_VISIBLE } from '../../theme/designSystem'
 import { getModalPortalRoot } from '../../utils/modalPortalRoot'
 import { useModalBackdropGuard } from '../../utils/modalBackdropGuard'
 
+const SUCCESS_MSG = 'Merci, notre équipe va examiner ton signalement.'
+
 export function ReportUserModal({
   open,
   onClose,
   reportedUserId,
   reportedDisplayName,
   dark = false,
+  targetType = 'user',
+  targetId,
+  title,
+  onSubmitted,
 }: {
   open: boolean
   onClose: () => void
-  reportedUserId: string
+  reportedUserId?: string | null
   reportedDisplayName?: string
   dark?: boolean
+  targetType?: ReportTargetType
+  targetId?: string | null
+  title?: string
+  onSubmitted?: (info: { reasonId: UserReportReasonId; csamHeld?: boolean }) => void
 }) {
   const { user } = useAuth()
   const reporterActorId = useTalkFootChatActorId()
+  const { ensureCloudSession } = useTalkFootCloudSession()
   const [reasonId, setReasonId] = useState<UserReportReasonId>('harassment')
   const [details, setDetails] = useState('')
   const [busy, setBusy] = useState(false)
@@ -67,16 +81,20 @@ export function ReportUserModal({
     ? 'border-slate-500/40 bg-[#112a42] text-slate-50'
     : 'border-tf-dark/10 bg-tf-grey-pastel/20 text-tf-dark'
 
+  const heading =
+    title ??
+    (targetType === 'message'
+      ? 'Signaler ce message'
+      : targetType === 'comment'
+        ? 'Signaler ce commentaire'
+        : targetType === 'debate'
+          ? 'Signaler ce débat'
+          : targetType === 'problem'
+            ? 'Signaler un problème'
+            : `Signaler ${reportedDisplayName || 'cet utilisateur'}`)
+
   const submit = async () => {
     setHint(null)
-    if (!user?.id || user.isAnonymous) {
-      setHint('Connecte-toi pour signaler quelqu’un.')
-      return
-    }
-    if (!reporterActorId) {
-      setHint('Session en cours de préparation — réessaie dans une seconde.')
-      return
-    }
     if (!isSupabaseConfigured()) {
       setHint('Signalement indisponible pour le moment.')
       return
@@ -86,13 +104,40 @@ export function ReportUserModal({
       setHint('Signalement indisponible pour le moment.')
       return
     }
+    if (reasonId === 'other' && !details.trim()) {
+      setHint('Précise le motif dans le champ texte.')
+      return
+    }
+
     setBusy(true)
-    const out = await reportUser(sb, {
-      reporterId: reporterActorId,
-      reportedUserId,
+    let reporterId = reporterActorId
+    let anonymous = Boolean(user?.isAnonymous) || !user
+    if (!reporterId) {
+      let session = await ensureCloudSession()
+      if (!session?.user) {
+        session = await ensureAnonymousChatSessionForSend(sb, {
+          displayName: user?.displayName || 'Invité',
+          forceForSend: true,
+        })
+      }
+      reporterId = session?.user?.id ?? user?.id ?? null
+      if (session?.user?.is_anonymous) anonymous = true
+    }
+    if (!reporterId) {
+      setBusy(false)
+      setHint('Session en cours de préparation — réessaie dans une seconde.')
+      return
+    }
+
+    const out = await submitAppReport(sb, {
+      reporterId,
+      reporterIsAnonymous: anonymous || !user || Boolean(user.isAnonymous),
+      reportedUserId: reportedUserId ?? null,
       reportedDisplayName,
       reasonId,
       details,
+      targetType,
+      targetId: targetId ?? reportedUserId ?? null,
     })
     setBusy(false)
     if (!out.ok) {
@@ -100,7 +145,23 @@ export function ReportUserModal({
       return
     }
     setDone(true)
-    setHint('Merci. Notre équipe examinera ce signalement.')
+    setHint(SUCCESS_MSG)
+    onSubmitted?.({ reasonId, csamHeld: out.csamHeld })
+    if (out.csamHeld) {
+      try {
+        window.dispatchEvent(
+          new CustomEvent('tf-content-held', {
+            detail: {
+              targetType,
+              targetId: targetId ?? reportedUserId ?? null,
+              reportedUserId: reportedUserId ?? null,
+            },
+          }),
+        )
+      } catch {
+        /* ignore */
+      }
+    }
   }
 
   return createPortal(
@@ -113,7 +174,7 @@ export function ReportUserModal({
       data-tf-modal="true"
       role="dialog"
       aria-modal="true"
-      aria-label="Signaler un utilisateur"
+      aria-label={heading}
     >
       <button
         type="button"
@@ -134,9 +195,9 @@ export function ReportUserModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className={cn('border-b px-4 py-3', dark ? 'border-slate-600/40' : 'border-tf-dark/10')}>
-          <p className="text-base font-black">Signaler {reportedDisplayName || 'cet utilisateur'}</p>
+          <p className="text-base font-black">{heading}</p>
           <p className={cn('mt-0.5 text-xs font-semibold', muted)}>
-            Dis-nous pourquoi — aucun message public n’est envoyé à cette personne.
+            Accessible sans compte. Aucun message public n’est envoyé à la personne concernée.
           </p>
         </div>
 
@@ -170,7 +231,7 @@ export function ReportUserModal({
 
               <label className="block">
                 <span className={cn('text-xs font-black uppercase tracking-wide', muted)}>
-                  Détails (optionnel)
+                  {reasonId === 'other' ? 'Précisions (obligatoire)' : 'Détails (optionnel)'}
                 </span>
                 <textarea
                   value={details}

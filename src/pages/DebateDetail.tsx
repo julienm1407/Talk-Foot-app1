@@ -12,6 +12,7 @@ import { getAppSectionTheme } from '../theme/appSectionThemes'
 import { DebateSalonPanel } from '../components/debate/DebateSalonPanel'
 import { DebateGroupBadge } from '../components/debate/DebateGroupBadge'
 import { DebateQuickVote } from '../components/debate/DebateQuickVote'
+import { ReportUserModal } from '../components/social/ReportUserModal'
 import { useAuth } from '../contexts/AuthContext'
 import { formatSocialCount } from '../utils/socialCountDisplay'
 import { hubTeamLabel } from '../utils/teamCardLabel'
@@ -28,6 +29,7 @@ export function DebateDetailPage() {
   )
   const [loading, setLoading] = useState(Boolean(debateId && !debate))
   const [deleteBusy, setDeleteBusy] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
 
   useEffect(() => {
     if (!debateId) {
@@ -190,6 +192,13 @@ export function DebateDetailPage() {
                 💬 {formatSocialCount(debate.messagesCount)} messages
               </span>
               ) : null}
+              <button
+                type="button"
+                className="rounded-lg border border-rose-300/50 bg-rose-500/25 px-2 py-1 text-white backdrop-blur-sm transition hover:bg-rose-500/40 max-lg:text-[10px] sm:rounded-xl sm:px-4 sm:py-2"
+                onClick={() => setReportOpen(true)}
+              >
+                Signaler
+              </button>
               {isSiteAdmin ? (
                 <button
                   type="button"
@@ -221,6 +230,15 @@ export function DebateDetailPage() {
       </header>
 
       <DebateSalonPanel debate={debate} className="min-h-0 flex-1" />
+
+      <ReportUserModal
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        targetType="debate"
+        targetId={debate.id}
+        reportedDisplayName={debate.title}
+        title="Signaler ce débat"
+      />
 
       <div className="hidden shrink-0 flex-wrap justify-center gap-3 lg:flex">
         <Link to="/debates">

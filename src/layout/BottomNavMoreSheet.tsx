@@ -158,6 +158,17 @@ export function BottomNavMoreSheet({
             )
           })}
           <div className={cn('mt-1 flex flex-col gap-1 border-t pt-2', L ? 'border-tf-dark/10' : 'border-white/10')}>
+            <button
+              type="button"
+              onClick={() => goTo('/signaler')}
+              className={cn(
+                TF_FOCUS_VISIBLE,
+                'flex min-h-tf-touch w-full items-center rounded-2xl px-3 py-2.5 text-left text-sm font-black',
+                L ? 'text-rose-800 hover:bg-rose-50' : 'text-rose-200 hover:bg-rose-950/40',
+              )}
+            >
+              Signaler un problème / Nous contacter
+            </button>
             {isGuest ? (
               <button
                 type="button"

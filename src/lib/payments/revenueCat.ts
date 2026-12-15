@@ -1,4 +1,10 @@
-import { Purchases, LOG_LEVEL, type PurchasesPackage } from '@revenuecat/purchases-capacitor'
+import {
+  Purchases,
+  LOG_LEVEL,
+  PRODUCT_CATEGORY,
+  type PurchasesPackage,
+  type PurchasesStoreProduct,
+} from '@revenuecat/purchases-capacitor'
 import {
   medalsForPackId,
   revenueCatApiKeyForPlatform,
@@ -108,37 +114,43 @@ async function findPackageByProductId(productId: string): Promise<PurchasesPacka
   )
 }
 
+function matchesProductId(identifier: string, productId: string): boolean {
+  return identifier === productId || identifier.startsWith(`${productId}:`)
+}
+
+/**
+ * Google Play n’achète un abonnement que via une option (base plan + offre).
+ * purchasePackage échoue si aucune offre n’est marquée rétrocompatible.
+ */
+async function purchaseAndroidSubscriptionOption(product: PurchasesStoreProduct): Promise<boolean> {
+  if (nativePlatform() !== 'android') return false
+  const option = product.defaultOption ?? product.subscriptionOptions?.[0] ?? null
+  if (!option) return false
+  await Purchases.purchaseSubscriptionOption({ subscriptionOption: option })
+  return true
+}
+
 async function purchaseByProductId(productId: string): Promise<void> {
   const pkg = await findPackageByProductId(productId)
   if (pkg) {
+    if (await purchaseAndroidSubscriptionOption(pkg.product)) return
     await Purchases.purchasePackage({ aPackage: pkg })
     return
   }
-  const getProducts = (
-    Purchases as unknown as {
-      getProducts?: (opts: { productIdentifiers: string[] }) => Promise<{ products?: { identifier: string }[] }>
-    }
-  ).getProducts
-  const purchaseStoreProduct = (
-    Purchases as unknown as {
-      purchaseStoreProduct?: (opts: { product: unknown }) => Promise<unknown>
-    }
-  ).purchaseStoreProduct
-  if (getProducts && purchaseStoreProduct) {
-    const { products } = await getProducts({
-      productIdentifiers: [productId, `${productId}:monthly`],
-    })
-    const product =
-      products?.find((p) => p.identifier === productId || p.identifier.startsWith(`${productId}:`)) ??
-      products?.[0]
-    if (product) {
-      await purchaseStoreProduct({ product })
-      return
-    }
+
+  const { products } = await Purchases.getProducts({
+    productIdentifiers: [productId, `${productId}:monthly`, `${productId}:default`],
+    type: PRODUCT_CATEGORY.SUBSCRIPTION,
+  })
+  const product =
+    products.find((p) => matchesProductId(p.identifier, productId)) ?? products[0]
+  if (!product) {
+    const err = new Error('product_not_in_offering')
+    err.name = 'product_not_in_offering'
+    throw err
   }
-  const err = new Error('product_not_in_offering')
-  err.name = 'product_not_in_offering'
-  throw err
+  if (await purchaseAndroidSubscriptionOption(product)) return
+  await Purchases.purchaseStoreProduct({ product })
 }
 
 function storeErrorMessage(err: unknown): string {

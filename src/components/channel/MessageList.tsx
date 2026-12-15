@@ -117,6 +117,7 @@ export function MessageList({
           cloudDisplayName: u?.username,
           socialEnabled,
           isBot: kind === 'bot',
+          messageId: m.id,
         })
         const authorLabel = resolveChatDisplayLabel(m.authorDisplayName, u?.username)
         const openPeerMenuHandler = peer.peerSocial

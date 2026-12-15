@@ -29,6 +29,7 @@ import { TF_FOCUS_VISIBLE } from '../theme/designSystem'
 import { LIVE_FIL_EQUIPE_COEUR } from '../data/tribunes'
 import { clubPathForId } from '../utils/clubRoute'
 import { ProfilePrivacySection } from '../components/legal/ProfilePrivacySection'
+import { BlockedUsersSection } from '../components/profile/BlockedUsersSection'
 import { SeasonAdminToggle } from '../components/admin/SeasonAdminToggle'
 import { DisplayNameEditor } from '../components/profile/DisplayNameEditor'
 import { useAppearance } from '../contexts/AppearanceContext'
@@ -372,6 +373,7 @@ export function ProfilePage() {
         ) : null}
 
         <ProfilePrivacySection />
+        <BlockedUsersSection />
 
       </div>
 

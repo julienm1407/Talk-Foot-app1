@@ -328,6 +328,7 @@ export function useLiveMatchChatSync(options: {
     let cancelled = false
     const mountId = Date.now()
     const channelRef: { current: ReturnType<typeof sb.channel> | null } = { current: null }
+    let lastWindowIds = new Set<string>()
 
     const fetchRecent = async () => {
       const session = await sb.auth.getSession().then((r) => r.data.session).catch(() => null)
@@ -346,7 +347,13 @@ export function useLiveMatchChatSync(options: {
         return
       }
       const typed = ([...(rows ?? [])] as LiveMsgRow[]).reverse()
-      // Ne jamais supprimer via poll : la fenêtre est partielle (pagination).
+      const nextIds = new Set(typed.map((row) => row.id))
+      const removed: string[] = []
+      for (const id of lastWindowIds) {
+        if (!nextIds.has(id)) removed.push(id)
+      }
+      lastWindowIds = nextIds
+      if (removed.length) onRemoteDeletedRef.current?.(removed)
       for (const row of typed) lastIdsRef.current.add(row.id)
       const sig = messageIdsSignature(typed)
       if (sig === lastHistorySigRef.current) return
@@ -388,6 +395,11 @@ export function useLiveMatchChatSync(options: {
           (payload: RealtimePostgresChangesPayload<LiveMsgRow>) => {
             const row = payload.new
             if (!row || typeof row !== 'object' || !('id' in row)) return
+            const status = (row as LiveMsgRow & { moderation_status?: string }).moderation_status
+            if (status && status !== 'visible') {
+              onRemoteDeletedRef.current?.([String((row as LiveMsgRow).id)])
+              return
+            }
             onRemoteMessagesRef.current([rowToMessage(row as LiveMsgRow)])
           },
         )
