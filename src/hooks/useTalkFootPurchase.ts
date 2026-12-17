@@ -29,7 +29,8 @@ function errorMessageFr(code: string | undefined, cancelled?: boolean): string {
         ? 'Les achats App Store passent par RevenueCat. Ajoute la clé publique iOS appl_… (RevenueCat → API keys → Apple) sur Vercel : VITE_REVENUECAT_IOS_API_KEY, puis Redeploy.'
         : 'La fiche Google Play s’ouvre seulement avec RevenueCat. Ajoute la clé publique Android goog_… (RevenueCat → API keys) sur Vercel : VITE_REVENUECAT_ANDROID_API_KEY, puis Redeploy.'
     case 'android_teststore_key':
-      return 'Clé Test Store (test_…) détectée. Sur Vercel il faut la clé Google Play goog_…'
+    case 'teststore_key':
+      return 'Clé Test Store (test_…) détectée et ignorée. Le build de production doit utiliser goog_… (Android) ou appl_… (iOS).'
     case 'play_offering_empty':
     case 'product_not_in_offering':
       return ios

@@ -7,6 +7,7 @@ import {
 } from '@revenuecat/purchases-capacitor'
 import {
   medalsForPackId,
+  isRevenueCatTestStoreKey,
   revenueCatApiKeyForPlatform,
   revenueCatPackageForSubscription,
   revenueCatProductForMedalPack,
@@ -40,11 +41,14 @@ async function configureRevenueCatOnce(): Promise<{ ok: true } | { ok: false; er
   if (platform === 'web') return { ok: false, error: 'not_native' }
 
   const apiKey = await resolveApiKey(platform)
+  if (import.meta.env.PROD && isRevenueCatTestStoreKey(apiKey)) {
+    console.error(
+      `[Talk Foot] Clé RevenueCat test_ refusée au démarrage (${platform}, build de production). Elle n’est pas utilisée. Android : goog_… — iOS : appl_…`,
+    )
+    return { ok: false, error: 'teststore_key' }
+  }
   if (!apiKey) {
     return { ok: false, error: 'revenuecat_key_missing' }
-  }
-  if (platform === 'android' && apiKey.startsWith('test_')) {
-    return { ok: false, error: 'android_teststore_key' }
   }
 
   try {

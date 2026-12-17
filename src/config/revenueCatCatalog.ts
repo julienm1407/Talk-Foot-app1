@@ -75,24 +75,24 @@ export function subscriptionTierFromEntitlements(
   return null
 }
 
+function readRevenueCatKey(value: string | undefined): string | null {
+  const trimmed = value?.trim()
+  return trimmed ? trimmed : null
+}
+
+/** Clé test_ : dev uniquement. Un build de production ne doit jamais l’utiliser. */
+export function isRevenueCatTestStoreKey(key: string | null | undefined): boolean {
+  return Boolean(key?.trim().startsWith('test_'))
+}
+
 export function isRevenueCatConfigured(): boolean {
-  const android = import.meta.env.VITE_REVENUECAT_ANDROID_API_KEY?.trim()
-  const ios = import.meta.env.VITE_REVENUECAT_IOS_API_KEY?.trim()
-  const shared = import.meta.env.VITE_REVENUECAT_API_KEY?.trim()
-  return Boolean(android || ios || shared)
+  return Boolean(revenueCatApiKeyForPlatform('android') || revenueCatApiKeyForPlatform('ios'))
 }
 
 export function revenueCatApiKeyForPlatform(platform: 'ios' | 'android'): string | null {
-  if (platform === 'ios') {
-    return (
-      import.meta.env.VITE_REVENUECAT_IOS_API_KEY?.trim() ||
-      import.meta.env.VITE_REVENUECAT_API_KEY?.trim() ||
-      null
-    )
-  }
-  return (
-    import.meta.env.VITE_REVENUECAT_ANDROID_API_KEY?.trim() ||
-    import.meta.env.VITE_REVENUECAT_API_KEY?.trim() ||
-    null
-  )
+  const specific =
+    platform === 'ios'
+      ? readRevenueCatKey(import.meta.env.VITE_REVENUECAT_IOS_API_KEY)
+      : readRevenueCatKey(import.meta.env.VITE_REVENUECAT_ANDROID_API_KEY)
+  return specific || readRevenueCatKey(import.meta.env.VITE_REVENUECAT_API_KEY)
 }

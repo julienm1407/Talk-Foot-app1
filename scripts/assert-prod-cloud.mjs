@@ -42,6 +42,15 @@ if (!hasGoogle) {
     '[Talk Foot] VITE_GOOGLE_WEB_CLIENT_ID absent du bundle — Google natif (signInWithIdToken) ne marchera pas. Ajoute-le dans les env Vercel.',
   )
 }
+const hasRevenueCatTestKey = blobs.some((t) => /test_[A-Za-z0-9]{20,}/.test(t))
+if (hasRevenueCatTestKey) {
+  console.error(
+    '[Talk Foot] Clé RevenueCat test_ présente dans le bundle de production. ' +
+      'Mets goog_… dans VITE_REVENUECAT_ANDROID_API_KEY et appl_… dans VITE_REVENUECAT_IOS_API_KEY (.env.production). ' +
+      'La clé test_ reste dans .env.local uniquement.',
+  )
+  process.exit(1)
+}
 console.info(
   hasGoogle
     ? '[Talk Foot] Bundle cloud OK (Supabase URL + Google Web Client ID présents).'
