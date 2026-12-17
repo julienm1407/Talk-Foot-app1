@@ -1,5 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
+import { Capacitor } from '@capacitor/core'
+import { reopenAdsPrivacyOptions } from '../../lib/ads/admobNative'
 import { Button } from '../ui/Button'
 import { useAuth } from '../../contexts/AuthContext'
 import { useAppearance } from '../../contexts/AppearanceContext'
@@ -89,6 +91,38 @@ function ProfilePrivacyActionsClerk() {
   return <ProfilePrivacyActionsInner clerkSessionId={clerkSessionId} />
 }
 
+function AdChoicesButton() {
+  const { appearance } = useAppearance()
+  const L = appearance === 'light'
+  const [hint, setHint] = useState<string | null>(null)
+  if (!Capacitor.isNativePlatform()) return null
+  return (
+    <div className="mt-3">
+      <button
+        type="button"
+        className={cn(
+          TF_FOCUS_VISIBLE,
+          'inline-flex min-h-tf-touch items-center justify-center rounded-xl border px-4 py-2 text-xs font-black',
+          L
+            ? 'border-sky-300 bg-white text-sky-950 hover:bg-sky-50'
+            : 'border-sky-400/40 bg-sky-900/40 text-sky-50 hover:bg-sky-900/60',
+        )}
+        onClick={() => {
+          setHint(null)
+          void reopenAdsPrivacyOptions().then((out) => {
+            if (!out.ok && out.message) setHint(out.message)
+          })
+        }}
+      >
+        Gérer mes choix publicitaires
+      </button>
+      {hint ? (
+        <p className={cn('mt-2 text-[11px] font-medium', L ? 'text-amber-800' : 'text-amber-200/90')}>{hint}</p>
+      ) : null}
+    </div>
+  )
+}
+
 export function ProfilePrivacySection() {
   const { appearance } = useAppearance()
   const L = appearance === 'light'
@@ -152,6 +186,7 @@ export function ProfilePrivacySection() {
         <p className={cn('mt-2 text-[11px] font-medium', L ? 'text-tf-app-muted' : 'text-violet-200/80')}>
           Formulaire dans l’app (pas d’e-mail obligatoire). Contact : {LEGAL_CONTACT_EMAIL}
         </p>
+        <AdChoicesButton />
       </div>
 
       {isClerkAuthMode() ? (

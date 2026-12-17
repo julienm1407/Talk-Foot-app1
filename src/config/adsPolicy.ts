@@ -60,6 +60,8 @@ export function isAdsenseBlockedRoute(pathname: string): boolean {
   if (p.startsWith('/channel')) return true
   if (p.startsWith('/debate/')) return true
   if (p.startsWith('/group/')) return true
+  if (p.startsWith('/formules') || p.startsWith('/abonnement')) return true
+  if (p.startsWith('/boutique/medailles')) return true
   if (p.startsWith('/login')) return true
   if (
     p === '/privacy' ||

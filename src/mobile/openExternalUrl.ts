@@ -10,7 +10,9 @@ export async function openExternalUrl(url: string): Promise<void> {
   if (!url) return
   if (Capacitor.isNativePlatform()) {
     try {
-      await Browser.open({ url, presentationStyle: 'popover' })
+      // Plein écran : sur iPad, `popover` sans ancre ouvre une feuille blanche
+      // (vu par App Review sur Sign in with Apple, iPad Air 11").
+      await Browser.open({ url, presentationStyle: 'fullscreen' })
       return
     } catch {
       /* Android : ne jamais tomber dans la WebView (Google bloque OAuth). */

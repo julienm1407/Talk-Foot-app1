@@ -658,8 +658,16 @@ function SupabaseAuthProvider({ children }: { children: ReactNode }) {
           setAuthNotice('Connexion Google annulée.')
           return false
         }
-        setAuthNotice(msg)
-        /* repli Custom Tabs ci-dessous */
+        const missingIosClient =
+          Capacitor.getPlatform() === 'ios' &&
+          (msg === 'google_ios_client_missing' || /google_ios_client_missing/i.test(msg))
+        if (Capacitor.getPlatform() === 'ios' && !missingIosClient) {
+          resumeAnonymousSignIn()
+          setAuthNotice(msg)
+          return false
+        }
+        if (!missingIosClient) setAuthNotice(msg)
+        /* Android : Custom Tabs. iOS sans client natif : Safari plein écran + deep link. */
       }
     }
     if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios' && provider === 'apple') {
@@ -670,13 +678,13 @@ function SupabaseAuthProvider({ children }: { children: ReactNode }) {
         return true
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Connexion Apple impossible.'
+        resumeAnonymousSignIn()
         if (/cancel|annul|1001/i.test(msg)) {
-          resumeAnonymousSignIn()
           setAuthNotice('Connexion Apple annulée.')
           return false
         }
         setAuthNotice(msg)
-        /* repli navigateur OAuth ci-dessous */
+        return false
       }
     }
     const redirectTo = getSupabaseOAuthRedirectTo()

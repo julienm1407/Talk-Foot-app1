@@ -20,25 +20,47 @@ function extractIdToken(payload: unknown): string | null {
   return null
 }
 
+/** Nonce brut. Apple reçoit son SHA-256 hex ; Supabase reçoit la valeur brute. */
+function randomNonce(length = 32): string {
+  const bytes = new Uint8Array(length)
+  crypto.getRandomValues(bytes)
+  const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._'
+  let out = ''
+  for (const byte of bytes) out += alphabet[byte % alphabet.length]
+  return out
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
 /**
  * Sign in with Apple natif (AuthenticationServices) → id_token Supabase.
- * iOS / iPadOS uniquement. Requiert l’entitlement com.apple.developer.applesignin.
+ * iOS / iPadOS uniquement. Pas de redirection web (écran blanc sur iPad).
+ * Requiert l’entitlement com.apple.developer.applesignin.
  */
 export async function signInAppleWithIdToken(sb: SupabaseClient): Promise<void> {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'ios') {
     throw new Error('Connexion Apple native réservée à l’app iOS.')
   }
+  if (!crypto.subtle) {
+    throw new Error('Connexion Apple impossible : nonce indisponible sur cet appareil.')
+  }
+
+  const rawNonce = randomNonce()
+  const hashedNonce = await sha256Hex(rawNonce)
 
   const mod = await import('@capgo/capacitor-social-login')
   const SocialLogin = mod.SocialLogin
   await SocialLogin.initialize({
-    // iOS : redirectUrl vide (sheet AuthenticationServices, pas de web redirect).
     apple: { redirectUrl: '' },
   })
   const res = await SocialLogin.login({
     provider: 'apple',
     options: {
       scopes: ['email', 'name'],
+      nonce: hashedNonce,
     },
   })
   const idToken = extractIdToken(res)
@@ -50,6 +72,7 @@ export async function signInAppleWithIdToken(sb: SupabaseClient): Promise<void> 
   const { error } = await sb.auth.signInWithIdToken({
     provider: 'apple',
     token: idToken,
+    nonce: rawNonce,
   })
   if (error) throw new Error(error.message)
 }

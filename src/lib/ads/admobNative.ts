@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { AdmobConsentStatus } from '@capacitor-community/admob'
 import {
   ADMOB_INTERSTITIAL_UNIT,
   ADMOB_REWARDED_UNIT,
@@ -8,7 +9,8 @@ import {
 type AdMobModule = typeof import('@capacitor-community/admob')
 
 let admobMod: AdMobModule | null = null
-let initPromise: Promise<boolean> | null = null
+let consentPromise: Promise<boolean> | null = null
+let nonPersonalizedAds = true
 
 async function loadPlugin(): Promise<AdMobModule | null> {
   if (!Capacitor.isNativePlatform()) return null
@@ -25,46 +27,92 @@ export function nativeAdsAvailable(): boolean {
   return Capacitor.isNativePlatform()
 }
 
-async function prepareIosTrackingAndConsent(mod: AdMobModule): Promise<void> {
-  if (Capacitor.getPlatform() !== 'ios') return
+export function adsAreNonPersonalized(): boolean {
+  return nonPersonalizedAds
+}
+
+/**
+ * UMP (RGPD) d’abord, puis ATT sur iOS, puis init du SDK.
+ * À lancer une fois l’accueil affiché — pas au splash, pas avant Sign in with Apple.
+ */
+export function startHomeAdsConsent(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return Promise.resolve(false)
+  if (!consentPromise) consentPromise = runConsentThenInit()
+  return consentPromise
+}
+
+async function runConsentThenInit(): Promise<boolean> {
+  const mod = await loadPlugin()
+  if (!mod) return false
   const { AdMob } = mod
   try {
-    const tracking = await AdMob.trackingAuthorizationStatus()
-    if (tracking.status === 'notDetermined') {
-      await AdMob.requestTrackingAuthorization()
-    }
-  } catch (err) {
-    if (import.meta.env.DEV) console.warn('[Talk Foot] AdMob ATT', err)
-  }
-  try {
     let consent = await AdMob.requestConsentInfo()
-    if (!consent.canRequestAds) {
+    const mustShowForm =
+      consent.isConsentFormAvailable === true &&
+      consent.status !== AdmobConsentStatus.OBTAINED &&
+      consent.status !== AdmobConsentStatus.NOT_REQUIRED
+    if (mustShowForm || consent.status === AdmobConsentStatus.REQUIRED) {
       consent = await AdMob.showConsentForm()
     }
+
+    let trackingAllowed = true
+    if (Capacitor.getPlatform() === 'ios') {
+      const before = await AdMob.trackingAuthorizationStatus()
+      if (before.status === 'notDetermined') {
+        await AdMob.requestTrackingAuthorization()
+      }
+      const after = await AdMob.trackingAuthorizationStatus()
+      trackingAllowed = after.status === 'authorized'
+    }
+
+    const consentAllowsPersonalized =
+      consent.status === AdmobConsentStatus.OBTAINED ||
+      consent.status === AdmobConsentStatus.NOT_REQUIRED
+    nonPersonalizedAds = !trackingAllowed || !consentAllowsPersonalized || consent.canRequestAds === false
+
+    await AdMob.initialize({ initializeForTesting: false })
+    return true
   } catch (err) {
-    if (import.meta.env.DEV) console.warn('[Talk Foot] AdMob UMP', err)
+    if (import.meta.env.DEV) console.warn('[Talk Foot] AdMob consent', err)
+    nonPersonalizedAds = true
+    return false
+  }
+}
+
+/** Réouvre le formulaire RGPD (Profil → Gérer mes choix publicitaires). */
+export async function reopenAdsPrivacyOptions(): Promise<{ ok: boolean; message?: string }> {
+  const mod = await loadPlugin()
+  if (!mod || !Capacitor.isNativePlatform()) {
+    return { ok: false, message: 'Disponible dans l’application iOS ou Android.' }
+  }
+  try {
+    await mod.AdMob.showPrivacyOptionsForm()
+    return { ok: true }
+  } catch {
+    try {
+      await mod.AdMob.showConsentForm()
+      return { ok: true }
+    } catch {
+      return {
+        ok: false,
+        message:
+          'Formulaire pas encore publié. AdMob → Confidentialité et messages → RGPD, message européen publié pour Talk Foot.',
+      }
+    }
   }
 }
 
 export async function initializeAdMob(): Promise<boolean> {
-  if (!Capacitor.isNativePlatform()) return false
-  if (!initPromise) {
-    initPromise = (async () => {
-      const mod = await loadPlugin()
-      if (!mod) return false
-      try {
-        await mod.AdMob.initialize({
-          initializeForTesting: false,
-        })
-        await prepareIosTrackingAndConsent(mod)
-        return true
-      } catch (err) {
-        if (import.meta.env.DEV) console.warn('[Talk Foot] AdMob init', err)
-        return false
-      }
-    })()
+  if (!consentPromise) return false
+  return consentPromise
+}
+
+function adRequestExtras(adId: string): { adId: string; isTesting: boolean; npa: boolean } {
+  return {
+    adId,
+    isTesting: isAdMobTestUnit(adId),
+    npa: nonPersonalizedAds,
   }
-  return initPromise
 }
 
 export async function showInterstitialAd(): Promise<{ ok: boolean; reason?: string }> {
@@ -72,10 +120,7 @@ export async function showInterstitialAd(): Promise<{ ok: boolean; reason?: stri
   const mod = await loadPlugin()
   if (!ready || !mod) return { ok: false, reason: 'unavailable' }
   try {
-    await mod.AdMob.prepareInterstitial({
-      adId: ADMOB_INTERSTITIAL_UNIT,
-      isTesting: isAdMobTestUnit(ADMOB_INTERSTITIAL_UNIT),
-    })
+    await mod.AdMob.prepareInterstitial(adRequestExtras(ADMOB_INTERSTITIAL_UNIT))
     await mod.AdMob.showInterstitial()
     return { ok: true }
   } catch (err) {
@@ -106,13 +151,7 @@ export async function showRewardedAd(): Promise<{ ok: boolean; reason?: string }
           window.setTimeout(() => reject(new Error('timeout')), ms)
         }),
       ])
-    await timed(
-      AdMob.prepareRewardVideoAd({
-        adId: ADMOB_REWARDED_UNIT,
-        isTesting: isAdMobTestUnit(ADMOB_REWARDED_UNIT),
-      }),
-      12_000,
-    )
+    await timed(AdMob.prepareRewardVideoAd(adRequestExtras(ADMOB_REWARDED_UNIT)), 12_000)
     await timed(AdMob.showRewardVideoAd(), 18_000)
     await new Promise((r) => window.setTimeout(r, 400))
     return rewarded ? { ok: true } : { ok: false, reason: 'skipped' }

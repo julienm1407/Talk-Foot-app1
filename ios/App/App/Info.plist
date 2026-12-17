@@ -85,7 +85,7 @@
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-3053581713947053~2580619111</string>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>Talk Foot utilise cet identifiant pour afficher des publicités plus pertinentes.</string>
+	<string>Ton identifiant sert à afficher des publicités plus adaptées. Tu peux refuser : tu verras quand même des pubs, mais moins ciblées. Talk Foot reste gratuit grâce à elles.</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict><key>SKAdNetworkIdentifier</key><string>cstr6suwn9.skadnetwork</string></dict>

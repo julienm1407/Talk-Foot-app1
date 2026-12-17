@@ -8,8 +8,8 @@ import {
 import {
   medalsForPackId,
   revenueCatApiKeyForPlatform,
+  revenueCatPackageForSubscription,
   revenueCatProductForMedalPack,
-  revenueCatProductForSubscription,
   subscriptionTierFromEntitlements,
 } from '../../config/revenueCatCatalog'
 import { nativePlatform, usesStoreBilling } from '../../utils/nativePlatform'
@@ -88,34 +88,15 @@ export async function logoutRevenueCatUser(): Promise<void> {
   }
 }
 
-async function findPackageByProductId(productId: string): Promise<PurchasesPackage | null> {
+async function currentOfferingPackages(): Promise<PurchasesPackage[]> {
   const offerings = await Purchases.getOfferings()
-  const currentCount = offerings.current?.availablePackages?.length ?? 0
-  const allCount = Object.values(offerings.all ?? {}).reduce(
-    (n, o) => n + (o?.availablePackages?.length ?? 0),
-    0,
-  )
-  if (currentCount === 0 && allCount === 0) {
-    const empty = new Error('play_offering_empty')
-    empty.name = 'play_offering_empty'
-    throw empty
-  }
-  const current = offerings.current
-  const pools: PurchasesPackage[] = []
-  if (current?.availablePackages?.length) pools.push(...current.availablePackages)
-  for (const offering of Object.values(offerings.all ?? {})) {
-    if (offering?.availablePackages?.length) pools.push(...offering.availablePackages)
-  }
-  return (
-    pools.find((p) => {
-      const id = p.product.identifier
-      return id === productId || id.startsWith(`${productId}:`)
-    }) ?? null
-  )
+  return offerings.current?.availablePackages ?? []
 }
 
-function matchesProductId(identifier: string, productId: string): boolean {
-  return identifier === productId || identifier.startsWith(`${productId}:`)
+/** Abonnement : package RevenueCat (`ultra_monthly` / `ambassador_monthly`), pas le product id Play. */
+async function findSubscriptionPackage(packageIdentifier: string): Promise<PurchasesPackage | null> {
+  const packages = await currentOfferingPackages()
+  return packages.find((p) => p.identifier === packageIdentifier) ?? null
 }
 
 /**
@@ -130,26 +111,34 @@ async function purchaseAndroidSubscriptionOption(product: PurchasesStoreProduct)
   return true
 }
 
-async function purchaseByProductId(productId: string): Promise<void> {
-  const pkg = await findPackageByProductId(productId)
-  if (pkg) {
-    if (await purchaseAndroidSubscriptionOption(pkg.product)) return
-    await Purchases.purchasePackage({ aPackage: pkg })
-    return
+async function purchaseSubscriptionPackage(packageIdentifier: string): Promise<void> {
+  const pkg = await findSubscriptionPackage(packageIdentifier)
+  if (!pkg) {
+    const err = new Error('product_not_in_offering')
+    err.name = 'product_not_in_offering'
+    throw err
   }
+  if (await purchaseAndroidSubscriptionOption(pkg.product)) return
+  await Purchases.purchasePackage({ aPackage: pkg })
+}
 
+/**
+ * Packs médailles : produits consommables, absents de l’offering Current.
+ * Achat par product id store (`talkfoot_medals_20`, …) via getProducts.
+ */
+async function purchaseMedalProduct(productId: string): Promise<void> {
   const { products } = await Purchases.getProducts({
-    productIdentifiers: [productId, `${productId}:monthly`, `${productId}:default`],
-    type: PRODUCT_CATEGORY.SUBSCRIPTION,
+    productIdentifiers: [productId],
+    type: PRODUCT_CATEGORY.NON_SUBSCRIPTION,
   })
   const product =
-    products.find((p) => matchesProductId(p.identifier, productId)) ?? products[0]
+    products.find((p) => p.identifier === productId || p.identifier.startsWith(`${productId}:`)) ??
+    products[0]
   if (!product) {
     const err = new Error('product_not_in_offering')
     err.name = 'product_not_in_offering'
     throw err
   }
-  if (await purchaseAndroidSubscriptionOption(product)) return
   await Purchases.purchaseStoreProduct({ product })
 }
 
@@ -198,11 +187,11 @@ export async function purchaseSubscriptionWithStore(
 ): Promise<StorePurchaseResult> {
   const ready = await ensureReady()
   if (!ready.ok) return { ok: false, error: ready.error }
-  const productId = revenueCatProductForSubscription(tier)
-  if (!productId) return { ok: false, error: 'unknown_product' }
+  const packageIdentifier = revenueCatPackageForSubscription(tier)
+  if (!packageIdentifier) return { ok: false, error: 'unknown_product' }
 
   try {
-    await purchaseByProductId(productId)
+    await purchaseSubscriptionPackage(packageIdentifier)
     const { customerInfo } = await Purchases.getCustomerInfo()
     const active = Object.keys(customerInfo.entitlements.active ?? {})
     const fromEntitlements = subscriptionTierFromEntitlements(active)
@@ -221,7 +210,7 @@ export async function purchaseMedalPackWithStore(packId: string): Promise<StoreP
   if (!productId || medals <= 0) return { ok: false, error: 'unknown_pack' }
 
   try {
-    await purchaseByProductId(productId)
+    await purchaseMedalProduct(productId)
     return { ok: true, kind: 'medal_pack', packId, medals }
   } catch (err) {
     if (isUserCancelled(err)) return { ok: false, error: 'cancelled', cancelled: true }

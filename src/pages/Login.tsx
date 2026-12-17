@@ -177,10 +177,7 @@ export function LoginPage() {
     setOauthLoading(true)
     const label = provider === 'apple' ? 'Apple' : 'Google'
     try {
-      const ok = await loginWithOAuthProvider(provider)
-      if (!ok) {
-        setError(`Connexion ${label} impossible. Le détail est affiché au-dessus.`)
-      }
+      await loginWithOAuthProvider(provider)
     } catch (err) {
       setError(err instanceof Error ? err.message : `Connexion ${label} impossible.`)
     } finally {

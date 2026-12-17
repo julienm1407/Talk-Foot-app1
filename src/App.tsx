@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
 import { AdsenseScriptLoader } from './components/ads/AdsenseScriptLoader'
+import { AdsConsentHost } from './components/ads/AdsConsentHost'
 import { InterstitialAdsHost } from './components/ads/InterstitialAdsHost'
 import { PageLoader } from './components/ui/PageLoader'
 import { AppShell } from './layout/AppShell'
@@ -174,6 +175,7 @@ export default function App() {
       <OAuthCallbackCatch />
       <RevenueCatIdentityBridge />
       <FrenchSpellcheckRoot />
+      <AdsConsentHost />
       <InterstitialAdsHost />
       <AdsenseScriptLoader />
       <Routes>

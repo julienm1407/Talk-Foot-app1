@@ -33,8 +33,8 @@ function errorMessageFr(code: string | undefined, cancelled?: boolean): string {
     case 'play_offering_empty':
     case 'product_not_in_offering':
       return ios
-        ? 'Produit App Store introuvable. Dans RevenueCat : produits Apple (pas Test Store) dans l’offering Current.'
-        : 'Produit Play introuvable. Dans RevenueCat : produits Google Play (pas Test Store) dans l’offering Current, et JSON service account validé (plus de « could not check »).'
+        ? 'Formule introuvable. Offering Current : packages ultra_monthly et ambassador_monthly.'
+        : 'Formule introuvable. Offering Current : packages ultra_monthly et ambassador_monthly (ne pas chercher talkfoot_ultra_monthly sur Play).'
     case 'unknown_product':
     case 'unknown_pack':
       return 'Produit inconnu.'
@@ -42,8 +42,8 @@ function errorMessageFr(code: string | undefined, cancelled?: boolean): string {
       const raw = (code ?? '').trim()
       if (/offering|product_not|couldn'?t find|not found|no products/i.test(raw)) {
         return ios
-          ? 'Produit App Store introuvable. Dans RevenueCat, importe les IDs talkfoot_medals_… / talkfoot_ultra_monthly dans l’offering Current (store Apple).'
-          : 'Produit Play introuvable. Dans RevenueCat, importe talkfoot_medals_20 (etc.) et mets-les dans l’offering Current.'
+          ? 'Produit introuvable. Formules : packages ultra_monthly et ambassador_monthly. Médailles : produits talkfoot_medals_… importés dans RevenueCat.'
+          : 'Produit introuvable. Formules : packages ultra_monthly et ambassador_monthly. Médailles : produits talkfoot_medals_… importés dans RevenueCat.'
       }
       if (/\b23\b|configuration/i.test(raw)) {
         return ios

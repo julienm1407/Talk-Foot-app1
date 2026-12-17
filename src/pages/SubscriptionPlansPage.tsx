@@ -23,7 +23,7 @@ const PRIVACY_URL = 'https://talk-foot.com/privacy'
 
 function planDurationLabel(id: SubscriptionTierId): string {
   if (id === 'freemium') return 'Gratuit'
-  return 'Mensuel'
+  return '1 mois'
 }
 
 export function SubscriptionPlansPage() {

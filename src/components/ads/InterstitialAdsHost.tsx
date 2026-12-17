@@ -12,6 +12,10 @@ function isNoAutoInterstitialPath(path: string): boolean {
   return (
     isLiveMatchPath(path) ||
     path.startsWith('/debate/') ||
+    path.startsWith('/group/') ||
+    path.startsWith('/formules') ||
+    path.startsWith('/abonnement') ||
+    path.startsWith('/boutique/medailles') ||
     path.startsWith('/login')
   )
 }

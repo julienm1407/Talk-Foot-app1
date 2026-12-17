@@ -10,6 +10,17 @@ import { medalPacks } from '../data/shop'
  * - `ambassador`   → formule Ambassadeur
  * (les packs médailles = produits non-consommables / consommables one-shot)
  */
+/**
+ * Packages de l’offering RevenueCat « Current ».
+ * L’achat d’abonnement passe par ces identifiants, pas par le product id store.
+ * Android Ultra est `talkfoot_ultra_montly:ultra-montly` (sans h) : le comparer
+ * à `talkfoot_ultra_monthly` rate le package.
+ */
+export const REVENUECAT_PACKAGE = {
+  supporter_plus: 'ultra_monthly',
+  ambassador: 'ambassador_monthly',
+} as const
+
 export const REVENUECAT_PRODUCT = {
   subscription: {
     supporter_plus: 'talkfoot_ultra_monthly',
@@ -32,6 +43,13 @@ export const REVENUECAT_ENTITLEMENT = {
 
 export type RevenueCatSubscriptionKey = keyof typeof REVENUECAT_PRODUCT.subscription
 export type RevenueCatMedalPackKey = keyof typeof REVENUECAT_PRODUCT.medalPack
+
+export function revenueCatPackageForSubscription(
+  tier: Exclude<SubscriptionTierId, 'freemium'>,
+): string | null {
+  if (tier !== 'supporter_plus' && tier !== 'ambassador') return null
+  return REVENUECAT_PACKAGE[tier]
+}
 
 export function revenueCatProductForSubscription(
   tier: Exclude<SubscriptionTierId, 'freemium'>,
