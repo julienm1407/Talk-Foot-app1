@@ -15,7 +15,8 @@ const NAME_ALIASES: { test: RegExp; label: string }[] = [
   { test: /\b(borussia\s+)?dortmund\b/i, label: 'Dortmund' },
   { test: /lillestr[øo]m/i, label: 'Lillestrøm' },
   { test: /\bolympiak?os\b|\bolympiacos\b/i, label: 'Olympiakos' },
-  { test: /olympique de marseille|\bmarseille\b/i, label: 'OM' },
+  { test: /endoume/i, label: 'Endoume' },
+  { test: /olympique\s+(de\s+)?marseille/i, label: 'OM' },
   { test: /olympique lyonnais|\blyon\b/i, label: 'OL' },
   { test: /\blille(\s+osc)?\b/i, label: 'Lille' },
   { test: /union\s+saint[- ]gilloise|saint[- ]gilloise/i, label: 'Union Saint-Gilloise' },
@@ -32,7 +33,8 @@ const NAME_ALIASES: { test: RegExp; label: string }[] = [
 const SHORT_CODES: { test: RegExp; code: string }[] = [
   { test: /lillestr[øo]m/i, code: 'LSK' },
   { test: /\bolympiak?os\b|\bolympiacos\b/i, code: 'OLY' },
-  { test: /olympique de marseille|\bmarseille\b/i, code: 'OM' },
+  { test: /endoume/i, code: 'Endoume' },
+  { test: /olympique\s+(de\s+)?marseille/i, code: 'OM' },
   { test: /olympique lyonnais|\blyon\b/i, code: 'OL' },
   { test: /\blille(\s+osc)?\b/i, code: 'LIL' },
 ]

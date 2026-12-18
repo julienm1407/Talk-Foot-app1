@@ -3,6 +3,7 @@ import { findTeamById } from '../../data/teamLookup'
 import type { Match } from '../../types/match'
 import type { SmFixture } from './types'
 import { smFixtureToMatch } from './transformSportMonksToMatch'
+import { translateSportMonksPhaseLabel } from '../../utils/sportMonksRoundFr'
 
 type CrestFallback = {
   id: string
@@ -68,6 +69,8 @@ export type TeamScheduleFixtureRow = {
 export function formatScheduleRoundLabel(roundName: string | undefined): string {
   if (roundName == null || !String(roundName).trim()) return '—'
   const t = String(roundName).trim()
+  const phase = translateSportMonksPhaseLabel(t)
+  if (phase !== t) return phase
   if (/^\d{1,2}$/.test(t)) return `${t}e journée`
   const regular = t.match(/regular\s*season\s*[·\-]?\s*(\d{1,2})/i)
   if (regular?.[1]) return `${regular[1]}e journée`

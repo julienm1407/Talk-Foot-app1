@@ -1,4 +1,5 @@
 import { competitionThemes } from '../data/competitionThemes'
+import { translateSportMonksPhaseLabel } from './sportMonksRoundFr'
 
 export function competitionFullName(competitionId: string, fallback?: string): string {
   return competitionThemes[competitionId]?.name ?? fallback ?? competitionId
@@ -11,7 +12,7 @@ export function formatCompetitionRoundLabel(
   fallbackCompetitionName?: string,
 ): string {
   const name = competitionFullName(competitionId, fallbackCompetitionName)
-  const raw = roundName?.trim()
+  const raw = translateSportMonksPhaseLabel(roundName)
   if (!raw) return name
   const regular = raw.match(/regular\s*season\s*[·\-]?\s*(\d{1,2})/i)
   const digitsOnly = /^\d{1,2}$/.test(raw) ? raw : null
@@ -28,7 +29,11 @@ export function formatCompetitionRoundLabel(
 
 /** « J14 » / tour en clair — jamais « L1 » / « C1 ». */
 export function compactJourneeLabel(roundName?: string, stageName?: string): string | null {
-  const raw = `${roundName ?? ''} ${stageName ?? ''}`.trim()
+  const raw = [
+    ...new Set(
+      [roundName, stageName].map((part) => translateSportMonksPhaseLabel(part)).filter(Boolean),
+    ),
+  ].join(' ')
   if (!raw) return null
   const regular = raw.match(/regular\s*season\s*[·\-]?\s*(\d{1,2})/i)
   const j = raw.match(/j(?:ournée)?\s*(\d{1,2})/i)

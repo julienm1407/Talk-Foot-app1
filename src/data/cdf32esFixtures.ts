@@ -56,8 +56,59 @@ const ROWS: Array<[string, string, string, string, string, string, string]> = [
   ['2026-12-20T17:30:00+01:00', 'lens', 'RC Lens', 'Lens', 'reipertswiller', 'US Reipertswiller', 'Reipertswiller'],
 ]
 
-function pairKey(a: string, b: string): string {
-  return [a, b].sort().join('|')
+const STOP = new Set([
+  'fc', 'us', 'usm', 'as', 'sc', 'rc', 'ac', 'ogc', 'co', 'de', 'du', 'des', 'la', 'le', 'les',
+  'club', 'foot', 'football', 'stade', 'sporting', 'olympique', 'olympic', 'the', 'and', 'et',
+])
+
+/** Écart max entre une saisie manuelle et la fixture SportMonks du même match. */
+const KICKOFF_WINDOW_MS = 48 * 60 * 60 * 1000
+
+function fold(s: string): string {
+  return s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+}
+
+function nameTokens(s: string): string[] {
+  return fold(s)
+    .replace(/['’]/g, ' ')
+    .split(/[^a-z0-9]+/)
+    .filter((token) => token.length >= 3 && !STOP.has(token))
+}
+
+function namesClose(a: string, b: string): boolean {
+  const left = nameTokens(a)
+  const right = nameTokens(b)
+  if (!left.length || !right.length) return false
+  for (const x of left) {
+    for (const y of right) {
+      if (x === y) return true
+      let shared = 0
+      const n = Math.min(x.length, y.length)
+      while (shared < n && x[shared] === y[shared]) shared += 1
+      if (shared >= 4) return true
+    }
+  }
+  return false
+}
+
+function teamText(team: { name: string; shortName?: string }): string {
+  return `${team.name} ${team.shortName ?? ''}`
+}
+
+function isManualCdf(match: Match): boolean {
+  return match.id.startsWith('m-cdf-') || (match.competition.id === 'cdf' && match.provider !== 'sportmonks')
+}
+
+/** Même coupe, coup d’envoi proche, et les deux équipes (noms proches, dans un sens ou l’autre). */
+export function cdfFixturesCorrespond(a: Match, b: Match): boolean {
+  if (a.competition.id !== 'cdf' || b.competition.id !== 'cdf') return false
+  const da = Date.parse(a.kickoffAt)
+  const db = Date.parse(b.kickoffAt)
+  if (!Number.isFinite(da) || !Number.isFinite(db)) return false
+  if (Math.abs(da - db) > KICKOFF_WINDOW_MS) return false
+  const direct = namesClose(teamText(a.home), teamText(b.home)) && namesClose(teamText(a.away), teamText(b.away))
+  const swap = namesClose(teamText(a.home), teamText(b.away)) && namesClose(teamText(a.away), teamText(b.home))
+  return direct || swap
 }
 
 export function coupeDeFrance32esMatches(now = new Date()): Match[] {
@@ -79,16 +130,61 @@ export function coupeDeFrance32esMatches(now = new Date()): Match[] {
   })
 }
 
+/**
+ * Tribune manuelle → tribune SportMonks déjà partagée.
+ * À garder aligné avec supabase/migrations/20261218120000_cdf_manual_tribune_aliases.sql
+ */
+export const CDF_MANUAL_CHANNEL_ALIASES: Readonly<Record<string, string>> = {
+  'm-cdf-oberlauterbach-strasbourg': 'm-sm-19912745',
+  'm-cdf-versailles-nantes': 'm-sm-19912752',
+  'm-cdf-bayonne-angers': 'm-sm-19912727',
+  'm-cdf-stadbordelais-lorient': 'm-sm-19912749',
+  'm-cdf-clermont-redstar': 'm-sm-19912733',
+  'm-cdf-nice-toulouse': 'm-sm-19912744',
+  'm-cdf-pontarlier-stetienne': 'm-sm-19912736',
+  'm-cdf-ulis-stouen': 'm-sm-19912753',
+  'm-cdf-chambly-epinal': 'm-sm-19912739',
+  'm-cdf-reims-rouen': 'm-sm-19912729',
+  'm-cdf-montpellier-tamponnaise': 'm-sm-19912725',
+  'm-cdf-nimes-cannes': 'm-sm-19912734',
+  'm-cdf-limonest-annecy': 'm-sm-19912732',
+  'm-cdf-stpryve-orleans': 'm-sm-19912751',
+  'm-cdf-lannion-lemans': 'm-sm-19912737',
+  'm-cdf-cosne-auxerre': 'm-sm-19912740',
+  'm-cdf-stpauljarez-troyes': 'm-sm-19912722',
+  'm-cdf-chateaubriant-brest': 'm-sm-19912742',
+  'm-cdf-racingclubfrance-lehavre': 'm-sm-19912723',
+  'm-cdf-milizac-psg': 'm-sm-19912743',
+  'm-cdf-castanet-om': 'm-sm-19912747',
+  'm-cdf-sable-rennes': 'm-sm-19912724',
+  'm-cdf-lyon-nancy': 'm-sm-19912726',
+  'm-cdf-valenciennes-lille': 'm-sm-19912748',
+  'm-cdf-parisfc-sochaux': 'm-sm-19912741',
+  'm-cdf-riviera-monaco': 'm-sm-19912728',
+  'm-cdf-fleury-concarneau': 'm-sm-19912746',
+  'm-cdf-thaon-quevilly': 'm-sm-19912738',
+  'm-cdf-endoume-bourg': 'm-sm-19912730',
+  'm-cdf-saintomer-besancon': 'm-sm-19912735',
+  'm-cdf-bressuire-anglet': 'm-sm-19912731',
+  'm-cdf-lens-reipertswiller': 'm-sm-19912750',
+}
+
+export function cdfManualChannelTarget(matchId: string | undefined | null): string | null {
+  const id = matchId?.trim()
+  if (!id) return null
+  return CDF_MANUAL_CHANNEL_ALIASES[id] ?? null
+}
+
 export function mergeCoupeDeFrance32es(existing: Match[], now = new Date()): Match[] {
+  const sportMonks = existing.filter((m) => m.competition.id === 'cdf' && !isManualCdf(m))
+  const kept = existing.filter((m) => {
+    if (!isManualCdf(m)) return true
+    return !sportMonks.some((sm) => cdfFixturesCorrespond(m, sm))
+  })
   const manual = coupeDeFrance32esMatches(now)
-  const keys = new Set(
-    existing
-      .filter((m) => m.competition.id === 'cdf')
-      .map((m) => pairKey(m.home.id, m.away.id)),
+  const extra = manual.filter(
+    (m) => !kept.some((k) => k.id === m.id || (k.competition.id === 'cdf' && cdfFixturesCorrespond(m, k))),
   )
-  const extra = manual.filter((m) => !keys.has(pairKey(m.home.id, m.away.id)))
-  if (!extra.length) return existing
-  return [...existing, ...extra].sort(
-    (a, b) => Date.parse(a.kickoffAt) - Date.parse(b.kickoffAt),
-  )
+  const merged = extra.length ? [...kept, ...extra] : kept
+  return merged.sort((a, b) => Date.parse(a.kickoffAt) - Date.parse(b.kickoffAt))
 }

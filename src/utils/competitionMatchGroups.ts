@@ -1,5 +1,6 @@
 import type { Match } from '../types/match'
 import { MATCH_DISPLAY_TIME_ZONE, matchCalendarDayKeyParis } from './time'
+import { translateSportMonksPhaseLabel } from './sportMonksRoundFr'
 
 export function matchRoundNumber(match: Match): number {
   const raw = `${match.roundName ?? ''} ${match.stageName ?? ''}`.trim()
@@ -12,7 +13,7 @@ export function matchRoundNumber(match: Match): number {
 
 export function matchRoundHeading(match: Match, n = matchRoundNumber(match)): string {
   if (n > 0) return `Journée ${n}`
-  return (match.roundName || match.stageName || 'Matchs').trim()
+  return translateSportMonksPhaseLabel(match.roundName || match.stageName || 'Matchs') || 'Matchs'
 }
 
 export function formatCompetitionDayHeading(iso: string): string {

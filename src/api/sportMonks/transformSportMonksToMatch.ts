@@ -12,6 +12,7 @@ import type { SmFixture, SmLeague, SmScoreRow } from './types'
 import { normalizeSmFixtureIncludes } from './normalizeSmFixtureIncludes'
 import { coerceElapsedLiveStatus } from '../../utils/footballMatchAttention'
 import { shortNameFromApiTeamName } from '../../utils/teamCardLabel'
+import { translateSportMonksPhaseLabel } from '../../utils/sportMonksRoundFr'
 
 const LIVE_STATE_IDS = new Set([2, 3, 4, 6, 9, 21, 22, 25])
 const FINISHED_STATE_IDS = new Set([5, 7, 8, 10, 12, 14, 15, 17])
@@ -584,8 +585,8 @@ export function smFixtureToMatch(f: SmFixture): Match {
       : typeof fx.round_id === 'number'
         ? fx.round_id
         : undefined
-  const roundName = fx.round?.name?.trim() || undefined
-  const stageName = fx.stage?.name?.trim() || undefined
+  const roundName = translateSportMonksPhaseLabel(fx.round?.name) || undefined
+  const stageName = translateSportMonksPhaseLabel(fx.stage?.name) || undefined
   const venueName = fx.venue?.name?.trim() || undefined
 
   const base: Match = {

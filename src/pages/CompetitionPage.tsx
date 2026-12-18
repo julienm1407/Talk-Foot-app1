@@ -15,6 +15,7 @@ import {
 } from '../data/leagueStandings'
 import { competitionThemes } from '../data/competitionThemes'
 import { competitionFullName } from '../utils/competitionRoundLabel'
+import { translateSportMonksPhaseLabel } from '../utils/sportMonksRoundFr'
 import { TALKFOOT_COMP_COUNTRY, TALKFOOT_COMP_FLAG } from '../data/talkFootCompetitions'
 import { CompetitionMark } from '../components/brand/CompetitionMark'
 import { CompactStandingsTable } from '../components/rankings/CompactStandingsTable'
@@ -345,7 +346,7 @@ export function CompetitionPage() {
           ) : (
             Object.entries(
               pool.reduce<Record<string, typeof pool>>((acc, m) => {
-                const key = m.roundName || m.stageName || 'Tours'
+                const key = translateSportMonksPhaseLabel(m.roundName || m.stageName) || 'Tours'
                 acc[key] = [...(acc[key] ?? []), m]
                 return acc
               }, {}),

@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
-import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { cdfManualChannelTarget } from './data/cdf32esFixtures'
 import { AdsenseScriptLoader } from './components/ads/AdsenseScriptLoader'
 import { AdsConsentHost } from './components/ads/AdsConsentHost'
 import { InterstitialAdsHost } from './components/ads/InterstitialAdsHost'
@@ -71,6 +72,18 @@ function RouteSuspense({ children }: { children: ReactNode }) {
 function RevenueCatIdentityBridge() {
   useRevenueCatIdentity()
   return null
+}
+
+/** Ancienne tribune Coupe de France saisie à la main → tribune SportMonks (liens déjà partagés). */
+function CdfManualChannelRedirect({ children }: { children: ReactNode }) {
+  const { matchId } = useParams()
+  const location = useLocation()
+  const target = cdfManualChannelTarget(matchId)
+  if (matchId && target && target !== matchId) {
+    const nextPath = location.pathname.replace(`/channel/${matchId}`, `/channel/${target}`)
+    return <Navigate to={`${nextPath}${location.search}${location.hash}`} replace />
+  }
+  return children
 }
 
 /** Ancienne URL Stripe (`/boutique/packs-medailles`) → page réelle, en gardant `?checkout=&session_id=`. */
@@ -264,17 +277,21 @@ export default function App() {
           <Route
             path="channel/:matchId/stade"
             element={
-              <RequireAuthRoute>
-                <ChannelStadiumPage />
-              </RequireAuthRoute>
+              <CdfManualChannelRedirect>
+                <RequireAuthRoute>
+                  <ChannelStadiumPage />
+                </RequireAuthRoute>
+              </CdfManualChannelRedirect>
             }
           />
           <Route
             path="channel/:matchId"
             element={
-              <RouteSuspense>
-                <ChannelPage />
-              </RouteSuspense>
+              <CdfManualChannelRedirect>
+                <RouteSuspense>
+                  <ChannelPage />
+                </RouteSuspense>
+              </CdfManualChannelRedirect>
             }
           />
           <Route

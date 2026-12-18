@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Bet } from '../types/bet'
 import type { Match } from '../types/match'
+import { CDF_MANUAL_CHANNEL_ALIASES } from '../data/cdf32esFixtures'
 import { useMatches } from '../contexts/MatchesContext'
 import { useUserBets } from './useUserBets'
 import { readMatchesSessionCache } from '../utils/matchesSessionCache'
@@ -27,6 +28,10 @@ export function useBetMatchesMap(bets: Bet[]) {
   const liveById = useMemo(() => {
     const map = new Map<string, Match>()
     for (const m of matches) map.set(m.id, m)
+    for (const [manualId, sportMonksId] of Object.entries(CDF_MANUAL_CHANNEL_ALIASES)) {
+      const sportMonks = map.get(sportMonksId)
+      if (sportMonks) map.set(manualId, sportMonks)
+    }
     for (const m of readMatchesSessionCache()) {
       if (!map.has(m.id)) map.set(m.id, m)
     }
@@ -81,6 +86,17 @@ export function useBetMatchesMap(bets: Bet[]) {
   useEffect(() => {
     const patches: Bet[] = []
     for (const bet of bets) {
+      const canonical = CDF_MANUAL_CHANNEL_ALIASES[bet.matchId]
+      if (canonical && canonical !== bet.matchId) {
+        const match = liveById.get(canonical) ?? liveById.get(bet.matchId)
+        patches.push({
+          ...bet,
+          matchId: canonical,
+          ...(match && !bet.matchLabel ? { matchLabel: enrichBetWithMatchLabel(bet, match).matchLabel } : {}),
+        })
+        backfilledRef.current.add(bet.id)
+        continue
+      }
       if (bet.matchLabel || backfilledRef.current.has(bet.id)) continue
       const match = liveById.get(bet.matchId)
       if (!match) continue
@@ -93,7 +109,7 @@ export function useBetMatchesMap(bets: Bet[]) {
       let changed = false
       const next = prev.map((b) => {
         const patch = patches.find((p) => p.id === b.id)
-        if (!patch || patch.matchLabel === b.matchLabel) return b
+        if (!patch || (patch.matchId === b.matchId && patch.matchLabel === b.matchLabel)) return b
         changed = true
         return patch
       })

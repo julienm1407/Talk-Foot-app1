@@ -1,4 +1,5 @@
 import { CLUB_OFFICIAL_LOGO_BY_ID } from '../data/clubOfficialLogoUrls'
+import { SPORTMONKS_TEAM_LOGO_OVERRIDE_BY_ID } from '../data/sportMonksTeamLogoOverrides'
 import { LEAGUE_OFFICIAL_LOGO_BY_ID, resolveLeagueLogoUrl as resolveLeagueLogoFromData } from '../data/leagueOfficialLogoUrls'
 import { SM_LEAGUE_ID_BY_TALKFOOT_COMP } from '../api/footballApi'
 import { SPORTMONKS_TEAM_ID_BY_CLUB_ID } from '../data/sportMonksKnownTeamIds'
@@ -48,6 +49,10 @@ export function resolveTeamLogoUrl(
   clubId: string,
   opts?: { apiLogoUrl?: string | null; sportMonksTeamId?: number },
 ): string | null {
+  const override =
+    opts?.sportMonksTeamId != null ? SPORTMONKS_TEAM_LOGO_OVERRIDE_BY_ID[opts.sportMonksTeamId] : undefined
+  if (override) return override
+
   const id = normalizeCatalogClubId(clubId)
   const official = CLUB_OFFICIAL_LOGO_BY_ID[id]
   if (official && isBundledOfficialLogo(official)) return official
