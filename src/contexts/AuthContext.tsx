@@ -12,6 +12,7 @@ import { isAdminEmail } from '../config/adminAccess'
 import { hashPasswordForStorage, verifyPasswordAgainstStored } from '../utils/passwordHash'
 import { isSupabaseConfigured } from '../lib/supabase/isEnabled'
 import { getSupabaseBrowserClient } from '../lib/supabase/client'
+import { isSupabaseOAuthProviderEnabled } from '../lib/supabase/oauthProviderEnabled'
 import {
   invalidateSupabaseChatSessionCache,
   resumeAnonymousSignIn,
@@ -683,9 +684,25 @@ function SupabaseAuthProvider({ children }: { children: ReactNode }) {
           setAuthNotice('Connexion Apple annulée.')
           return false
         }
+        if (/provider is not enabled|unsupported provider/i.test(msg)) {
+          setAuthNotice(
+            'La connexion Apple n’est pas encore activée. Réessaie plus tard, ou connecte-toi avec Google ou ton email.',
+          )
+          return false
+        }
         setAuthNotice(msg)
         return false
       }
+    }
+    const providerOn = await isSupabaseOAuthProviderEnabled(provider)
+    if (providerOn === false) {
+      resumeAnonymousSignIn()
+      setAuthNotice(
+        provider === 'apple'
+          ? 'La connexion Apple n’est pas encore activée. Réessaie plus tard, ou connecte-toi avec Google ou ton email.'
+          : 'La connexion Google n’est pas encore activée. Réessaie plus tard, ou connecte-toi avec ton email.',
+      )
+      return false
     }
     const redirectTo = getSupabaseOAuthRedirectTo()
     const { data, error } = await sb.auth.signInWithOAuth({
@@ -698,7 +715,13 @@ function SupabaseAuthProvider({ children }: { children: ReactNode }) {
     })
     if (error) {
       resumeAnonymousSignIn()
-      setAuthNotice(error.message)
+      setAuthNotice(
+        /provider is not enabled|unsupported provider/i.test(error.message)
+          ? provider === 'apple'
+            ? 'La connexion Apple n’est pas encore activée. Réessaie plus tard, ou connecte-toi avec Google ou ton email.'
+            : 'La connexion Google n’est pas encore activée. Réessaie plus tard, ou connecte-toi avec ton email.'
+          : error.message,
+      )
       return false
     }
     if (Capacitor.isNativePlatform() && data?.url) {

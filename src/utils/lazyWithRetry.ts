@@ -66,7 +66,9 @@ export function lazyWithRetry<T extends ComponentType<unknown>>(
           const native =
             typeof document !== 'undefined' &&
             document.documentElement.classList.contains('tf-native-shell')
-          if (!native && canReloadForChunkError()) {
+          const iosWeb =
+            typeof navigator !== 'undefined' && /iP(hone|ad|od)/.test(navigator.userAgent)
+          if (!native && !iosWeb && canReloadForChunkError()) {
             markChunkReloadAttempt()
             window.location.reload()
             return new Promise(() => {})

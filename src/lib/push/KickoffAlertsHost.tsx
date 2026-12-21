@@ -5,6 +5,7 @@ import { useFanPreferences } from '../../contexts/FanPreferencesContext'
 import { useMatches } from '../../contexts/MatchesContext'
 import { getSupabaseBrowserClient } from '../supabase/client'
 import { useTalkFootCloudSession } from '../../hooks/useTalkFootCloudSession'
+import { routerNavigateTo } from '../../utils/hardNavigate'
 import {
   deletePushDeviceToken,
   replaceKickoffWatches,
@@ -24,7 +25,16 @@ import {
 
 function pathFromOpenEvent(ev: Event): string | null {
   const href = (ev as CustomEvent<string>).detail
-  return typeof href === 'string' && href.startsWith('/') ? href : null
+  if (typeof href !== 'string' || !href.trim()) return null
+  const raw = href.trim()
+  if (raw.startsWith('/')) return raw
+  try {
+    const url = new URL(raw)
+    if (url.pathname.startsWith('/')) return `${url.pathname}${url.search}${url.hash}`
+  } catch {
+    /* ignore */
+  }
+  return null
 }
 
 /**
@@ -47,7 +57,7 @@ export function KickoffAlertsHost() {
   useEffect(() => {
     const onOpen = (ev: Event) => {
       const path = pathFromOpenEvent(ev)
-      if (path) navigate(path)
+      if (path) routerNavigateTo(navigate, path)
     }
     window.addEventListener('tf-open-path', onOpen)
     return () => window.removeEventListener('tf-open-path', onOpen)

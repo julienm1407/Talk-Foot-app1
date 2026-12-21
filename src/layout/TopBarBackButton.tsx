@@ -49,6 +49,11 @@ export function TopBarBackButton({
       aria-label={`Retour — ${back.label}`}
       onClick={(e) => {
         e.preventDefault()
+        const idx = window.history.state?.idx
+        if (typeof idx === 'number' && idx > 0) {
+          navigate(-1)
+          return
+        }
         routerNavigateTo(navigate, back.to)
       }}
     >

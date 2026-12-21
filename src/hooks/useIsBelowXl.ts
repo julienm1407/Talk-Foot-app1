@@ -10,6 +10,12 @@ function subscribe(cb: () => void) {
 }
 
 function getSnapshot() {
+  if (
+    typeof document !== 'undefined' &&
+    document.documentElement.classList.contains('tf-native-shell')
+  ) {
+    return true
+  }
   return window.matchMedia(QUERY).matches
 }
 

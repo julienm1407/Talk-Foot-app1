@@ -48,5 +48,21 @@ export function resolvePageBackTarget(pathname: string): PageBackTarget | null {
     return { to: '/', label: 'Accueil' }
   }
 
+  if (p === '/rankings') {
+    return { to: '/', label: 'Accueil' }
+  }
+
+  if (/^\/competition\/[^/]+$/.test(p)) {
+    return { to: '/rankings', label: 'Classements' }
+  }
+
+  if (/^\/joueur\/[^/]+$/.test(p)) {
+    return { to: '/match', label: 'Matchs' }
+  }
+
+  if (p === '/groups') {
+    return { to: '/', label: 'Accueil' }
+  }
+
   return null
 }

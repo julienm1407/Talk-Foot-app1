@@ -1118,6 +1118,25 @@ html[data-tf-appearance='light'] .tf-channel-live-light .text-sky-100\/90 {
   color: #2d4f6f !important;
 }
 
+html[data-tf-appearance='light'] .tf-channel-live-light .tf-channel-mobile-tabs {
+  border-color: rgba(15, 40, 70, 0.12) !important;
+  background: #ffffff !important;
+}
+
+html[data-tf-appearance='light'] .tf-channel-live-light .tf-channel-mobile-tabs button {
+  color: #1d3d5c !important;
+}
+
+html[data-tf-appearance='light'] .tf-channel-live-light .tf-channel-mobile-tabs button.bg-tf-cta {
+  color: #ffffff !important;
+}
+
+html[data-tf-appearance='light'] .tf-channel-live-light .tf-channel-mobile-panel {
+  border-color: rgba(15, 40, 70, 0.12) !important;
+  background: #ffffff !important;
+  color: #0a223a !important;
+}
+
 html[data-tf-appearance='light'] .tf-channel-live-light .tf-channel-chat-form input::placeholder {
   color: rgba(2, 52, 88, 0.58) !important;
 }
@@ -3046,6 +3065,35 @@ body::before {
   flex-shrink: 0;
 }
 
+/* Téléphone / app native : la nav desktop ne doit jamais remplacer la BottomNav. */
+@media (max-width: 1279px) {
+  .tf-app-topbar-primary {
+    display: none !important;
+  }
+}
+
+html.tf-native-shell .tf-app-topbar-primary {
+  display: none !important;
+}
+
+html.tf-native-shell .tf-bottom-nav-more-sheet {
+  display: block !important;
+}
+
+html.tf-native-shell .tf-app-bottomnav-mobile-shell,
+html.tf-on-profile .tf-app-bottomnav-mobile-shell {
+  z-index: 2147482860 !important;
+  pointer-events: auto !important;
+}
+
+html.tf-on-profile .tf-profile-page-scroll {
+  /* Le scroll profil reste sous les barres portail, sans voler leurs taps. */
+  z-index: 0;
+  isolation: auto;
+  transform: none;
+  -webkit-transform: none;
+}
+
 /* Legacy — conservé pour compatibilité si rendu inline */
 .tf-app-bottomnav-shell {
   position: fixed !important;
@@ -3093,7 +3141,7 @@ body::before {
 
 .tf-pronostic-page-scroll {
   overscroll-behavior-y: none;
-  -webkit-overflow-scrolling: touch;
+  -webkit-overflow-scrolling: auto;
 }
 
 .tf-profile-page-scroll a,
@@ -3672,7 +3720,8 @@ html.tf-native-shell body {
   min-height: 100dvh;
 }
 
-html.tf-native-shell .tf-mobile-app-shell .tf-app-topbar {
-  padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+html.tf-native-shell .tf-app-topbar {
+  /* Portail body : le sélecteur shell ne s’applique plus. Une seule source = --tf-sys-top-inset. */
+  padding-top: var(--tf-sys-top-inset, env(safe-area-inset-top, 0px));
 }
 

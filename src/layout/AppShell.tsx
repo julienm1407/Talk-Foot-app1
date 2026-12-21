@@ -96,7 +96,7 @@ export function AppShell() {
         return
       }
       if (url.origin !== window.location.origin) return
-      if (!url.pathname.startsWith('/channel/')) return
+      if (!url.pathname.startsWith('/')) return
       const next = `${url.pathname}${url.search}${url.hash}`
       const current = `${window.location.pathname}${window.location.search}${window.location.hash}`
       event.preventDefault()
@@ -112,13 +112,17 @@ export function AppShell() {
     root.classList.remove('tf-keyboard-open', 'tf-keyboard-overlay')
     root.style.setProperty('--tf-keyboard-offset', '0px')
     document.body.style.overflow = ''
-  }, [location.pathname])
+    root.classList.toggle('tf-on-profile', isProfile)
+    return () => root.classList.remove('tf-on-profile')
+  }, [location.pathname, isProfile])
 
   /** Précharger les chunks fréquents pour éviter un PageLoader long. */
   useEffect(() => {
     const id = window.setTimeout(() => {
       void import('../pages/Calendar')
       void import('../pages/Boutique')
+      void import('../pages/Channel')
+      void import('../pages/PronosticHub')
     }, 800)
     return () => window.clearTimeout(id)
   }, [])
@@ -226,7 +230,7 @@ export function AppShell() {
                 ? 'tf-profile-page-scroll [-webkit-overflow-scrolling:auto]'
                 : isPronostic
                   ? 'tf-pronostic-page-scroll'
-                  : '[-webkit-overflow-scrolling:touch]',
+                  : '[-webkit-overflow-scrolling:auto]',
               'w-full min-w-0 max-w-full px-[var(--tf-page-gutter)] pt-5 sm:pt-7',
               mainBottomPadMobile,
             )}

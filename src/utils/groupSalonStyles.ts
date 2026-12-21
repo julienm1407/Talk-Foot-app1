@@ -2,6 +2,10 @@ import type { CSSProperties } from 'react'
 import { GROUP_SALON_BG_PRESETS } from '../data/groupSalonPresets'
 import type { SupporterGroup } from '../types/group'
 
+function looksDarkSalonBackground(bg: string): boolean {
+  return /#0|#1[0-9a-f]|#020617|#050d18|#0b1220|#0f172a/i.test(bg)
+}
+
 /** Style du fil + bordure pour la carte chat d’une tribune groupe. */
 export function getGroupSalonChatSurfaceStyles(
   group: SupporterGroup,
@@ -37,10 +41,15 @@ export function getGroupSalonChatSurfaceStyles(
       backdrop.background = `linear-gradient(100deg, color-mix(in srgb, ${p} 12%, #fff), #f8fafc 55%)`
     }
   } else if (bd.mode === 'solid') {
-    backdrop.background = bd.color
+    backdrop.background = !dark && looksDarkSalonBackground(bd.color) ? '#f8fafc' : bd.color
   } else {
     const preset = GROUP_SALON_BG_PRESETS[bd.presetId]
-    Object.assign(backdrop, preset?.style ?? { background: '#f1f5f9' })
+    const presetBg = typeof preset?.style?.background === 'string' ? preset.style.background : ''
+    if (!dark && looksDarkSalonBackground(presetBg)) {
+      backdrop.background = `linear-gradient(100deg, color-mix(in srgb, ${t.primary} 12%, #fff), #f8fafc 55%)`
+    } else {
+      Object.assign(backdrop, preset?.style ?? { background: '#f1f5f9' })
+    }
   }
 
   return { backdrop, boxBorderColor }

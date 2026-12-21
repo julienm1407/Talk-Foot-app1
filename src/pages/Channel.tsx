@@ -3698,8 +3698,13 @@ function MatchChannelPage() {
 
   if (waitingRouteResolution) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#03172a] p-4">
-        <div className="rounded-xl border border-[#2f5f8f] bg-[#0b2440] px-4 py-3 text-center text-sm font-semibold text-sky-100">
+      <div className={cn('flex h-full w-full items-center justify-center p-4', L ? 'bg-white' : 'bg-[#03172a]')}>
+        <div
+          className={cn(
+            'rounded-xl border px-4 py-3 text-center text-sm font-semibold',
+            L ? 'border-tf-dark/10 bg-white text-[#0a223a]' : 'border-[#2f5f8f] bg-[#0b2440] text-sky-100',
+          )}
+        >
           Chargement du live…
         </div>
       </div>
@@ -3708,8 +3713,13 @@ function MatchChannelPage() {
 
   if (!match) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#03172a] p-4">
-        <div className="max-w-sm rounded-xl border border-[#2f5f8f] bg-[#0b2440] px-4 py-3 text-center text-sm font-semibold text-sky-100">
+      <div className={cn('flex h-full w-full items-center justify-center p-4', L ? 'bg-white' : 'bg-[#03172a]')}>
+        <div
+          className={cn(
+            'max-w-sm rounded-xl border px-4 py-3 text-center text-sm font-semibold',
+            L ? 'border-tf-dark/10 bg-white text-[#0a223a]' : 'border-[#2f5f8f] bg-[#0b2440] text-sky-100',
+          )}
+        >
           {routeNotFound && hasRouteMatchId
             ? 'Ce match est introuvable ou plus disponible dans le calendrier.'
             : 'Aucun match disponible pour le moment.'}
@@ -4036,7 +4046,7 @@ function MatchChannelPage() {
         </Link>
       ) : null}
       {showMobileChannelChrome ? (
-        <nav className="relative z-10 mt-2 flex gap-0.5 overflow-x-auto rounded-xl border border-white/12 bg-[#082038]/90 p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <nav className="tf-channel-mobile-tabs relative z-10 mt-2 flex gap-0.5 overflow-x-auto rounded-xl border border-white/12 bg-[#082038]/90 p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {(
             [
               ['tribune', 'Tribune'],
@@ -4063,7 +4073,7 @@ function MatchChannelPage() {
       {showMobileChannelChrome && channelView !== 'tribune' ? (
         <div
           className={cn(
-            'relative z-10 mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-[#3470a0]/35 bg-[#082038]/92 p-2.5 pb-[max(4.5rem,calc(3.25rem+var(--tf-sys-bottom-inset,48px)))]',
+            'tf-channel-mobile-panel relative z-10 mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-[#3470a0]/35 bg-[#082038]/92 p-2.5 pb-[max(4.5rem,calc(3.25rem+var(--tf-sys-bottom-inset,48px)))]',
             channelView === 'pronos' &&
               'tf-channel-mobile-paris tf-channel-mobile-sheet-panel--paris touch-pan-y',
           )}

@@ -32,6 +32,8 @@ export type PlayerCareerSpell = {
   start?: string
   end?: string | null
   current: boolean
+  /** Prêt (pas un transfert définitif). */
+  loan?: boolean
   /** club | national | unknown — best-effort (pas de donnée inventée). */
   scope?: 'club' | 'national' | 'unknown'
   matches?: number
@@ -57,6 +59,7 @@ export type PlayerTransfer = {
   toTeam?: string
   toLogoUrl?: string
   amountLabel?: string
+  kind?: 'transfer' | 'loan' | 'end_loan'
 }
 
 export type PlayerTrophyKind = 'winner' | 'runner' | 'other'
@@ -135,6 +138,12 @@ function namedTeam(v: unknown): string | undefined {
   return formatSmClubName(named(v))
 }
 
+/** SportMonks v3 renvoie souvent `fromteam` / `toteam` en minuscules. */
+function transferSide(row: Record<string, unknown>, side: 'from' | 'to'): unknown {
+  if (side === 'from') return row.fromTeam ?? row.fromteam ?? row.from_team ?? row.team_from
+  return row.toTeam ?? row.toteam ?? row.to_team ?? row.team_to
+}
+
 function typeDev(d: Record<string, unknown>): string {
   const t = unwrap(d.type)
   return String(t?.developer_name ?? t?.name ?? '')
@@ -176,6 +185,23 @@ function formatYear(raw: unknown): string | undefined {
   if (!s) return undefined
   const y = s.slice(0, 4)
   return /^\d{4}$/.test(y) ? y : s
+}
+
+function endDateStillOpen(raw: unknown): boolean {
+  const s = str(raw)
+  if (!s) return true
+  const t = Date.parse(s)
+  if (!Number.isNaN(t)) return t > Date.now()
+  const y = Number(String(formatYear(s) ?? '').slice(0, 4))
+  return Number.isFinite(y) && y >= new Date().getFullYear()
+}
+
+function transferKindOf(row: Record<string, unknown>): 'transfer' | 'loan' | 'end_loan' {
+  const type = unwrap(row.type)
+  const blob = `${type?.developer_name ?? ''} ${type?.name ?? ''} ${row.type_id ?? ''} ${row.amount ?? ''}`.toLowerCase()
+  if (/loan|pr[eê]t/.test(blob) && /end|return|retour|back/.test(blob)) return 'end_loan'
+  if (/loan|pr[eê]t|\b218\b/.test(blob)) return 'loan'
+  return 'transfer'
 }
 
 function translateFoot(raw: string): string {
@@ -610,6 +636,7 @@ function extractCareer(player: Record<string, unknown>): PlayerCareerSpell[] {
     start?: string
     end?: string | null
     current?: boolean
+    loan?: boolean
     scope?: 'club' | 'national' | 'unknown'
   }) => {
     const team = formatSmClubName(opts.team) ?? opts.team?.trim()
@@ -625,6 +652,7 @@ function extractCareer(player: Record<string, unknown>): PlayerCareerSpell[] {
         start: opts.start,
         end: opts.current ? null : (opts.end ?? null),
         current: Boolean(opts.current),
+        loan: opts.loan || undefined,
         scope: opts.scope ?? 'unknown',
         statsSource: 'unavailable',
       }
@@ -637,6 +665,7 @@ function extractCareer(player: Record<string, unknown>): PlayerCareerSpell[] {
     if (!prev.logoUrl && opts.logoUrl) prev.logoUrl = opts.logoUrl
     if (opts.teamSmId && !prev.teamSmId) prev.teamSmId = opts.teamSmId
     if (opts.scope && prev.scope === 'unknown') prev.scope = opts.scope
+    if (opts.loan) prev.loan = true
     if (opts.start && (!prev.start || opts.start < prev.start)) prev.start = opts.start
     if (opts.current) {
       prev.current = true
@@ -665,13 +694,13 @@ function extractCareer(player: Record<string, unknown>): PlayerCareerSpell[] {
 
   if (transferRows.length) {
     const first = transferRows[0]!
-    const firstFrom = namedTeam(first.fromTeam ?? first.from_team ?? first.team_from)
+    const firstFrom = namedTeam(transferSide(first, 'from'))
     const firstYear = formatYear(first.date ?? first.completed_at ?? first.starting_at ?? first.created_at)
     // Club d’origine : début inconnu, fin = 1er transfert.
     upsert({
       team: firstFrom,
-      teamSmId: teamSmIdOf(first.fromTeam ?? first.from_team ?? first.team_from),
-      logoUrl: imagePath(first.fromTeam ?? first.from_team),
+      teamSmId: teamSmIdOf(transferSide(first, 'from')),
+      logoUrl: imagePath(transferSide(first, 'from')),
       end: firstYear,
       current: false,
       scope: 'club',
@@ -679,7 +708,7 @@ function extractCareer(player: Record<string, unknown>): PlayerCareerSpell[] {
     for (let i = 0; i < transferRows.length; i++) {
       const row = transferRows[i]!
       const year = formatYear(row.date ?? row.completed_at ?? row.starting_at ?? row.created_at)
-      const toTeam = namedTeam(row.toTeam ?? row.to_team ?? row.team_to)
+      const toTeam = namedTeam(transferSide(row, 'to'))
       const nextYear =
         i + 1 < transferRows.length
           ? formatYear(
@@ -690,26 +719,29 @@ function extractCareer(player: Record<string, unknown>): PlayerCareerSpell[] {
             )
           : undefined
       const isLast = i === transferRows.length - 1
+      const kind = transferKindOf(row)
       upsert({
         team: toTeam,
-        teamSmId: teamSmIdOf(row.toTeam ?? row.to_team ?? row.team_to),
-        logoUrl: imagePath(row.toTeam ?? row.to_team),
+        teamSmId: teamSmIdOf(transferSide(row, 'to')),
+        logoUrl: imagePath(transferSide(row, 'to')),
         start: year,
         end: isLast ? null : nextYear ?? null,
-        current: isLast,
+        current: false,
+        loan: kind === 'loan',
         scope: 'club',
       })
     }
   }
 
   // 2) player.teams (SM) — complète dates / logos / ids.
+  // Une date de fin future = fin de contrat, pas un départ du club.
   for (const raw of smIncludeRows<Record<string, unknown>>(player.teams)) {
     const row = rec(raw)
     if (!row) continue
     const teamObj = unwrap(row.team)
     const team = namedTeam(row.team) ?? formatSmClubName(str(row.team_name))
     const endRaw = row.end ?? row.ended_at ?? row.to
-    const current = endRaw == null || str(endRaw) == null || str(endRaw) === ''
+    const current = endDateStillOpen(endRaw)
     upsert({
       team,
       teamSmId: teamSmIdOf(row.team) ?? num(row.team_id) ?? undefined,
@@ -764,7 +796,20 @@ function extractCareer(player: Record<string, unknown>): PlayerCareerSpell[] {
     if (spell.teamSmId) applyLineupStats(spell, spell.teamSmId)
   }
 
+  const playingKey = resolvePlayingClubKey(player, transferRows, byTeam)
   const out = [...byTeam.values()]
+  for (const spell of out) {
+    const key = teamKey(spell.team)
+    const isPlaying = Boolean(playingKey && key === playingKey)
+    spell.current = isPlaying
+    if (isPlaying) {
+      spell.end = null
+    } else if (spell.end && endDateStillOpen(spell.end)) {
+      spell.end = String(new Date().getFullYear())
+    } else if (spell.loan && !spell.end) {
+      spell.end = String(new Date().getFullYear())
+    }
+  }
   if (!out.some((s) => s.current) && out.length) {
     out.sort((a, b) => String(b.start ?? '').localeCompare(String(a.start ?? '')))
     out[0]!.current = true
@@ -775,6 +820,58 @@ function extractCareer(player: Record<string, unknown>): PlayerCareerSpell[] {
     return String(b.start ?? '').localeCompare(String(a.start ?? ''))
   })
   return out.slice(0, 20)
+}
+
+function resolvePlayingClubKey(
+  player: Record<string, unknown>,
+  transferRows: Record<string, unknown>[],
+  byTeam: Map<string, PlayerCareerSpell>,
+): string | null {
+  const namedCurrent =
+    namedTeam(player.team) ??
+    namedTeam(player.currentteam) ??
+    namedTeam(player.currentTeam) ??
+    namedTeam(player.current_team)
+  if (namedCurrent) {
+    const key = teamKey(formatSmClubName(namedCurrent) ?? namedCurrent)
+    if (byTeam.has(key)) return key
+  }
+
+  const last = transferRows[transferRows.length - 1]
+  if (last) {
+    const kind = transferKindOf(last)
+    const toTeam = namedTeam(transferSide(last, 'to'))
+    const fromTeam = namedTeam(transferSide(last, 'from'))
+    const dateRaw = str(last.date ?? last.completed_at ?? last.starting_at ?? last.created_at)
+    const dateMs = dateRaw ? Date.parse(dateRaw) : NaN
+    const loanEndRaw = str(last.end ?? last.ended_at ?? last.loan_end)
+    const loanEnded =
+      (loanEndRaw && Date.parse(loanEndRaw) < Date.now()) ||
+      (!loanEndRaw && Number.isFinite(dateMs) && Date.now() - dateMs > 340 * 24 * 60 * 60 * 1000)
+
+    if (kind === 'end_loan' && toTeam) return teamKey(formatSmClubName(toTeam) ?? toTeam)
+    if (kind === 'loan' && loanEnded && fromTeam) return teamKey(formatSmClubName(fromTeam) ?? fromTeam)
+    if (toTeam) {
+      const destKey = teamKey(formatSmClubName(toTeam) ?? toTeam)
+      const olderOpen = [...byTeam.values()].find(
+        (s) =>
+          s.scope !== 'national' &&
+          s.current &&
+          !s.loan &&
+          teamKey(s.team) !== destKey &&
+          String(s.start ?? '') <= String(formatYear(dateRaw) ?? '9999'),
+      )
+      if (olderOpen && loanEnded) return teamKey(olderOpen.team)
+      return destKey
+    }
+  }
+
+  const open = [...byTeam.values()].filter((s) => s.scope !== 'national' && s.current && !s.loan)
+  if (open.length) {
+    open.sort((a, b) => String(b.start ?? '').localeCompare(String(a.start ?? '')))
+    return teamKey(open[0]!.team)
+  }
+  return null
 }
 
 function formatTransferAmount(raw: unknown): string | undefined {
@@ -792,27 +889,39 @@ function formatTransferAmount(raw: unknown): string | undefined {
 
 function extractTransfers(player: Record<string, unknown>): PlayerTransfer[] {
   const rows = smIncludeRows<Record<string, unknown>>(player.transfers)
+    .map((raw) => rec(raw))
+    .filter((row): row is Record<string, unknown> => Boolean(row))
+    .sort((a, b) => {
+      const da = Date.parse(String(a.date ?? a.completed_at ?? a.starting_at ?? a.created_at ?? '')) || 0
+      const db = Date.parse(String(b.date ?? b.completed_at ?? b.starting_at ?? b.created_at ?? '')) || 0
+      return db - da
+    })
   const out: PlayerTransfer[] = []
-  for (const raw of rows) {
-    const row = rec(raw)
-    if (!row) continue
-    const fromTeam = namedTeam(row.fromTeam ?? row.from_team ?? row.team_from)
-    const toTeam = namedTeam(row.toTeam ?? row.to_team ?? row.team_to)
+  for (const row of rows) {
+    const fromTeam = namedTeam(transferSide(row, 'from'))
+    const toTeam = namedTeam(transferSide(row, 'to'))
     if (!fromTeam && !toTeam) continue
     const dateRaw = str(row.date ?? row.completed_at ?? row.starting_at ?? row.created_at)
     const date = dateRaw
       ? new Date(dateRaw).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
       : undefined
+    const kind = transferKindOf(row)
     out.push({
       date: date && date !== 'Invalid Date' ? date : dateRaw?.slice(0, 10),
       fromTeam,
-      fromLogoUrl: imagePath(row.fromTeam ?? row.from_team),
+      fromLogoUrl: imagePath(transferSide(row, 'from')),
       toTeam,
-      toLogoUrl: imagePath(row.toTeam ?? row.to_team),
-      amountLabel: formatTransferAmount(row.amount ?? row.fee ?? row.value),
+      toLogoUrl: imagePath(transferSide(row, 'to')),
+      amountLabel:
+        kind === 'loan'
+          ? 'Prêt'
+          : kind === 'end_loan'
+            ? 'Retour de prêt'
+            : formatTransferAmount(row.amount ?? row.fee ?? row.value),
+      kind,
     })
   }
-  return out.slice(0, 12)
+  return out.slice(0, 16)
 }
 
 function extractMarketValueLabel(player: Record<string, unknown>): string | undefined {
@@ -927,7 +1036,14 @@ export function extractPlayerProfileFromSmPayload(
 }
 
 export function careerSpellLabel(spell: PlayerCareerSpell): string {
-  if (spell.current) return spell.start ? `${spell.start} — auj.` : 'En cours'
-  if (spell.start && spell.end) return spell.start === spell.end ? spell.start : `${spell.start}–${spell.end}`
-  return spell.start ?? spell.end ?? ''
+  const dates = spell.current
+    ? spell.start
+      ? `${spell.start} — auj.`
+      : 'En cours'
+    : spell.start && spell.end
+      ? spell.start === spell.end
+        ? spell.start
+        : `${spell.start}–${spell.end}`
+      : (spell.start ?? spell.end ?? '')
+  return spell.loan ? `${dates} · Prêt` : dates
 }

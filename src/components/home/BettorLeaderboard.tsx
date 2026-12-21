@@ -110,7 +110,9 @@ function BettorRowThumb({
 
   const customModular =
     Boolean(modularAvatar?.data) && !isLikelyDefaultModularAvatar(modularAvatar)
-  const preferModular = isSelf || customModular
+  const coarsePointer =
+    typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
+  const preferModular = (isSelf || customModular) && !coarsePointer
   const photoUrl = profilePhotoUrl?.trim()
 
   const shellClass = cn(

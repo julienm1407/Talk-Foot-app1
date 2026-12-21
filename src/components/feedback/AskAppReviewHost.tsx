@@ -44,7 +44,7 @@ export function AskAppReviewHost() {
   const storeUrl = ios ? APP_STORE_URL : PLAY_STORE_URL
 
   return (
-    <div className="fixed inset-0 z-[80] grid place-items-end p-4 sm:place-items-center">
+    <div className="fixed inset-0 z-[90] grid place-items-end px-4 pt-4 pb-[calc(5.75rem+var(--tf-sys-bottom-inset,0px))] sm:place-items-center sm:pb-4">
       <button
         type="button"
         className="absolute inset-0 bg-black/45"
@@ -56,7 +56,7 @@ export function AskAppReviewHost() {
       />
       <div
         className={cn(
-          'relative z-10 w-full max-w-sm rounded-2xl border p-4 shadow-2xl',
+          'relative z-10 max-h-[min(70dvh,28rem)] w-full max-w-sm overflow-y-auto rounded-2xl border p-4 shadow-2xl',
           L ? 'border-slate-200 bg-white text-tf-dark' : 'border-white/15 bg-[#0b2440] text-sky-50',
         )}
         role="dialog"

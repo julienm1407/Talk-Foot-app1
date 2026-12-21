@@ -105,10 +105,26 @@ export function TopBar() {
   const belowXl = useIsBelowXl()
   const mobileTouch = useIsMobileTouchViewport()
   const portalTopBar = mobileTouch || profileActive
+  const headerRef = useRef<HTMLElement>(null)
+  const [topBarSpacerPx, setTopBarSpacerPx] = useState<number | null>(null)
   const isHomePath = location.pathname === '/' || location.pathname === ''
   const backTarget = resolvePageBackTarget(location.pathname)
   const mobileDenseHeader = belowXl && Boolean(backTarget)
   const monEspace = useMonEspaceDrawerOptional()
+
+  useEffect(() => {
+    if (!portalTopBar) {
+      setTopBarSpacerPx(null)
+      return
+    }
+    const el = headerRef.current
+    if (!el) return
+    const sync = () => setTopBarSpacerPx(Math.ceil(el.getBoundingClientRect().height))
+    sync()
+    const ro = new ResizeObserver(sync)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [portalTopBar, location.pathname, appearance])
 
   /** Profil / autre route : ne jamais laisser recherche ou notifs collées au-dessus du chrome. */
   useEffect(() => {
@@ -145,6 +161,7 @@ export function TopBar() {
 
   const header = (
     <header
+      ref={headerRef}
       className={cn(
         'tf-app-topbar relative w-full min-w-0 shrink-0 overflow-visible border-b backdrop-blur-md',
         portalTopBar ? 'z-auto' : 'sticky top-0 z-50',
@@ -221,7 +238,7 @@ export function TopBar() {
         </div>
 
         <nav
-          className="relative z-20 hidden min-w-0 xl:flex xl:items-center xl:justify-center"
+          className="tf-app-topbar-primary relative z-20 hidden min-w-0 xl:flex xl:items-center xl:justify-center"
           aria-label="Primary"
         >
           <div
@@ -473,7 +490,11 @@ export function TopBar() {
   if (portalTopBar && typeof document !== 'undefined') {
     return (
       <>
-        <div className="tf-app-topbar-spacer shrink-0" aria-hidden />
+        <div
+          className="tf-app-topbar-spacer shrink-0"
+          style={topBarSpacerPx ? { height: topBarSpacerPx } : undefined}
+          aria-hidden
+        />
         {createPortal(<div className="tf-app-topbar-mobile-shell">{header}</div>, document.body)}
         {searchOverlay}
       </>

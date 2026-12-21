@@ -110,28 +110,22 @@ export function routerNavigateTo(
     navigate(target, { replace: opts?.replace, state: { tfNavAt: Date.now() } })
   }
 
+  releaseProfileChrome()
+  go()
+
   if (!(leavingProfile && isNativeShell())) {
-    go()
     return
   }
 
-  releaseProfileChrome()
-
-  window.setTimeout(() => {
-    window.dispatchEvent(
-      new CustomEvent<TfAppNavigateDetail>(TF_APP_NAVIGATE_EVENT, {
-        detail: { path: target, replace: opts?.replace },
-      }),
-    )
-    try {
-      go()
-    } catch {
-      /* ignore */
-    }
-  }, 0)
+  window.dispatchEvent(
+    new CustomEvent<TfAppNavigateDetail>(TF_APP_NAVIGATE_EVENT, {
+      detail: { path: target, replace: opts?.replace },
+    }),
+  )
 
   window.setTimeout(() => settleAndroidProfileLeave(navigate, target, opts?.replace), 48)
   window.setTimeout(() => settleAndroidProfileLeave(navigate, target, opts?.replace), 180)
+  window.setTimeout(() => settleAndroidProfileLeave(navigate, target, opts?.replace), 360)
 }
 
 /** Rechargement complet — OAuth et sorties store uniquement. */

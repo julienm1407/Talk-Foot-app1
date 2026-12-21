@@ -171,4 +171,42 @@ describe('extractPlayerProfileFromSmPayload', () => {
     expect(psg?.matches).toBe(42)
     expect(psg?.goals).toBe(29)
   })
+
+  it('remet le club parent actuel après un prêt terminé', () => {
+    const loaned = {
+      data: {
+        id: 1,
+        display_name: 'Dembo Sylla',
+        date_of_birth: '2002-11-10',
+        teams: [
+          { start: '2023-07-17', end: '2028-06-30', team: { name: 'FC Lorient' } },
+          { start: '2025-07-22', end: null, team: { name: 'Red Star' } },
+        ],
+        transfers: [
+          {
+            date: '2023-07-17',
+            fromTeam: { name: 'Stade Lavallois' },
+            toTeam: { name: 'FC Lorient' },
+            type: { name: 'Transfer' },
+          },
+          {
+            date: '2025-07-22',
+            fromTeam: { name: 'FC Lorient' },
+            toTeam: { name: 'Red Star' },
+            type: { name: 'Loan Transfer' },
+          },
+        ],
+      },
+    }
+    const p = extractPlayerProfileFromSmPayload(loaned)
+    const lorient = p?.career.find((c) => /lorient/i.test(c.team))
+    const redStar = p?.career.find((c) => /red star/i.test(c.team))
+    expect(p?.currentTeam).toMatch(/lorient/i)
+    expect(lorient?.current).toBe(true)
+    expect(careerSpellLabel(lorient!)).toContain('auj.')
+    expect(careerSpellLabel(lorient!)).not.toContain('2028')
+    expect(redStar?.current).toBe(false)
+    expect(redStar?.loan).toBe(true)
+    expect(careerSpellLabel(redStar!)).toMatch(/Prêt/)
+  })
 })

@@ -60,8 +60,8 @@ export async function registerNativePush(onToken: (token: string) => void): Prom
     if (import.meta.env.DEV) console.warn('[Talk Foot] Push registration', err)
   })
   await PushNotifications.addListener('pushNotificationActionPerformed', (event) => {
-    const href = String(event.notification.data?.href ?? '')
-    if (href.startsWith('/')) {
+    const href = String(event.notification.data?.href ?? event.notification.data?.url ?? '')
+    if (href.startsWith('/') || /^https?:\/\//i.test(href)) {
       window.dispatchEvent(new CustomEvent('tf-open-path', { detail: href }))
     }
   })
@@ -138,7 +138,7 @@ export async function listenLocalNotificationTaps(): Promise<void> {
   await LocalNotifications.removeAllListeners()
   await LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
     const href = String(event.notification.extra?.href ?? '')
-    if (href.startsWith('/')) {
+    if (href.startsWith('/') || /^https?:\/\//i.test(href)) {
       window.dispatchEvent(new CustomEvent('tf-open-path', { detail: href }))
     }
   })

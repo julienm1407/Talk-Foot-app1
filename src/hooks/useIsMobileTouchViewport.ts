@@ -16,6 +16,13 @@ const CHANNEL_COMPACT_QUERY = '(max-width: 999px)'
 /** Tablette portrait / paysage (hors téléphone étroit). */
 const TABLET_QUERY = '(min-width: 768px) and (max-width: 1279px)'
 
+function isNativeShell(): boolean {
+  return (
+    typeof document !== 'undefined' &&
+    document.documentElement.classList.contains('tf-native-shell')
+  )
+}
+
 function subscribeCompact(cb: () => void) {
   const mq = window.matchMedia(COMPACT_QUERY)
   mq.addEventListener('change', cb)
@@ -46,7 +53,7 @@ function subscribeTablet(cb: () => void) {
 export function useIsMobileTouchViewport() {
   return useSyncExternalStore(
     subscribeCompact,
-    () => window.matchMedia(COMPACT_QUERY).matches,
+    () => isNativeShell() || window.matchMedia(COMPACT_QUERY).matches,
     () => true,
   )
 }

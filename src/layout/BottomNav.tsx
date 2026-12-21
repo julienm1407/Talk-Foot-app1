@@ -34,6 +34,40 @@ export function BottomNav() {
     document.body.style.overflow = ''
   }, [location.pathname, location.hash])
 
+  /** Si le scroll profil vole le tap, le pointerup tombe hors du bouton : on rétablit le hit. */
+  useEffect(() => {
+    const onPointerUp = (event: PointerEvent) => {
+      const shell = document.querySelector('.tf-app-bottomnav-mobile-shell')
+      if (!(shell instanceof HTMLElement)) return
+      const box = shell.getBoundingClientRect()
+      if (
+        event.clientX < box.left ||
+        event.clientX > box.right ||
+        event.clientY < box.top ||
+        event.clientY > box.bottom
+      ) {
+        return
+      }
+      const stack = document.elementsFromPoint(event.clientX, event.clientY)
+      if (stack.some((el) => shell.contains(el))) return
+      const btn = [...shell.querySelectorAll('button')].find((candidate) => {
+        const r = candidate.getBoundingClientRect()
+        return (
+          event.clientX >= r.left &&
+          event.clientX <= r.right &&
+          event.clientY >= r.top &&
+          event.clientY <= r.bottom
+        )
+      })
+      if (!btn) return
+      event.preventDefault()
+      event.stopPropagation()
+      btn.click()
+    }
+    document.addEventListener('pointerup', onPointerUp, true)
+    return () => document.removeEventListener('pointerup', onPointerUp, true)
+  }, [])
+
   const closeMore = () => setMoreOpen(false)
 
   const goTo = useCallback(
