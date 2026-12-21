@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom'
 import { AdSlot } from '../components/ui/AdSlot'
-import { isEditorialAdsRoute } from '../config/adsPolicy'
+import { shouldServeLiveAdsense } from '../config/adsPolicy'
 import { useIsMobileTouchViewport } from '../hooks/useIsMobileTouchViewport'
 import { useSubscription } from '../hooks/useSubscription'
 import { cn } from '../utils/cn'
@@ -27,7 +27,7 @@ export function PageAdRails({
   const { showAds } = useSubscription()
   const isMobileTouch = useIsMobileTouchViewport()
   /** Rails latéraux avec pubs Google uniquement sur pages éditoriales ; sinon contenu seul. */
-  const showSideRails = variant === 'rails' && isEditorialAdsRoute(pathname) && showAds
+  const showSideRails = variant === 'rails' && shouldServeLiveAdsense(pathname) && showAds
   /** Hub desktop : hauteur cadrée pour scroll interne. Tactile / tablette : flux naturel (scroll page). */
   const centerOnlyHubShell =
     variant === 'centerOnly' && !isMobileTouch ? 'h-full min-h-0 flex-1 overflow-hidden' : undefined
@@ -60,13 +60,6 @@ export function PageAdRails({
             brand="Partenaire officiel"
             body="Espace partenaire"
           />
-          <AdSlot
-            variant="rail"
-            imageSeed="tf-rail-left-b"
-            tone="blue"
-            brand="Offre tribune"
-            body="Offre partenaire"
-          />
         </div>
       </aside>
 
@@ -83,13 +76,6 @@ export function PageAdRails({
             tone="sky"
             brand="Streaming & stats"
             body="Espace partenaire"
-          />
-          <AdSlot
-            variant="rail"
-            imageSeed="tf-rail-right-b"
-            tone="navy"
-            brand="Équipement pro"
-            body="Offre partenaire"
           />
         </div>
       </aside>

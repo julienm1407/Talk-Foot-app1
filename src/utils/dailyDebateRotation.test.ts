@@ -63,6 +63,28 @@ describe('featuredMatchNightDebate', () => {
     assert.equal(/qui gagne/i.test(d.title), false)
     assert.equal(/ce soir/i.test(`${d.title} ${d.excerpt}`), false)
     assert.match(`${d.title} ${d.excerpt}`.toLowerCase(), /après-midi|reçoit/)
+    assert.equal(/quel onze|4-3-3|4-4-2|3-5-2/i.test(`${d.title} ${(d.choices ?? []).join(' ')}`), false)
+  })
+
+  it('préfère une absence réelle à un quiz de formation', () => {
+    const d = featuredMatchNightDebate(
+      matchAt('2026-12-21T20:00:00.000Z'),
+      new Date('2026-12-21T10:00:00.000Z'),
+      {
+        absencesHome: [{ name: 'Reece James', shortName: 'James', reason: 'Genou', kind: 'injury' }],
+        absencesAway: [{ name: 'Amadou Onana', shortName: 'Onana', reason: 'Ligament croisé', kind: 'injury' }],
+        coachHome: 'Xabi Alonso',
+        coachAway: 'Unai Emery',
+        recentHome: [{ opponent: 'Manchester City', scoreLine: '3-3', result: 'N' }],
+        recentAway: [{ opponent: 'Coventry City', scoreLine: '0-6', result: 'V' }],
+        formHome: ['W', 'L', 'W', 'D'],
+        formAway: ['D', 'W', 'D', 'W'],
+      },
+    )
+    assert.match(d.title, /Reece James/)
+    assert.match(d.title, /Onana/)
+    assert.equal(/quel onze|4-3-3/i.test(d.title), false)
+    assert.equal(/qui gagne/i.test(d.title), false)
   })
 
   it('garde ce soir pour un coup d’envoi tardif le jour J', () => {
@@ -100,6 +122,7 @@ describe('pickHomeDebateOfTheDay', () => {
     assert.equal(picked?.id, `d-motd-${featured.id}`)
     assert.equal(/peut-il battre/i.test(picked?.title ?? ''), false)
     assert.equal(/qui gagne/i.test(picked?.title ?? ''), false)
+    assert.equal(/quel onze|4-3-3/i.test(picked?.title ?? ''), false)
     assert.ok((picked?.choices?.length ?? 0) >= 2)
   })
 

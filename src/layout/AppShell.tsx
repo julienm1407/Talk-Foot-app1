@@ -28,11 +28,11 @@ import { useIsMobileTouchViewport } from '../hooks/useIsMobileTouchViewport'
 import { useRouteViewReset } from '../hooks/useRouteViewReset'
 
 const mainBottomPadMobile =
-  'max-xl:pb-[max(6rem,calc(6rem+var(--tf-sys-bottom-inset,0px)))] xl:pb-2'
+  'max-xl:pb-[max(6rem,calc(6rem+var(--tf-sys-bottom-inset,0px)+var(--tf-banner-offset,0px)))] xl:pb-2'
 const mainBottomPadChannel = 'pb-0'
 /** Réserve la zone tactile BottomNav (hauteur réelle + safe-area) — hors de la hitbox du scroll. */
 const mobileMainClearBottomNav =
-  'max-xl:mb-[calc(5.25rem+var(--tf-sys-bottom-inset,0px))]'
+  'max-xl:mb-[calc(5.25rem+var(--tf-sys-bottom-inset,0px)+var(--tf-banner-offset,0px))]'
 /** Accueil desktop : pas de bottom nav — éviter le grand vide gris sous le hub. */
 const mainBottomPadHomeDesktop = 'xl:pb-2 2xl:pb-3'
 
@@ -202,8 +202,8 @@ export function AppShell() {
               !isMobileTouch && 'xl:flex xl:min-h-0 xl:flex-col xl:overflow-y-auto xl:overscroll-y-contain',
               'w-full min-w-0 max-w-full px-[var(--tf-page-gutter)] pt-3 sm:pt-4 xl:pt-6',
               isMobileTouch
-                ? 'pb-[max(6rem,calc(6rem+var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px))))]'
-                : 'max-xl:pb-[max(6rem,calc(6rem+var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px))))]',
+                ? 'pb-[max(6rem,calc(6rem+var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px))+var(--tf-banner-offset,0px)))]'
+                : 'max-xl:pb-[max(6rem,calc(6rem+var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px))+var(--tf-banner-offset,0px)))]',
               mainBottomPadHomeDesktop,
             )}
           >

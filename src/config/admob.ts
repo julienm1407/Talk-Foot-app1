@@ -40,6 +40,10 @@ function pickId(
   return envId(androidEnv) ?? androidFallback
 }
 
+export function hasAdMobBannerUnit(): boolean {
+  return ADMOB_BANNER_UNIT.startsWith('ca-app-pub-')
+}
+
 export const ADMOB_APP_ID = pickId(
   'VITE_ADMOB_IOS_APP_ID',
   'VITE_ADMOB_APP_ID',
@@ -58,6 +62,13 @@ export const ADMOB_REWARDED_UNIT = pickId(
   LIVE_IOS_REWARDED,
   LIVE_ANDROID_REWARDED,
 )
+/** Bannière native. Vide tant que le bloc AdMob n’est pas créé : pas de pub test en prod. */
+export const ADMOB_BANNER_UNIT = pickId(
+  'VITE_ADMOB_IOS_BANNER_UNIT',
+  'VITE_ADMOB_BANNER_UNIT',
+  '',
+  '',
+)
 
 export function isAdMobTestUnit(adUnitId: string): boolean {
   return adUnitId.includes(GOOGLE_TEST_PUB)
@@ -67,5 +78,6 @@ export const ADMOB_USING_GOOGLE_TEST_APP = ADMOB_APP_ID.includes(GOOGLE_TEST_PUB
 
 export const REWARDED_AD_TOKEN_AMOUNT = 10
 export const REWARDED_AD_DAILY_CAP = 8
-export const INTERSTITIAL_MIN_GAP_MS = 4 * 60 * 1000
-export const INTERSTITIAL_SESSION_GRACE_MS = 25 * 1000
+export const INTERSTITIAL_MIN_GAP_MS = 12 * 60 * 1000
+export const INTERSTITIAL_SESSION_GRACE_MS = 90 * 1000
+export const INTERSTITIAL_MIN_NAVIGATIONS = 4

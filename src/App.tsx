@@ -4,6 +4,7 @@ import { cdfManualChannelTarget } from './data/cdf32esFixtures'
 import { AdsenseScriptLoader } from './components/ads/AdsenseScriptLoader'
 import { AdsConsentHost } from './components/ads/AdsConsentHost'
 import { InterstitialAdsHost } from './components/ads/InterstitialAdsHost'
+import { BannerAdsHost } from './components/ads/BannerAdsHost'
 import { PageLoader } from './components/ui/PageLoader'
 import { AppShell } from './layout/AppShell'
 import { LoginPage } from './pages/Login'
@@ -190,6 +191,7 @@ export default function App() {
       <FrenchSpellcheckRoot />
       <AdsConsentHost />
       <InterstitialAdsHost />
+      <BannerAdsHost />
       <AdsenseScriptLoader />
       <Routes>
         <Route path="/login" element={<LoginPage />} />

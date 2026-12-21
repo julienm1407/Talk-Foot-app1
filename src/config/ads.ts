@@ -1,6 +1,6 @@
 /**
  * Publicités display (Google AdSense) — optionnel via variables d’environnement.
- * Sans client + au moins un slot (ou VITE_ADSENSE_SLOT_DEFAULT sur l’accueil), l’app garde les encarts mock.
+ * Sans client + au moins un slot (ou VITE_ADSENSE_SLOT_DEFAULT), aucun encart n’est affiché.
  * Les annonces live sont limitées aux routes « éditoriales » — voir `adsPolicy.ts`.
  */
 import { placementMayUseDefaultSlot, shouldShowLiveAdPlacement } from './adsPolicy'
@@ -41,6 +41,7 @@ const PLACEMENT_TO_ENV_KEY: Record<string, string> = {
   'home-under-hero-desktop': 'VITE_ADSENSE_SLOT_HOME_UNDER_HERO_DESKTOP',
   'home-under-hero': 'VITE_ADSENSE_SLOT_HOME_UNDER_HERO',
   'home-carousel-feed': 'VITE_ADSENSE_SLOT_HOME_CAROUSEL',
+  'home-mobile-banner': 'VITE_ADSENSE_SLOT_HOME_UNDER_HERO',
   'ad-bet': 'VITE_ADSENSE_SLOT_HOME_BET',
   'ad-wear': 'VITE_ADSENSE_SLOT_HOME_WEAR',
   'ad-stream': 'VITE_ADSENSE_SLOT_HOME_STREAM',

@@ -95,10 +95,11 @@ export function shouldLoadAdsenseScript(
   return shouldServeLiveAdsense(pathname, { subscriptionTier })
 }
 
-/** Accueil : max 3 unités live (densité raisonnable). */
+/** Accueil : un petit encart, pas une pile de pubs. */
 const HOME_LIVE_PLACEMENTS = new Set([
   'home-under-hero-desktop',
   'home-under-hero',
+  'home-mobile-banner',
   'home-carousel-feed',
 ])
 
@@ -111,21 +112,32 @@ export function shouldShowLiveAdPlacement(
   const kind = getEditorialRouteKind(pathname)
   if (kind === 'home') return HOME_LIVE_PLACEMENTS.has(placementKey)
   if (kind === 'article') {
-    return placementKey === 'article-inline' || placementKey === 'article-mid'
+    return (
+      placementKey === 'article-inline' ||
+      placementKey === 'article-mid' ||
+      placementKey === 'tf-rail-left-a' ||
+      placementKey === 'tf-rail-right-a'
+    )
   }
   if (kind === 'debate') return false
-  if (kind === 'club') return placementKey === 'club-inline'
+  if (kind === 'club') {
+    return (
+      placementKey === 'club-inline' ||
+      placementKey === 'tf-rail-left-a' ||
+      placementKey === 'tf-rail-right-a'
+    )
+  }
   return false
 }
 
 /** Emplacements autorisés à utiliser le slot par défaut (sans env dédié). */
 export function placementMayUseDefaultSlot(placementKey: string): boolean {
-  if (placementKey.startsWith('tf-rail-')) return false
   return (
     placementKey.startsWith('home-') ||
     placementKey.startsWith('ad-') ||
     placementKey.startsWith('article-') ||
     placementKey.startsWith('debate-') ||
-    placementKey.startsWith('club-')
+    placementKey.startsWith('club-') ||
+    placementKey.startsWith('tf-rail-')
   )
 }

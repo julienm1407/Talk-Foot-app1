@@ -35,6 +35,8 @@ import { toParisDayKey } from '../utils/dailyTokenBonus'
 import { useMatches } from './MatchesContext'
 import { useFanPreferences } from './FanPreferencesContext'
 import { pickTalkFootHomeBoard } from '../utils/talkFootMatchOfTheDay'
+import { useMatchDebateContext } from '../hooks/useMatchDebateContext'
+import { readCachedMatchDebateContext } from '../utils/matchDebateContext'
 
 const TRENDING_TOP_N = 2
 const REFRESH_INTERVAL_MS = 45_000
@@ -80,10 +82,11 @@ function mergeCatalogDebates(
   hiddenIds: Set<string>,
   featuredMatch: Match | null | undefined,
   dayKey: string,
+  context: ReturnType<typeof readCachedMatchDebateContext>,
 ): Debate[] {
   const base = mergeCustomDebates(cloud, hiddenIds)
   const byId = new Map(base.map((d) => [d.id, d]))
-  const home = pickHomeDebatesOfTheDay(base, { featured: featuredMatch ?? null }, dayKey)
+  const home = pickHomeDebatesOfTheDay(base, { featured: featuredMatch ?? null }, dayKey, new Date(), context)
   for (const d of [...home, ...listBankDebates()]) {
     if (hiddenIds.has(d.id) || byId.has(d.id)) continue
     byId.set(d.id, d)
@@ -106,6 +109,8 @@ export function DebatesProvider({ children }: { children: ReactNode }) {
     () => pickTalkFootHomeBoard(matches, new Date(), undefined, favoriteClubIds).featured ?? null,
     [matches, favoriteClubIds],
   )
+  const { context: featuredDebateContext, loading: featuredDebateContextLoading } =
+    useMatchDebateContext(featuredMatch)
 
   const refreshAdminRemovedDebates = useCallback(async () => {
     if (!isSupabaseConfigured()) {
@@ -205,14 +210,21 @@ export function DebatesProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const debates = useMemo(
-    () => mergeCatalogDebates(cloudDebates, adminRemovedDebateIds, featuredMatch, dayKey),
-    [cloudDebates, adminRemovedDebateIds, featuredMatch, dayKey],
+    () =>
+      mergeCatalogDebates(
+        cloudDebates,
+        adminRemovedDebateIds,
+        featuredMatch,
+        dayKey,
+        featuredDebateContext,
+      ),
+    [cloudDebates, adminRemovedDebateIds, featuredMatch, dayKey, featuredDebateContext],
   )
 
-  const debateOfTheDay = useMemo(
-    () => pickHomeDebateOfTheDay(debates, featuredMatch, dayKey),
-    [debates, featuredMatch, dayKey],
-  )
+  const debateOfTheDay = useMemo(() => {
+    if (featuredMatch && featuredDebateContextLoading) return null
+    return pickHomeDebateOfTheDay(debates, featuredMatch, dayKey, featuredDebateContext)
+  }, [debates, featuredMatch, dayKey, featuredDebateContext, featuredDebateContextLoading])
   const trendingDebates = useMemo(
     () => pickDailyTrendingDebates(debates, debateOfTheDay, TRENDING_TOP_N, dayKey),
     [debates, debateOfTheDay, dayKey],
@@ -228,11 +240,11 @@ export function DebatesProvider({ children }: { children: ReactNode }) {
       if (id.startsWith('d-motd-')) {
         const matchId = id.slice('d-motd-'.length)
         const m = matches.find((x) => x.id === matchId)
-        if (m) return featuredMatchNightDebate(m)
+        if (m) return featuredMatchNightDebate(m, new Date(), readCachedMatchDebateContext(m.id))
       }
       return findCustomDebateById(id)
     },
-    [adminRemovedDebateIds, debates, matches],
+    [adminRemovedDebateIds, debates, matches, featuredDebateContext],
   )
 
   const value = useMemo(

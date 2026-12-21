@@ -19,6 +19,7 @@ import { CdmHomeReminder } from '../cdm/CdmHomeReminder'
 import { FavoriteNationsAlertBar } from '../cdm/FavoriteNationsAlertBar'
 import { TF_FOCUS_VISIBLE } from '../../theme/designSystem'
 import { HubStripLive } from '../match/HubMatchEncart'
+import { AdSlot } from '../ui/AdSlot'
 
 export type HomeMobileExperienceProps = {
   appearance: 'light' | 'dark'
@@ -180,6 +181,11 @@ export function HomeMobileExperience({
 
       <div className="space-y-3 sm:space-y-4 [&_.font-display]:tracking-tight">
         <DebateOfTheDayCard debate={debateOfTheDay} loading={debatesLoading} />
+        <AdSlot
+          compact
+          imageSeed="home-mobile-banner"
+          contentReady={!debatesLoading}
+        />
         <HomeDebateCarousel debates={moreDebates} />
         {isCdm ? cdmTopBlockMobile : null}
       </div>

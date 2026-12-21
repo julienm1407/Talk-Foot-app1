@@ -26,6 +26,7 @@ import { HubEncartTopAccent } from '../ui/HubEncartTopAccent'
 import { CdmHomeReminder } from '../cdm/CdmHomeReminder'
 import { FavoriteNationsHomeSection } from '../cdm/FavoriteNationsHomeSection'
 import { FavoriteNationsAlertBar } from '../cdm/FavoriteNationsAlertBar'
+import { AdSlot } from '../ui/AdSlot'
 import { useOptionalSeasonMode } from '../../contexts/SeasonModeContext'
 
 function DesktopHubLiveStrip({
@@ -262,6 +263,9 @@ export function HomeDesktopExperience({
             Débat du jour
           </h2>
           <DebateOfTheDayCard debate={debateOfTheDay} loading={debatesLoading} />
+          <div className="mt-3">
+            <AdSlot compact imageSeed="home-under-hero-desktop" contentReady={!debatesLoading} />
+          </div>
           <div className="mt-3">
             <HomeDebateCarousel debates={moreDebates} />
           </div>

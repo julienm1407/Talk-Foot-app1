@@ -12,6 +12,8 @@ import { sortGroupsByFanAffinity, filterDiscoverableGroups } from '../utils/grou
 import { filterNewsForFan } from '../utils/filterNews'
 import { pickTalkFootHomeBoard, rememberTalkFootFeaturedIds } from '../utils/talkFootMatchOfTheDay'
 import { pickHomeDebatesOfTheDay } from '../utils/dailyDebateRotation'
+import { useMatchDebateContext } from '../hooks/useMatchDebateContext'
+import { toParisDayKey } from '../utils/dailyTokenBonus'
 import { useSupporterTintMode } from '../hooks/useSupporterTintMode'
 import { ALL_CLUBS_BY_ID } from '../data/allClubsCatalog'
 import { HomeDesktopExperience } from '../components/home/HomeDesktopExperience'
@@ -130,10 +132,18 @@ export function HomePage() {
   const clubMatch = talkFootBoard.clubMatch
   const weekChocs = talkFootBoard.weekChocs
   const frenchInEurope = talkFootBoard.frenchInEurope
-  const homeDebates = useMemo(
-    () => pickHomeDebatesOfTheDay(debates, talkFootBoard),
-    [debates, talkFootBoard],
-  )
+  const { context: matchDebateContext, loading: matchDebateContextLoading } =
+    useMatchDebateContext(matchOfTheDay)
+  const homeDebates = useMemo(() => {
+    if (matchOfTheDay && matchDebateContextLoading) return []
+    return pickHomeDebatesOfTheDay(
+      debates,
+      talkFootBoard,
+      toParisDayKey(),
+      new Date(),
+      matchDebateContext,
+    )
+  }, [debates, talkFootBoard, matchOfTheDay, matchDebateContext, matchDebateContextLoading])
   const homeDebateOfTheDay = homeDebates[0] ?? null
   const moreHomeDebates = homeDebates.slice(1, 3)
   const alsoTonight = weekChocs.length ? weekChocs : talkFootBoard.alsoTonight
@@ -241,7 +251,7 @@ export function HomePage() {
             trendingDebates={trendingDebates}
             debateOfTheDay={homeDebateOfTheDay}
             moreDebates={moreHomeDebates}
-            debatesLoading={debatesLoading && !homeDebateOfTheDay}
+            debatesLoading={(debatesLoading || matchDebateContextLoading) && !homeDebateOfTheDay}
             matchesLoading={!hydrated || loading}
             onCreateTribune={() => setCreateOpen(true)}
           />
@@ -270,7 +280,7 @@ export function HomePage() {
           displayMatches={displayMatches}
           debateOfTheDay={homeDebateOfTheDay}
           moreDebates={moreHomeDebates}
-          debatesLoading={debatesLoading && !homeDebateOfTheDay}
+          debatesLoading={(debatesLoading || matchDebateContextLoading) && !homeDebateOfTheDay}
           trendingDebates={trendingDebates}
           activeGroupsRail={activeGroupsRail}
           personalizedNews={personalizedNews}

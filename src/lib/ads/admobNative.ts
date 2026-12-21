@@ -1,8 +1,10 @@
 import { Capacitor } from '@capacitor/core'
 import { AdmobConsentStatus } from '@capacitor-community/admob'
 import {
+  ADMOB_BANNER_UNIT,
   ADMOB_INTERSTITIAL_UNIT,
   ADMOB_REWARDED_UNIT,
+  hasAdMobBannerUnit,
   isAdMobTestUnit,
 } from '../../config/admob'
 
@@ -112,6 +114,56 @@ function adRequestExtras(adId: string): { adId: string; isTesting: boolean; npa:
     adId,
     isTesting: isAdMobTestUnit(adId),
     npa: nonPersonalizedAds,
+  }
+}
+
+function bannerBottomMargin(): number {
+  if (typeof document === 'undefined') return 64
+  const raw = getComputedStyle(document.documentElement).getPropertyValue('--tf-sys-bottom-inset').trim()
+  const inset = Number.parseFloat(raw)
+  const safe = Number.isFinite(inset) ? inset : 0
+  return Math.round(58 + safe)
+}
+
+export async function showBannerAd(): Promise<{ ok: boolean; reason?: string }> {
+  if (!hasAdMobBannerUnit()) return { ok: false, reason: 'missing-unit' }
+  const ready = await initializeAdMob()
+  const mod = await loadPlugin()
+  if (!ready || !mod) return { ok: false, reason: 'unavailable' }
+  try {
+    const { BannerAdPosition, BannerAdSize } = mod
+    await mod.AdMob.showBanner({
+      adId: ADMOB_BANNER_UNIT,
+      adSize: BannerAdSize.ADAPTIVE_BANNER,
+      position: BannerAdPosition.BOTTOM_CENTER,
+      margin: bannerBottomMargin(),
+      isTesting: isAdMobTestUnit(ADMOB_BANNER_UNIT),
+      npa: nonPersonalizedAds,
+    })
+    return { ok: true }
+  } catch (err) {
+    if (import.meta.env.DEV) console.warn('[Talk Foot] banner', err)
+    return { ok: false, reason: 'failed' }
+  }
+}
+
+export async function hideBannerAd(): Promise<void> {
+  const mod = await loadPlugin()
+  if (!mod) return
+  try {
+    await mod.AdMob.hideBanner()
+  } catch {
+    /* déjà masquée */
+  }
+}
+
+export async function removeBannerAd(): Promise<void> {
+  const mod = await loadPlugin()
+  if (!mod) return
+  try {
+    await mod.AdMob.removeBanner()
+  } catch {
+    /* déjà retirée */
   }
 }
 

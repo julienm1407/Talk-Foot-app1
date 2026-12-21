@@ -166,6 +166,7 @@ html {
   --tf-keyboard-offset: 0px;
   --tf-sys-top-inset: env(safe-area-inset-top, 0px);
   --tf-sys-bottom-inset: env(safe-area-inset-bottom, 0px);
+  --tf-banner-offset: 0px;
 }
 
 /* Android natif (API 35+/edge-to-edge) : env(safe-area) = 0 sous status + nav.

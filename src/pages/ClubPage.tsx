@@ -36,6 +36,7 @@ import { findTeamById, resolveClubIdFromSlug } from '../utils/clubRoute'
 import { countSalonChannelsForClub, getGroupsForClubPage } from '../utils/groupsForClubPage'
 import { buildClubHubBarMetrics } from '../utils/clubPageHubMetrics'
 import { ClubHubView } from '../components/club-page/ClubHubView'
+import { AdSlot } from '../components/ui/AdSlot'
 import { getSportMonksToken } from '../utils/apiTokens'
 import { formatKickoffLabel } from '../utils/time'
 
@@ -540,6 +541,9 @@ export function ClubPage() {
         standingsLoading={clubStandingsLoading}
         squadPlayers={smSquadPlayers}
       />
+      <div className="mx-auto mt-4 w-full max-w-3xl px-3">
+        <AdSlot compact imageSeed="club-inline" contentReady />
+      </div>
     </div>
   )
 }
