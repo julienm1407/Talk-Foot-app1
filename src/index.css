@@ -3017,6 +3017,8 @@ body::before {
   z-index: 2147482860 !important;
   pointer-events: auto !important;
   touch-action: manipulation;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
 }
 
 .tf-app-bottomnav-mobile-shell > * {
@@ -3030,6 +3032,8 @@ body::before {
   z-index: 2147482850 !important;
   pointer-events: auto !important;
   touch-action: manipulation;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
 }
 
 .tf-app-topbar-mobile-shell > * {
@@ -3161,10 +3165,37 @@ body:has(.tf-chat-compose-mobile-shell--channel .tf-chat-field:focus) .tf-channe
   padding-bottom: 0 !important;
 }
 
-/* Dock masqué (clavier ou focus) : coller la saisie au-dessus de la barre système. */
-body:has(.tf-chat-compose-mobile-shell--channel .tf-chat-field:focus) .tf-chat-compose-mobile-shell--channel {
+/* Android : le WebView se rétrécit déjà, coller la saisie en bas. iOS : le clavier recouvre, ne pas forcer bottom 0. */
+html.tf-native-android body:has(.tf-chat-compose-mobile-shell--channel .tf-chat-field:focus) .tf-chat-compose-mobile-shell--channel,
+html:not(.tf-native-ios) body:has(.tf-chat-compose-mobile-shell--channel .tf-chat-field:focus) .tf-chat-compose-mobile-shell--channel {
   bottom: 0 !important;
   padding-bottom: 0.35rem;
+}
+
+html.tf-native-ios .tf-chat-compose-mobile-shell,
+html.tf-native-ios .tf-chat-compose-mobile-shell--channel {
+  transform: none !important;
+  -webkit-transform: none !important;
+  isolation: auto;
+}
+
+html.tf-native-ios .tf-chat-field {
+  color: #0a223a !important;
+  -webkit-text-fill-color: #0a223a !important;
+  caret-color: #0a223a;
+  opacity: 1 !important;
+}
+
+html.tf-native-ios .tf-chat-compose-mobile-shell--channel {
+  bottom: max(var(--tf-sys-bottom-inset, 0px), var(--tf-keyboard-offset, 0px)) !important;
+}
+
+html.tf-native-ios .tf-chat-compose-mobile-shell:not(.tf-chat-compose-mobile-shell--channel) {
+  bottom: calc(4.25rem + max(var(--tf-sys-bottom-inset, 0px), var(--tf-keyboard-offset, 0px))) !important;
+}
+
+html.tf-native-ios.tf-keyboard-open .tf-chat-compose-mobile-shell:not(.tf-chat-compose-mobile-shell--channel) {
+  bottom: var(--tf-keyboard-offset, 0px) !important;
 }
 
 body:has(.tf-chat-compose-mobile-shell--channel .tf-chat-field:focus) .tf-channel-mobile-dock-shell,
@@ -3273,6 +3304,10 @@ html.tf-keyboard-open:has(.tf-chat-compose-mobile-shell:focus-within) .tf-chat-q
 
 body:has([data-tf-channel-dock='true']) .tf-channel-shell {
   padding-bottom: calc(5.35rem + var(--tf-sys-bottom-inset, 0px));
+}
+
+html.tf-native-android body:has([data-tf-channel-dock='true']) .tf-channel-shell {
+  padding-bottom: calc(6.1rem + var(--tf-sys-bottom-inset, 48px));
 }
 
 @media (max-width: 767px) {

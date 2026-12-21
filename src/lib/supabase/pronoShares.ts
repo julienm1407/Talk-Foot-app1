@@ -51,6 +51,24 @@ export async function publishPronoShare(opts: {
   return { id, payload }
 }
 
+/** Lien court `/p/:id` sans image. Les anciens liens `b.` restent lisibles. */
+export async function publishPronoSharePayload(payload: PronoSharePayload): Promise<string | null> {
+  if (!isSupabaseConfigured()) return null
+  const sb = getSupabaseBrowserClient()
+  if (!sb) return null
+  const id = randomShareId()
+  const { error } = await sb.from(TABLE).insert({
+    id,
+    sharer_id: payload.sharerId,
+    match_id: payload.matchId,
+    payload,
+    story_image_url: null,
+    og_image_url: null,
+  })
+  if (error) return null
+  return id
+}
+
 export async function fetchPronoShare(id: string): Promise<PronoSharePayload | null> {
   const inline = decodeInlineShareId(id)
   if (inline) return inline

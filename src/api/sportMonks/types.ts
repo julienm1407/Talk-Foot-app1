@@ -228,6 +228,7 @@ export type SmLineupRow = {
   formation_field?: string | null
   formation_position?: number | null
   jersey_number?: number | null
+  player_name?: string | null
   details?: Array<{
     type_id?: number
     type?: { id?: number; developer_name?: string; name?: string }

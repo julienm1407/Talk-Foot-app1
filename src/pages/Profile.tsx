@@ -42,6 +42,7 @@ import { useNavigate } from 'react-router-dom'
 import { appNavigate } from '../utils/appNavigate'
 import { pickHumanDisplayName } from '../utils/displayNameFromAuth'
 import { ThemeAppearanceToggle } from '../components/ui/ThemeAppearanceToggle'
+import { ProfileMobileNavEscape } from '../components/profile/ProfileMobileNavEscape'
 
 const TIER_COLORS: Record<string, string> = {
   bronze: 'from-amber-700 to-amber-900',
@@ -149,6 +150,7 @@ export function ProfilePage() {
 
   return (
     <div className="space-y-5 sm:space-y-6 lg:space-y-7">
+      <ProfileMobileNavEscape />
       <header
         className={cn(
           'relative z-[1] flex flex-col gap-2 border-b pb-4 sm:flex-row sm:items-start sm:justify-between',

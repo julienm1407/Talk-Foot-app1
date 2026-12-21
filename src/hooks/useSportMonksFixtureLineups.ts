@@ -11,6 +11,16 @@ import type { FormResult } from '../types/standings'
 import { getSportMonksToken } from '../utils/apiTokens'
 import { useTalkFootLiveBundle } from './useTalkFootLiveBundle'
 
+function starterCount(fixture: SmFixture | null): number {
+  const bundle = extractMatchLineupBundleFromFixture(fixture)
+  return (bundle?.starters?.home?.length ?? 0) + (bundle?.starters?.away?.length ?? 0)
+}
+
+function fixtureHasCompleteLineup(fixture: SmFixture | null): boolean {
+  const bundle = extractMatchLineupBundleFromFixture(fixture)
+  return (bundle?.starters?.home?.length ?? 0) >= 11 && (bundle?.starters?.away?.length ?? 0) >= 11
+}
+
 function fixtureHasLineupData(fixture: SmFixture | null): boolean {
   const bundle = extractMatchLineupBundleFromFixture(fixture)
   if (!bundle) return false
@@ -39,10 +49,15 @@ export function useSportMonksFixtureLineups(
 
   useEffect(() => {
     if (!liveBundleFixture || !fixtureHasLineupData(liveBundleFixture)) return
-    setLineupFixture(liveBundleFixture)
-    setBundle(extractMatchLineupBundleFromFixture(liveBundleFixture))
+    setLineupFixture((prev) => (starterCount(prev) > starterCount(liveBundleFixture) ? prev : liveBundleFixture))
+    setBundle((prev) => {
+      const next = extractMatchLineupBundleFromFixture(liveBundleFixture)
+      const prevN = (prev?.starters?.home?.length ?? 0) + (prev?.starters?.away?.length ?? 0)
+      const nextN = (next?.starters?.home?.length ?? 0) + (next?.starters?.away?.length ?? 0)
+      return prevN > nextN ? prev : next
+    })
     setRecentForm(extractSmRecentFormFromFixture(liveBundleFixture))
-    setLoading(false)
+    if (fixtureHasCompleteLineup(liveBundleFixture)) setLoading(false)
   }, [liveBundleFixture])
 
   useEffect(() => {
@@ -62,7 +77,7 @@ export function useSportMonksFixtureLineups(
       return
     }
 
-    if (liveBundleFixture && fixtureHasLineupData(liveBundleFixture)) return
+    if (liveBundleFixture && fixtureHasCompleteLineup(liveBundleFixture)) return
 
     if (!liveBundleSettled) {
       setLoading(true)
@@ -74,15 +89,20 @@ export function useSportMonksFixtureLineups(
     fetchSportMonksFixtureLineups(token, sportMonksFixtureId)
       .then((fx) => {
         if (cancelled) return
-        setLineupFixture(fx)
-        setBundle(extractMatchLineupBundleFromFixture(fx))
-        setRecentForm(extractSmRecentFormFromFixture(fx))
+        setLineupFixture((prev) => (starterCount(fx) >= starterCount(prev) ? fx : prev))
+        setBundle((prev) => {
+          const next = extractMatchLineupBundleFromFixture(fx)
+          const prevN = (prev?.starters?.home?.length ?? 0) + (prev?.starters?.away?.length ?? 0)
+          const nextN = (next?.starters?.home?.length ?? 0) + (next?.starters?.away?.length ?? 0)
+          return nextN >= prevN ? next : prev
+        })
+        setRecentForm(extractSmRecentFormFromFixture(fx) ?? extractSmRecentFormFromFixture(liveBundleFixture))
       })
       .catch((err) => {
         if (import.meta.env.DEV) {
           console.warn('[Talk Foot] fetch lineups:', err)
         }
-        if (!cancelled) {
+        if (!cancelled && !fixtureHasLineupData(liveBundleFixture)) {
           setBundle(null)
           setLineupFixture(null)
           setRecentForm(null)

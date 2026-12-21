@@ -51,7 +51,10 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
   useLayoutEffect(() => {
     const root = document.documentElement
     root.dataset.tfAppearance = appearance
-    root.style.colorScheme = appearance === 'light' ? 'light' : 'dark'
+    // iOS WKWebView : changer color-scheme recharge parfois toute la vue.
+    if (!root.classList.contains('tf-native-ios')) {
+      root.style.colorScheme = appearance === 'light' ? 'light' : 'dark'
+    }
   }, [appearance])
 
   const value = useMemo(

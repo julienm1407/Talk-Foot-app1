@@ -99,4 +99,39 @@ describe('extractMatchLineupBundleFromFixture', () => {
     expect(bundle?.starters?.home?.length).toBe(11)
     expect(bundle?.starters?.away?.length).toBe(11)
   })
+
+  it('garde les 11 titulaires si seulement quelques lignes ont le type LINEUP', () => {
+    const fx = {
+      participants: [
+        { id: 238778, name: 'Saint-Pierre Milizac', meta: { location: 'home' } },
+        { id: 591, name: 'PSG', meta: { location: 'away' } },
+      ],
+      lineups: [
+        ...Array.from({ length: 11 }, (_, i) => ({
+          participant_id: 238778,
+          player_name: i === 0 ? 'Titouan Guéguen' : `Milizac${i}`,
+          player: i < 3 ? { display_name: i === 0 ? 'Titouan Guéguen' : `Milizac${i}` } : undefined,
+          formation_field: `${Math.floor(i / 4) + 1}:${(i % 4) + 1}`,
+          formation_position: i + 1,
+          type_id: 11,
+          type: i < 3 ? { developer_name: 'LINEUP' } : undefined,
+          jersey_number: i + 1,
+        })),
+        ...Array.from({ length: 11 }, (_, i) => ({
+          participant_id: 591,
+          player: { display_name: `Psg${i}` },
+          formation_field: `${Math.floor(i / 4) + 1}:${(i % 4) + 1}`,
+          formation_position: i + 1,
+          type_id: 11,
+          type: { developer_name: 'LINEUP' },
+          jersey_number: i + 1,
+        })),
+      ],
+    } as unknown as SmFixture
+
+    const bundle = extractMatchLineupBundleFromFixture(fx)
+    expect(bundle?.starters?.home?.length).toBe(11)
+    expect(bundle?.starters?.home?.[0]?.label).toBe('Titouan Guéguen')
+    expect(bundle?.starters?.away?.length).toBe(11)
+  })
 })

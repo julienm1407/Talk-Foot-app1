@@ -2,8 +2,9 @@ import { useState } from 'react'
 import type { Bet } from '../../types/bet'
 import type { Match } from '../../types/match'
 import { APP_ONELINK_URL } from '../../config/appStores'
-import { formatPronoShareInvite, formatShareStoryPick, pronoSharePageUrl } from '../../utils/tribuneShareLinks'
-import { encodeInlineShareId, randomShareId, type PronoSharePayload } from '../../utils/pronoSharePayload'
+import { formatPronoShareInvite, formatShareStoryPick, pronoSharePageUrl, tribuneShareUrl } from '../../utils/tribuneShareLinks'
+import { type PronoSharePayload } from '../../utils/pronoSharePayload'
+import { publishPronoSharePayload } from '../../lib/supabase/pronoShares'
 import { useAuth } from '../../contexts/AuthContext'
 import { cn } from '../../utils/cn'
 import { TF_FOCUS_VISIBLE } from '../../theme/designSystem'
@@ -51,8 +52,10 @@ export function DefyPoteButton({
       invite: '',
     }
     payload.invite = formatPronoShareInvite(bet, match, APP_ONELINK_URL)
-    const id = encodeInlineShareId(payload) || randomShareId()
-    const pageUrl = pronoSharePageUrl(id, { src: 'share_prono', from: payload.sharerId })
+    const publishedId = await publishPronoSharePayload(payload)
+    const pageUrl = publishedId
+      ? pronoSharePageUrl(publishedId, { src: 'share_prono', from: payload.sharerId })
+      : tribuneShareUrl(match.id, 'share_prono')
     const text = formatDefyLine(bet, match, pageUrl)
     try {
       if (navigator.share) {

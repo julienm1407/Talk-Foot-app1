@@ -1,7 +1,9 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import {
   TF_APP_NAVIGATE_EVENT,
+  TF_FORCE_ROUTE_REMOUNT_EVENT,
+  routerNavigateTo,
   type TfAppNavigateDetail,
 } from '../utils/hardNavigate'
 import { ErrorBoundary } from '../components/ErrorBoundary'
@@ -37,9 +39,10 @@ const mainBottomPadHomeDesktop = 'xl:pb-2 2xl:pb-3'
 export function AppShell() {
   const location = useLocation()
   const navigate = useNavigate()
+  const [routeEpoch, setRouteEpoch] = useState(0)
   useRouteViewReset()
   const isMobileTouch = useIsMobileTouchViewport()
-  const routeSurfaceKey = `${location.pathname || '/'}:${(location.state as { tfNavAt?: number } | null)?.tfNavAt ?? 0}`
+  const routeSurfaceKey = `${location.pathname || '/'}:${(location.state as { tfNavAt?: number } | null)?.tfNavAt ?? 0}:${routeEpoch}`
   const isHome = location.pathname === '/' || location.pathname === ''
   const isChannel = location.pathname.startsWith('/channel/')
   const isChannelStadium = /^\/channel\/[^/]+\/stade$/.test(location.pathname)
@@ -55,15 +58,52 @@ export function AppShell() {
     order: ['/', '/match', '/groups'],
   })
 
-  /** Bridge Android : navigation hors pile clic portail (évite hard reload / flash session). */
+  /** Bridge natif : navigation hors pile clic portail, sans rechargement. */
   useEffect(() => {
     const onTfNavigate = (event: Event) => {
       const detail = (event as CustomEvent<TfAppNavigateDetail>).detail
       if (!detail?.path) return
       navigate(detail.path, { replace: detail.replace, state: { tfNavAt: Date.now() } })
     }
+    const onForceRemount = () => setRouteEpoch((n) => n + 1)
     window.addEventListener(TF_APP_NAVIGATE_EVENT, onTfNavigate as EventListener)
-    return () => window.removeEventListener(TF_APP_NAVIGATE_EVENT, onTfNavigate as EventListener)
+    window.addEventListener(TF_FORCE_ROUTE_REMOUNT_EVENT, onForceRemount)
+    return () => {
+      window.removeEventListener(TF_APP_NAVIGATE_EVENT, onTfNavigate as EventListener)
+      window.removeEventListener(TF_FORCE_ROUTE_REMOUNT_EVENT, onForceRemount)
+    }
+  }, [navigate])
+
+  /**
+   * iOS WKWebView : un <a href> peut recharger toute l’app (« Connexion à ton compte »).
+   * On force la navigation interne, comme un changement d’onglet.
+   */
+  useEffect(() => {
+    if (!document.documentElement.classList.contains('tf-native-shell')) return
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0) return
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const target = event.target
+      if (!(target instanceof Element)) return
+      const anchor = target.closest('a[href]')
+      if (!(anchor instanceof HTMLAnchorElement)) return
+      if (anchor.target && anchor.target !== '_self') return
+      if (anchor.hasAttribute('download')) return
+      let url: URL
+      try {
+        url = new URL(anchor.href, window.location.href)
+      } catch {
+        return
+      }
+      if (url.origin !== window.location.origin) return
+      if (!url.pathname.startsWith('/channel/')) return
+      const next = `${url.pathname}${url.search}${url.hash}`
+      const current = `${window.location.pathname}${window.location.search}${window.location.hash}`
+      event.preventDefault()
+      if (next !== current) routerNavigateTo(navigate, next)
+    }
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
   }, [navigate])
 
   /** Libère un éventuel `tf-keyboard-open` coincé (Android) qui masquait la BottomNav hors chat. */
@@ -179,6 +219,7 @@ export function AppShell() {
         ) : (
           <div
             data-tf-route-scroll
+            data-tf-profile-scroll={isProfile ? 'true' : undefined}
             className={cn(
               'min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y',
               isProfile

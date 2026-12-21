@@ -3,7 +3,7 @@ import { routerNavigateTo } from './hardNavigate'
 
 /**
  * Navigation in-app Capacitor-safe : toujours le routeur React,
- * jamais window.location / <a> full reload (sauf filet Android profil).
+ * jamais window.location / <a> full reload.
  *
  * Important : naviguer AVANT de fermer l’overlay. Sinon le caller (search/inbox)
  * se démonte et le navigate() suivant est souvent un no-op.

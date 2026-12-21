@@ -13,11 +13,6 @@ function pitchSurname(fullName: string, shortName?: string): string {
   return parts[parts.length - 1] || source
 }
 
-function truncateLabel(label: string, maxLen: number): string {
-  if (label.length <= maxLen) return label
-  return `${label.slice(0, Math.max(1, maxLen - 1))}…`
-}
-
 function CardBadge({ kind, size }: { kind: 'yellow' | 'red'; size: number }) {
   return (
     <span
@@ -124,9 +119,8 @@ function LineupPlayerToken({
   const yellowCards = overlay?.yellowCards ?? 0
   const redCards = overlay?.redCards ?? 0
   const rating = overlay?.rating
-  const showPhoto = !scale.dense && Boolean(photoUrl && !photoFailed)
-  const surnameRaw = pitchSurname(fullName, name)
-  const surname = scale.dense ? truncateLabel(surnameRaw, 8) : surnameRaw
+  const showPhoto = Boolean(photoUrl && !photoFailed) && scale.card >= 24
+  const surname = pitchSurname(fullName, name)
   const clickable = Boolean(playerId && onSelect)
   const hasBottomRightIcons = goals > 0 || ownGoals > 0 || yellowCards > 0 || redCards > 0 || subbedOff
 
@@ -138,7 +132,7 @@ function LineupPlayerToken({
 
   const tokenStyle: CSSProperties = {
     left: `${leftPct}%`,
-    width: card,
+    width: Math.max(card, scale.dense ? 54 : 68),
   }
 
   const circle = (
@@ -187,8 +181,8 @@ function LineupPlayerToken({
         </span>
       ) : null}
 
-      {/* Mode photo : numéro en bas à gauche. Mode dense : le numéro est dans le rond. */}
-      {!scale.dense && number ? (
+      {/* Numéro sur la photo. Sans photo, le numéro reste dans le rond. */}
+      {showPhoto && number ? (
         <span
           className={cn(
             'absolute z-30 flex items-center justify-center rounded-full border font-black leading-none text-white shadow-md',
@@ -228,12 +222,13 @@ function LineupPlayerToken({
       {circle}
       <p
         className={cn(
-          'mt-0.5 w-full max-w-full truncate text-center font-black leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]',
-          light ? 'text-[#023458]' : 'text-white',
+          'mt-0.5 line-clamp-2 w-full max-w-full rounded-md px-1 py-px text-center font-black leading-[1.05]',
+          light ? 'bg-white/90 text-[#023458]' : 'bg-[#06182c]/90 text-white',
         )}
-        style={{ fontSize: nameFs }}
+        style={{ fontSize: Math.max(8, Math.min(nameFs, scale.dense ? 9 : 11)) }}
         title={fullName}
       >
+        {number ? <span className="mr-0.5 tabular-nums opacity-80">{number}</span> : null}
         {surname}
       </p>
     </div>
@@ -371,7 +366,7 @@ export function MatchLineupPitch({
               top: `${row.topPct}%`,
               transform: 'translateY(-50%)',
               zIndex: rowIdx + 1,
-              height: Math.max(scale.card + 18, scale.dense ? 36 : 48),
+              height: Math.max(scale.card + 28, scale.dense ? 50 : 58),
             }}
           >
             {row.players.map((p) => (

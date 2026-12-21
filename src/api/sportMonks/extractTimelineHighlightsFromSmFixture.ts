@@ -652,6 +652,8 @@ export function extractTimelineHighlightsFromSmFixture(
     }
     if (h.type === 'But' && h.id.startsWith('sm-comment-')) {
       if (eventGoals.some((ev) => goalsAreApiDuplicates(h, ev))) return false
+      // Même minute : l’événement SM porte le buteur ; le commentaire nomme souvent le passeur.
+      if (eventGoals.some((ev) => Math.abs((ev.minute ?? 0) - (h.minute ?? 0)) <= 1)) return false
     }
     if (h.type === 'Carton' && h.id.startsWith('sm-comment-')) {
       if (

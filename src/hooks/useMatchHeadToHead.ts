@@ -15,6 +15,10 @@ export type HeadToHeadRow = {
   league: string
   homeName: string
   awayName: string
+  homeScore: number
+  awayScore: number
+  homeLogoUrl?: string
+  awayLogoUrl?: string
   scoreLine: string
 }
 
@@ -24,8 +28,12 @@ function toH2hRow(m: Match): HeadToHeadRow | null {
     matchId: m.id,
     kickoffIso: m.kickoffAt,
     league: m.competition.shortName,
-    homeName: m.home.shortName || m.home.name,
-    awayName: m.away.shortName || m.away.name,
+    homeName: m.home.name || m.home.shortName,
+    awayName: m.away.name || m.away.shortName,
+    homeScore: m.score.home,
+    awayScore: m.score.away,
+    homeLogoUrl: m.home.logoUrl,
+    awayLogoUrl: m.away.logoUrl,
     scoreLine: `${m.score.home}-${m.score.away}`,
   }
 }

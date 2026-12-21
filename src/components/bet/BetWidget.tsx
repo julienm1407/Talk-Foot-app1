@@ -43,6 +43,7 @@ type ScorerPickRow = {
   label: string
   odds: number
   disabled?: boolean
+  scored?: boolean
 }
 
 function sortScorerPicksByLikelihood(rows: ScorerPickRow[]): ScorerPickRow[] {
@@ -292,6 +293,7 @@ export function BetWidget({
                 : teamAttackIndices.away,
         }),
         disabled: already || Boolean(p.substitutedOff),
+        scored: already,
       }
       if (p.side === 'home') {
         if (seenH.has(k)) continue
@@ -1373,7 +1375,7 @@ export function BetWidget({
                               picks: side.picks.map((p) => ({
                                 ...p,
                                 scoredLive:
-                                  p.disabled &&
+                                  p.scored === true &&
                                   m.id === 'anytime_scorer' &&
                                   scorerBetsForSelection(p.id).length === 0,
                               })),

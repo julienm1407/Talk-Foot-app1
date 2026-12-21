@@ -207,7 +207,9 @@ export function ShareStoryActions({
       let { story: finalStory, og } = await renderPronoShareCards(payload, shareUrl)
       const published = await publishPronoShare({ id: reservedId, payload, story: finalStory, og })
       if (published.id !== reservedId) {
-        shareUrl = pronoSharePageUrl(published.id, { src: 'share_prono', from: sharerId })
+        shareUrl = published.id.startsWith('b.')
+          ? tribuneShareUrl(match.id, 'share_prono')
+          : pronoSharePageUrl(published.id, { src: 'share_prono', from: sharerId })
         payload.invite = formatPronoShareInvite(bet!, match, shareUrl)
         const again = await renderPronoShareCards(payload, shareUrl)
         finalStory = again.story

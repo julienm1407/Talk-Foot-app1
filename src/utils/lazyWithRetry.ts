@@ -57,10 +57,22 @@ export function lazyWithRetry<T extends ComponentType<unknown>>(
       clearChunkReloadFlag()
       return mod
     } catch (err) {
-      if (isChunkLoadError(err) && canReloadForChunkError()) {
-        markChunkReloadAttempt()
-        window.location.reload()
-        return new Promise(() => {})
+      if (isChunkLoadError(err)) {
+        try {
+          const retried = await importer()
+          clearChunkReloadFlag()
+          return retried
+        } catch (retryErr) {
+          const native =
+            typeof document !== 'undefined' &&
+            document.documentElement.classList.contains('tf-native-shell')
+          if (!native && canReloadForChunkError()) {
+            markChunkReloadAttempt()
+            window.location.reload()
+            return new Promise(() => {})
+          }
+          throw retryErr
+        }
       }
       throw err
     }

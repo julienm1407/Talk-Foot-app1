@@ -1674,6 +1674,11 @@ function MatchChannelPage() {
 
   const [chatMessages, setChatMessages] = useState<ChatMessageItem[]>([])
   const chatDraftRef = useRef('')
+  const [chatDraft, setChatDraft] = useState('')
+  const writeChatDraft = (text: string) => {
+    chatDraftRef.current = text
+    setChatDraft(text)
+  }
   const chatInputRef = useRef<HTMLInputElement>(null)
   const chatSendingRef = useRef(false)
   const [chatSending, setChatSending] = useState(false)
@@ -1966,6 +1971,13 @@ function MatchChannelPage() {
         if (!match?.kickoffAt || matchCalendarDayKeyParis(match.kickoffAt) !== todayKey) return false
         if (!p.body.includes(todaySalonDay)) return false
       }
+      if (
+        /qui marque en premier/i.test(p.body) &&
+        (headerDisplayScore.home + headerDisplayScore.away > 0 ||
+          smTimelineHighlights.some((h) => h.type === 'But'))
+      ) {
+        return false
+      }
       const key = officialPostCollapseKey(p.body, p.minute)
       if (seen.has(key)) return false
       seen.add(key)
@@ -1986,7 +1998,7 @@ function MatchChannelPage() {
           isOfficial: true,
         }
       })
-  }, [officialPosts, match?.kickoffAt])
+  }, [officialPosts, match?.kickoffAt, headerDisplayScore.home, headerDisplayScore.away, smTimelineHighlights])
   const filteredChatMessages = useMemo(() => {
     const zoneFiltered = (isFinished
       ? chatMessages
@@ -2382,7 +2394,7 @@ function MatchChannelPage() {
         res = await publishMessage(payload)
       }
       if (!res.ok) {
-        chatDraftRef.current = text
+        writeChatDraft(text)
         if (chatInputRef.current) chatInputRef.current.value = text
         setAnimationNotice(
           res.error === 'moderation' ? MODERATION_REFUSED_MESSAGE_FR : 'Oups, réessaie dans un instant',
@@ -2390,7 +2402,7 @@ function MatchChannelPage() {
         window.setTimeout(() => setAnimationNotice(null), 2800)
         return
       }
-      chatDraftRef.current = ''
+      writeChatDraft('')
       if (chatInputRef.current) chatInputRef.current.value = ''
       recordChatSend()
       const answeredPrompt = matchChatPromptIdFromReply(text)
@@ -2410,7 +2422,7 @@ function MatchChannelPage() {
         })
       }
     } catch (err) {
-      chatDraftRef.current = text
+      writeChatDraft(text)
       if (chatInputRef.current) chatInputRef.current.value = text
       if (import.meta.env.DEV) {
         console.error('[Talk Foot] envoi tchat', err)
@@ -2425,7 +2437,7 @@ function MatchChannelPage() {
   const applyMatchChatPrompt = (id: MatchChatPromptId) => {
     if (!match?.id) return
     const starter = matchChatPromptStarter(id, homeHeaderLabel, awayHeaderLabel)
-    chatDraftRef.current = starter.text
+    writeChatDraft(starter.text)
     const input = chatInputRef.current
     if (input) {
       input.value = starter.text
@@ -3467,13 +3479,14 @@ function MatchChannelPage() {
       away: mapSide(lineupSubstitutes.away),
     }
   }, [lineupSubstitutes, lineupOverlays])
+  const lineupDetailFixture = fixtureForLineupSubs ?? lineupFixture ?? liveBundleFixture
   const lineupAbsences = useMemo(
-    () => extractSidelinedPlayersFromSmFixture(fixtureForLineupSubs ?? liveBundleFixture),
-    [fixtureForLineupSubs, liveBundleFixture],
+    () => extractSidelinedPlayersFromSmFixture(lineupDetailFixture),
+    [lineupDetailFixture],
   )
   const lineupCoaches = useMemo(
-    () => extractCoachesFromSmFixture(fixtureForLineupSubs ?? liveBundleFixture),
-    [fixtureForLineupSubs, liveBundleFixture],
+    () => extractCoachesFromSmFixture(lineupDetailFixture),
+    [lineupDetailFixture],
   )
   const displayedBench = lineupSide === 'home' ? (bench?.home ?? []) : (bench?.away ?? [])
   const displayedAbsences = lineupSide === 'home' ? lineupAbsences.home : lineupAbsences.away
@@ -4050,7 +4063,7 @@ function MatchChannelPage() {
       {showMobileChannelChrome && channelView !== 'tribune' ? (
         <div
           className={cn(
-            'relative z-10 mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-[#3470a0]/35 bg-[#082038]/92 p-2.5',
+            'relative z-10 mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-[#3470a0]/35 bg-[#082038]/92 p-2.5 pb-[max(4.5rem,calc(3.25rem+var(--tf-sys-bottom-inset,48px)))]',
             channelView === 'pronos' &&
               'tf-channel-mobile-paris tf-channel-mobile-sheet-panel--paris touch-pan-y',
           )}
@@ -4069,6 +4082,7 @@ function MatchChannelPage() {
                   }`}
                 >
                   {homeHeaderLabel}
+                  {formations.home ? ` · ${formations.home}` : ''}
                 </button>
                 <button
                   type="button"
@@ -4081,6 +4095,7 @@ function MatchChannelPage() {
                   }`}
                 >
                   {awayHeaderLabel}
+                  {formations.away ? ` · ${formations.away}` : ''}
                 </button>
               </div>
               <MatchLineupStatusNote kind={lineupKind} light={L} showOfficialBadge={isUpcoming} />
@@ -4155,7 +4170,44 @@ function MatchChannelPage() {
                   Statut: {status === 'live' ? 'Live' : status === 'finished' ? 'Terminé' : 'À venir'}
                 </div>
                 <div className={chInfoCell}>Minute: {status === 'live' ? liveClockLabel || '—' : '—'}</div>
+                {match?.venueName ? <div className={chInfoCell}>Stade: {match.venueName}</div> : null}
               </div>
+              {lineupCoaches.home || lineupCoaches.away ? (
+                <div className="grid grid-cols-2 gap-1.5 text-xs">
+                  <div className={chInfoCell}>
+                    Entraîneur {homeHeaderLabel}: {lineupCoaches.home?.name ?? '—'}
+                  </div>
+                  <div className={chInfoCell}>
+                    Entraîneur {awayHeaderLabel}: {lineupCoaches.away?.name ?? '—'}
+                  </div>
+                </div>
+              ) : null}
+              {lineupAbsences.home.length || lineupAbsences.away.length ? (
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      [homeHeaderLabel, lineupAbsences.home],
+                      [awayHeaderLabel, lineupAbsences.away],
+                    ] as const
+                  ).map(([label, rows]) => (
+                    <div key={label} className={chInfoCell}>
+                      <p className="font-black">Absents {label}</p>
+                      {rows.length ? (
+                        <ul className="mt-1 space-y-1">
+                          {rows.map((p) => (
+                            <li key={`${label}-${p.playerId ?? p.name}`} className="leading-tight">
+                              <span className="font-bold">{p.name}</span>
+                              {p.reason ? <span className="block text-[10px] opacity-75">{p.reason}</span> : null}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-1 text-[11px] opacity-70">Aucun absent signalé.</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
               {mobileStatRows.map((row, i) => (
                 <ChannelLiveStatBar key={`info-stat-${row.key ?? i}`} row={row} />
               ))}
@@ -4477,7 +4529,8 @@ function MatchChannelPage() {
                 !isMuxSalon &&
                 !(
                   activePoll.kind === 'kickoff_first_goal' &&
-                  headerDisplayScore.home + headerDisplayScore.away > 0
+                  (headerDisplayScore.home + headerDisplayScore.away > 0 ||
+                    smTimelineHighlights.some((h) => h.type === 'But'))
                 ) ? (
                   <div className="min-w-0 flex-1">
                     <TribuneLivePoll
@@ -4498,7 +4551,8 @@ function MatchChannelPage() {
               !isMuxSalon &&
               !(
                 activePoll.kind === 'kickoff_first_goal' &&
-                headerDisplayScore.home + headerDisplayScore.away > 0
+                (headerDisplayScore.home + headerDisplayScore.away > 0 ||
+                  smTimelineHighlights.some((h) => h.type === 'But'))
               ) ? (
               <div className="mt-1 shrink-0">
                 <TribuneLivePoll
@@ -4950,11 +5004,14 @@ function MatchChannelPage() {
               )}
               <input
                 ref={chatInputRef}
-                defaultValue=""
+                value={chatDraft}
                 {...FR_SPELLCHECK_ATTRS}
                 onChange={(e) => {
-                  applyFrenchLiveCorrection(e.currentTarget, e.nativeEvent)
-                  chatDraftRef.current = e.currentTarget.value
+                  const iosNative = document.documentElement.classList.contains('tf-native-ios')
+                  const next = iosNative
+                    ? e.currentTarget.value
+                    : applyFrenchLiveCorrection(e.currentTarget, e.nativeEvent)
+                  writeChatDraft(next)
                 }}
                 placeholder={
                   chatClosedAfterMatch

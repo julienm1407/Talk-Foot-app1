@@ -40,7 +40,10 @@ function visualViewportOverlap(): number {
 
 function syncFromVisualViewport() {
   if (!isIosOverlayKeyboard()) return
-  applyKeyboardOffset(visualViewportOverlap())
+  const overlap = visualViewportOverlap()
+  const vv = window.visualViewport
+  const shrunk = vv ? Math.max(0, window.innerHeight - vv.height) : 0
+  applyKeyboardOffset(Math.max(overlap, shrunk))
 }
 
 function pinChatComposeFocus() {

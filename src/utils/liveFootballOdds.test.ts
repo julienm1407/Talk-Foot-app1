@@ -20,6 +20,16 @@ describe('compactScorerDisplayName / parseGoalScorerName', () => {
     expect(isPlausibleGoalScorerName('footed shot from the center of the box')).toBe(false)
     expect(isPlausibleGoalScorerName('Vinicius Junior')).toBe(true)
   })
+
+  it('prend le buteur, pas le passeur, dans un commentaire SportMonks', () => {
+    expect(parseGoalScorerName('Goal! Mamadou Kone scores to make it 0-2, assisted by Theo Le Bris.')).toBe(
+      'Mamadou Kone',
+    )
+    expect(parseGoalScorerName('Goal! Isak Jensen scores to make it 0-1, assisted by Mamadou Kone.')).toBe(
+      'Isak Jensen',
+    )
+    expect(parseGoalScorerName('But de Mamadou Koné. Passe de Théo Le Bris.')).toBe('Mamadou Koné')
+  })
 })
 
 describe('scorerLineupMatchesScoredGoal', () => {

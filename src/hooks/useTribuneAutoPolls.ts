@@ -120,7 +120,12 @@ export function useTribuneAutoPolls({
       void ensurePoll(payload)
     }
 
-    if (minute <= 8 && homeScore + awayScore === 0) {
+    const kickoffMs = match.kickoffAt ? Date.parse(match.kickoffAt) : Number.NaN
+    const kickoffElapsedMs = Number.isFinite(kickoffMs) ? Date.now() - kickoffMs : 0
+    const goalAlreadyScored =
+      homeScore + awayScore > 0 || highlights.some((h) => isRealGoalHighlight(h))
+    const kickoffWindowOpen = !Number.isFinite(kickoffMs) || (kickoffElapsedMs >= 0 && kickoffElapsedMs <= 12 * 60 * 1000)
+    if (minute >= 1 && minute <= 8 && !goalAlreadyScored && kickoffWindowOpen) {
       fire(`kickoff:${match.id}`, {
         kind: 'kickoff_first_goal',
         triggerKey: `kickoff:${match.id}`,

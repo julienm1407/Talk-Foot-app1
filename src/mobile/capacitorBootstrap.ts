@@ -100,6 +100,9 @@ export async function initCapacitorShell(): Promise<void> {
   if (Capacitor.getPlatform() === 'android') {
     document.documentElement.classList.add('tf-native-android')
   }
+  if (Capacitor.getPlatform() === 'ios') {
+    document.documentElement.classList.add('tf-native-ios')
+  }
 
   const blockNativePinch = (e: Event) => {
     e.preventDefault()

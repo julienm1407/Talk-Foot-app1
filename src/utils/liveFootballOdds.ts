@@ -189,9 +189,10 @@ export function parseGoalAssistFromText(raw: string): string | null {
 
   const assistClause =
     s.match(/\bassist(?:ed)?\s*(?:by|:)\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s.'-]{1,48})/i) ??
-    s.match(/\bpasse\s+d[eé]cisive\s+(?:de\s+)?([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s.'-]{1,48})/i)
+    s.match(/\bpasse\s+d[eé]cisive\s+(?:de\s+)?([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s.'-]{1,48})/i) ??
+    s.match(/\bpasse de\s+([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s.'-]{1,48})/i)
   if (assistClause?.[1]) {
-    const name = assistClause[1].replace(/\s+\d{1,2}['']?\s*$/u, '').trim()
+    const name = assistClause[1].replace(/[.,;:]+$/g, '').replace(/\s+\d{1,2}['']?\s*$/u, '').trim()
     if (name.length >= 2) return name
   }
 
@@ -223,8 +224,25 @@ export function formatGoalScorerLabel(
 
 /** Extrait « prénom nom » depuis un libellé de but (timeline FR / EN). */
 export function parseGoalScorerName(raw: string): string | null {
-  const s = raw.replace(/\s+/g, ' ').trim()
+  const original = raw.replace(/\s+/g, ' ').trim()
+  if (!original) return null
+  // Le passeur est souvent le dernier nom du commentaire (« assisted by Theo Le Bris »).
+  const s = original
+    .replace(/\bassist(?:ed)?\s*(?:by|:)\s*.+$/i, '')
+    .replace(/\bpasse\s+d[eé]cisive\s+(?:de\s+)?.+$/i, '')
+    .replace(/\bpasse de\s+.+$/i, '')
+    .replace(/[.,;:]+$/g, '')
+    .trim()
   if (!s) return null
+
+  const scored =
+    s.match(/\bGoal!\s+(.+?)\s+scores\b/i) ??
+    s.match(/\b(.+?)\s+scores\b/i) ??
+    s.match(/\bBut de\s+(.+?)(?:\.|$)/i) ??
+    s.match(/\b(.+?)\s+marque\b/i)
+  const scoredName = scored?.[1]?.replace(/^(?:goal|but)\s*!\s*/i, '').trim() ?? ''
+  if (scoredName && isPlausibleGoalScorerName(scoredName)) return scoredName
+
   const cut = (sep: string) => {
     const i = s.lastIndexOf(sep)
     if (i === -1) return null

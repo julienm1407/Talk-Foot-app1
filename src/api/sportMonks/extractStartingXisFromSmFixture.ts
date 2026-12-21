@@ -30,15 +30,18 @@ export type SmMatchLineupBundle = {
 
 function playerLabel(row: SmLineupRow): string | null {
   const p = row.player
-  if (!p) return null
-  const dn = String(p.display_name ?? '').trim()
-  if (dn) return dn
-  const n = String(p.name ?? '').trim()
-  if (n) return n
-  const fn = String(p.firstname ?? '').trim()
-  const ln = String(p.lastname ?? '').trim()
-  const full = `${fn} ${ln}`.trim()
-  return full || null
+  if (p) {
+    const dn = String(p.display_name ?? '').trim()
+    if (dn) return dn
+    const n = String(p.name ?? '').trim()
+    if (n) return n
+    const fn = String(p.firstname ?? '').trim()
+    const ln = String(p.lastname ?? '').trim()
+    const full = `${fn} ${ln}`.trim()
+    if (full) return full
+  }
+  const fallback = String(row.player_name ?? '').trim()
+  return fallback || null
 }
 
 function jerseyNumber(row: SmLineupRow): number {
@@ -67,6 +70,12 @@ function isBenchRow(row: SmLineupRow): boolean {
   /** SM foot : banc souvent `type_id` 12 (évite d’exclure un titulaire si `formation_field` est déjà renseigné). */
   if (row.type_id === 12 && !hasFormationField(row)) return true
   return false
+}
+
+function isConfirmedStarterRow(row: SmLineupRow): boolean {
+  if (isBenchRow(row)) return false
+  if (row.type_id === 11) return true
+  return lineupTypeBucket(row) === 'confirmed'
 }
 
 function lineupTypeBucket(row: SmLineupRow): 'confirmed' | 'probable' | 'other' {
@@ -231,31 +240,49 @@ function pickSidePool(side: SmLineupRow[]): { rows: SmLineupRow[]; source: SmLin
 
   const onField = nonBench.filter((r) => hasFormationField(r))
   const probable = nonBench.filter((r) => lineupTypeBucket(r) === 'probable')
-  const confirmedType = nonBench.filter((r) => lineupTypeBucket(r) === 'confirmed')
+  const confirmedType = nonBench.filter((r) => isConfirmedStarterRow(r))
 
-  if (probable.length >= 7) {
-    return { rows: probable, source: 'probable' }
+  const largest = (rows: SmLineupRow[], source: SmLineupSource) => ({ rows, source })
+  const fuller = (
+    preferred: SmLineupRow[],
+    source: SmLineupSource,
+  ): { rows: SmLineupRow[]; source: SmLineupSource } | null => {
+    if (preferred.length >= 11) return largest(preferred, source)
+    if (preferred.length >= 7 && nonBench.length <= preferred.length + 1) return largest(preferred, source)
+    return null
   }
-  if (confirmedType.length >= 7) {
-    return { rows: confirmedType, source: 'confirmed' }
-  }
+
+  const probableFull = fuller(probable, 'probable')
+  if (probableFull) return probableFull
+  const confirmedFull = fuller(confirmedType, 'confirmed')
+  if (confirmedFull) return confirmedFull
   if (onField.length >= 7) {
     const probableOnField = onField.filter((r) => lineupTypeBucket(r) === 'probable')
     if (probableOnField.length > onField.length / 2) {
-      return { rows: onField, source: 'probable' }
+      return { rows: onField.length >= 11 || onField.length >= nonBench.length ? onField : nonBench, source: 'probable' }
     }
-    return { rows: onField, source: 'confirmed' }
+    return {
+      rows: onField.length >= 11 || onField.length >= nonBench.length ? onField : nonBench,
+      source: 'confirmed',
+    }
+  }
+
+  // Un sous-ensemble typé trop court ne doit pas masquer le onze complet.
+  if (nonBench.length >= 7) {
+    const source: SmLineupSource =
+      probable.length > confirmedType.length ? 'probable' : confirmedType.length > 0 || onField.length > 0 ? 'confirmed' : 'estimated'
+    return { rows: nonBench, source }
   }
 
   if (probable.length > 0) {
-    return { rows: probable, source: 'probable' }
+    return { rows: probable.length >= nonBench.length ? probable : nonBench, source: 'probable' }
   }
   if (confirmedType.length > 0) {
-    return { rows: confirmedType, source: 'confirmed' }
+    return { rows: confirmedType.length >= nonBench.length ? confirmedType : nonBench, source: 'confirmed' }
   }
 
   if (onField.length > 0) {
-    return { rows: onField, source: 'confirmed' }
+    return { rows: onField.length >= nonBench.length ? onField : nonBench, source: 'confirmed' }
   }
 
   return { rows: nonBench, source: 'estimated' }

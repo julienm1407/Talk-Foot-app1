@@ -44,7 +44,8 @@ export function extractCoachesFromSmFixture(fixture: SmFixture | null | undefine
     for (const item of list) {
       const row = rec(item)
       if (!row) continue
-      const pid = Number(row.participant_id ?? row.team_id ?? rec(row.participant)?.id)
+      const meta = rec(row.meta)
+      const pid = Number(row.participant_id ?? row.team_id ?? meta?.participant_id ?? rec(row.participant)?.id)
       if (pid !== teamId) continue
       const nested = rec(row.coach) ?? rec(rec(row.coach)?.data) ?? row
       const name = coachName(nested)
