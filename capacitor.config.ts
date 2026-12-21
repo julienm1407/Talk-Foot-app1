@@ -63,7 +63,9 @@ const config: CapacitorConfig = {
   ios: {
     // CSS env(safe-area-inset-*) gère seul le notch — pas de double inset WebView.
     contentInset: 'never',
-    scrollEnabled: true,
+    // Le scroll est dans les pages. Le scroll natif WKWebView vole les taps
+    // TopBar / BottomNav depuis le profil.
+    scrollEnabled: false,
     allowsLinkPreview: false,
     // Langue App Store : CFBundleDevelopmentRegion / CFBundleLocalizations dans ios/App/App/Info.plist (fr).
   },

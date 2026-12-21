@@ -17,11 +17,15 @@ export function DebateQuickVote({
   debateId,
   choices,
   compact = false,
+  tone = 'dark',
 }: {
   debateId: string
   choices: string[]
   compact?: boolean
+  /** `light` : texte sombre, pour une carte claire en mode jour. */
+  tone?: 'dark' | 'light'
 }) {
+  const light = tone === 'light'
   const opts = choices.map((c) => c.trim()).filter(Boolean).slice(0, 3)
   const { user, isReady } = useAuth()
   const voterKey = user?.id?.trim() || 'guest'
@@ -133,24 +137,33 @@ export function DebateQuickVote({
               className="block w-full text-left disabled:opacity-80"
               title="Changer de vote"
             >
-              <div className="mb-0.5 flex items-center justify-between gap-2 text-[11px] font-black text-white">
+              <div className={cn('mb-0.5 flex items-center justify-between gap-2 text-[11px] font-black', light ? 'text-[#0a223a]' : 'text-white')}>
                 <span className="min-w-0 truncate pr-2">{label}</span>
-                <span className="shrink-0 whitespace-nowrap text-right tabular-nums text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.55)]">
+                <span
+                  className={cn(
+                    'shrink-0 whitespace-nowrap text-right tabular-nums',
+                    light ? 'text-[#0a223a]' : 'text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.55)]',
+                  )}
+                >
                   {pcts![i]}&nbsp;%
                 </span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-white/15">
+              <div className={cn('h-2 overflow-hidden rounded-full', light ? 'bg-slate-200' : 'bg-white/15')}>
                 <div
-                  className={cn('h-full rounded-full bg-sky-300', rec?.picked === i && 'bg-white')}
+                  className={cn(
+                    'h-full rounded-full',
+                    light ? 'bg-sky-600' : 'bg-sky-300',
+                    rec?.picked === i && (light ? 'bg-[#023458]' : 'bg-white'),
+                  )}
                   style={{ width: `${pcts![i]}%` }}
                 />
               </div>
             </button>
           ))}
           {voters > 0 ? (
-            <p className="text-[10px] font-bold text-white/70">{voters} votant{voters > 1 ? 's' : ''}</p>
+            <p className={cn('text-[10px] font-bold', light ? 'text-[#3d5670]' : 'text-white/70')}>{voters} votant{voters > 1 ? 's' : ''}</p>
           ) : null}
-          {cloudError ? <p className="text-[10px] font-bold text-amber-200">{cloudError}</p> : null}
+          {cloudError ? <p className={cn('text-[10px] font-bold', light ? 'text-amber-800' : 'text-amber-200')}>{cloudError}</p> : null}
         </div>
       ) : (
         <div className={cn('grid gap-1.5', opts.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
@@ -161,7 +174,9 @@ export function DebateQuickVote({
               disabled={busy}
               onClick={() => void onVote(i)}
               className={cn(
-                'rounded-xl border border-white/20 bg-black/25 px-1.5 py-1.5 text-center font-black text-white/90 hover:bg-white/10 disabled:opacity-60',
+                light
+                  ? 'rounded-xl border border-tf-dark/15 bg-slate-50 px-1.5 py-1.5 text-center font-black text-[#0a223a] hover:bg-slate-100 disabled:opacity-60'
+                  : 'rounded-xl border border-white/20 bg-black/25 px-1.5 py-1.5 text-center font-black text-white/90 hover:bg-white/10 disabled:opacity-60',
                 compact ? 'text-[10px] leading-tight' : 'text-[11px] sm:text-xs',
               )}
             >

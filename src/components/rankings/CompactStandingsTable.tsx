@@ -3,6 +3,7 @@ import { ClubCrest } from '../brand/ClubCrest'
 import { teams } from '../../data/teams'
 import { rankingsTeamShort } from '../../utils/rankingsTeamLabel'
 import { cn } from '../../utils/cn'
+import { useAppearance } from '../../contexts/AppearanceContext'
 
 function crestColors(teamId: string): { primary: string; secondary: string } {
   for (const list of Object.values(teams)) {
@@ -46,11 +47,13 @@ export function CompactStandingsTable({
   showZones?: boolean
 }) {
   const total = rows.length
+  const { appearance } = useAppearance()
+  const L = appearance === 'light'
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/12 bg-white/[0.03]">
+    <div className={cn('overflow-hidden rounded-2xl border', L ? 'border-tf-dark/10 bg-white text-[#0a223a]' : 'border-white/12 bg-white/[0.03]')}>
       <table className="w-full table-fixed border-collapse text-left text-[12px]">
         <thead>
-          <tr className="text-[10px] font-black uppercase tracking-wide text-sky-200/70">
+          <tr className={cn('text-[10px] font-black uppercase tracking-wide', L ? 'text-[#3d5670]' : 'text-sky-200/70')}>
             <th className="w-8 px-1.5 py-2">#</th>
             <th className="px-1 py-2">Équipe</th>
             <th className="w-8 px-1 py-2 text-right">MJ</th>
@@ -65,7 +68,7 @@ export function CompactStandingsTable({
             return (
               <tr
                 key={row.teamId}
-                className={cn(hot ? 'bg-sky-500/15' : 'odd:bg-white/[0.03]')}
+                className={cn(hot ? (L ? 'bg-sky-50' : 'bg-sky-500/15') : L ? 'odd:bg-slate-50' : 'odd:bg-white/[0.03]')}
               >
                 <td className="relative px-1.5 py-1.5 font-black tabular-nums">
                   {showZones ? (
@@ -102,7 +105,7 @@ export function CompactStandingsTable({
         </tbody>
       </table>
       {showZones ? (
-      <p className="flex flex-wrap gap-x-3 gap-y-1 px-3 py-2 text-[10px] font-semibold text-sky-200/70">
+      <p className={cn('flex flex-wrap gap-x-3 gap-y-1 px-3 py-2 text-[10px] font-semibold', L ? 'text-[#3d5670]' : 'text-sky-200/70')}>
         {isUefaLeaguePhase(leagueId) ? (
           <>
             <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-sky-400" /> 8es (1–8)</span>

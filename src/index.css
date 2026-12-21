@@ -1327,6 +1327,19 @@ html[data-tf-appearance='light'] .tf-channel-shell {
   .tf-channel-live.tf-channel-upcoming .tf-live-col-side .tf-live-card h3 {
     font-size: 0.8125rem;
   }
+
+  /* iPad : même tribune pleine largeur que le téléphone, pas une colonne étroite. */
+  .tf-channel-live.tf-channel-compact .tf-live-col-center {
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .tf-channel-live.tf-channel-compact .tf-card-chat {
+    flex: 1 1 auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+  }
 }
 
 /* Colonne latérale salon : cartes à hauteur naturelle (pas de clip flex) */
@@ -3092,6 +3105,47 @@ html.tf-on-profile .tf-profile-page-scroll {
   isolation: auto;
   transform: none;
   -webkit-transform: none;
+}
+
+/* App native : le WebView ignore parfois le z-index du profil et vole
+   les taps Accueil / Matchs / Pronos / Tribunes / recherche. */
+html.tf-native-shell,
+html.tf-native-shell body,
+html.tf-native-shell #root {
+  height: 100%;
+  max-height: 100%;
+  min-height: 100%;
+  overflow: hidden;
+}
+
+html.tf-native-shell .tf-mobile-app-shell {
+  height: 100% !important;
+  max-height: 100% !important;
+}
+
+html.tf-native-shell .tf-app-topbar,
+html.tf-native-shell .tf-app-bottomnav {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.tf-native-shell .tf-app-bottomnav-mobile-shell,
+html.tf-native-shell .tf-app-topbar-mobile-shell {
+  transform: none !important;
+  -webkit-transform: none !important;
+}
+
+html.tf-native-shell.tf-on-profile #main-content {
+  position: relative;
+  overflow: hidden !important;
+}
+
+html.tf-native-shell.tf-on-profile [data-tf-profile-scroll] {
+  position: absolute !important;
+  inset: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: auto !important;
 }
 
 /* Legacy — conservé pour compatibilité si rendu inline */

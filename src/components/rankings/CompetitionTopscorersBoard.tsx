@@ -6,6 +6,7 @@ import { teams } from '../../data/teams'
 import { rankingsTeamShort } from '../../utils/rankingsTeamLabel'
 import { playerPathForId } from '../../utils/playerRoute'
 import { cn } from '../../utils/cn'
+import { useAppearance } from '../../contexts/AppearanceContext'
 
 function crestColors(teamId: string): { primary: string; secondary: string } {
   for (const list of Object.values(teams)) {
@@ -71,6 +72,8 @@ function ScorerLine({
   medal?: string
   mode: 'goals' | 'assists'
 }) {
+  const { appearance } = useAppearance()
+  const L = appearance === 'light'
   const clubLabel = rankingsTeamShort(leagueId, {
     rank: 0,
     teamId: row.teamId ?? row.team,
@@ -95,13 +98,13 @@ function ScorerLine({
       to={playerPathForId(row.playerId)}
       className="flex items-center gap-2.5 px-2.5 py-2"
     >
-      <span className="w-6 shrink-0 text-center text-[12px] font-black tabular-nums text-sky-200/80">
+      <span className={cn('w-6 shrink-0 text-center text-[12px] font-black tabular-nums', L ? 'text-[#3d5670]' : 'text-sky-200/80')}>
         {medal ?? row.rank}
       </span>
       <PlayerFace url={row.photoUrl} size={size} teamId={row.teamId} name={row.name} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-black text-white">{row.name}</p>
-        <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] font-semibold text-sky-200/80">
+        <p className={cn('truncate text-[13px] font-black', L ? 'text-[#0a223a]' : 'text-white')}>{row.name}</p>
+        <p className={cn('mt-0.5 flex min-w-0 items-center gap-1 text-[11px] font-semibold', L ? 'text-[#3d5670]' : 'text-sky-200/80')}>
           <ClubCrest
             id={row.teamId ?? row.team}
             shortName={clubLabel}
@@ -114,11 +117,11 @@ function ScorerLine({
       </div>
       {main != null ? (
         <div className="shrink-0 text-right">
-          <p className="text-[18px] font-black tabular-nums leading-none text-white">{main}</p>
+          <p className={cn('text-[18px] font-black tabular-nums leading-none', L ? 'text-[#0a223a]' : 'text-white')}>{main}</p>
           {mode === 'assists' && goals != null ? (
-            <p className="mt-0.5 text-[10px] font-bold tabular-nums text-sky-200/70">{goals} buts</p>
+            <p className={cn('mt-0.5 text-[10px] font-bold tabular-nums', L ? 'text-[#3d5670]' : 'text-sky-200/70')}>{goals} buts</p>
           ) : mode === 'goals' && assists != null ? (
-            <p className="mt-0.5 text-[10px] font-bold tabular-nums text-sky-200/70">{assists} passes</p>
+            <p className={cn('mt-0.5 text-[10px] font-bold tabular-nums', L ? 'text-[#3d5670]' : 'text-sky-200/70')}>{assists} passes</p>
           ) : null}
         </div>
       ) : null}
@@ -133,6 +136,8 @@ export function CompetitionTopscorersBoard({
   leagueId: string
   rows: SeasonTopscorerRow[]
 }) {
+  const { appearance } = useAppearance()
+  const L = appearance === 'light'
   const [mode, setMode] = useState<'goals' | 'assists'>('goals')
   const [showAll, setShowAll] = useState(false)
   const sorted = useMemo(() => {
@@ -159,13 +164,13 @@ export function CompetitionTopscorersBoard({
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-1 rounded-xl border border-white/12 bg-white/[0.04] p-0.5">
+      <div className={cn('flex gap-1 rounded-xl border p-0.5', L ? 'border-tf-dark/10 bg-white' : 'border-white/12 bg-white/[0.04]')}>
         <button
           type="button"
           onClick={() => setMode('goals')}
           className={cn(
             'flex-1 rounded-lg py-1.5 text-[11px] font-black',
-            mode === 'goals' ? 'bg-tf-cta text-white' : 'text-sky-100/75',
+            mode === 'goals' ? 'bg-tf-cta text-white' : L ? 'text-[#3d5670]' : 'text-sky-100/75',
           )}
         >
           Buts
@@ -175,7 +180,7 @@ export function CompetitionTopscorersBoard({
           onClick={() => setMode('assists')}
           className={cn(
             'flex-1 rounded-lg py-1.5 text-[11px] font-black',
-            mode === 'assists' ? 'bg-tf-cta text-white' : 'text-sky-100/75',
+            mode === 'assists' ? 'bg-tf-cta text-white' : L ? 'text-[#3d5670]' : 'text-sky-100/75',
           )}
         >
           Passes
@@ -184,14 +189,14 @@ export function CompetitionTopscorersBoard({
 
       <div className="space-y-2">
         {podium.map((r, i) => (
-          <div key={r.playerId} className="rounded-2xl border border-white/14 bg-white/[0.05]">
+          <div key={r.playerId} className={cn('rounded-2xl border', L ? 'border-tf-dark/10 bg-white' : 'border-white/14 bg-white/[0.05]')}>
             <ScorerLine row={r} leagueId={leagueId} size={56} medal={medals[i]} mode={mode} />
           </div>
         ))}
       </div>
 
       {rest.length ? (
-        <div className="overflow-hidden rounded-2xl border border-white/12 bg-white/[0.03]">
+        <div className={cn('overflow-hidden rounded-2xl border', L ? 'border-tf-dark/10 bg-white' : 'border-white/12 bg-white/[0.03]')}>
           {rest.map((r) => (
             <ScorerLine key={r.playerId} row={r} leagueId={leagueId} size={40} mode={mode} />
           ))}
@@ -202,7 +207,10 @@ export function CompetitionTopscorersBoard({
         <button
           type="button"
           onClick={() => setShowAll(true)}
-          className="flex min-h-10 w-full items-center justify-center rounded-xl border border-white/15 text-[12px] font-black text-sky-100"
+          className={cn(
+            'flex min-h-10 w-full items-center justify-center rounded-xl border text-[12px] font-black',
+            L ? 'border-tf-dark/15 text-[#0a223a]' : 'border-white/15 text-sky-100',
+          )}
         >
           Voir plus
         </button>

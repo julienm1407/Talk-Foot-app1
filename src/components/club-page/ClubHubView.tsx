@@ -5,6 +5,7 @@ import type { ClubPageMock } from '../../data/clubPageMock'
 import type { ClubScheduleListItem, SmSquadPlayerRow } from '../../api/sportMonks'
 import type { LeagueStandingRow } from '../../data/leagueStandings'
 import type { SupporterGroup } from '../../types/group'
+import { useAppearance } from '../../contexts/AppearanceContext'
 import { useFanPreferences } from '../../contexts/FanPreferencesContext'
 import { useMatches } from '../../contexts/MatchesContext'
 import { ClubCrest } from '../brand/ClubCrest'
@@ -86,6 +87,8 @@ export function ClubHubView({
   standingsLoading: boolean
   squadPlayers: SmSquadPlayerRow[] | null
 }) {
+  const { appearance } = useAppearance()
+  const L = appearance === 'light'
   const { favoriteClubIds, setFavoriteClubIds } = useFanPreferences()
   const { matches } = useMatches()
   const [tab, setTab] = useState<HubTab>('matchs')
@@ -177,7 +180,7 @@ export function ClubHubView({
           size={48}
           clickable={false}
         />
-        <h1 className="min-w-0 flex-1 font-display text-xl font-black leading-tight text-white">
+        <h1 className={cn('min-w-0 flex-1 font-display text-xl font-black leading-tight', L ? 'text-[#0a223a]' : 'text-white')}>
           {team.name}
         </h1>
         <button
@@ -191,7 +194,13 @@ export function ClubHubView({
           }}
           className={cn(
             'shrink-0 rounded-full px-3 py-2 text-[12px] font-black',
-            following ? 'bg-sky-500/25 text-sky-100 ring-1 ring-sky-300/40' : 'bg-white/10 text-white ring-1 ring-white/20',
+            following
+              ? L
+                ? 'bg-sky-100 text-sky-900 ring-1 ring-sky-300'
+                : 'bg-sky-500/25 text-sky-100 ring-1 ring-sky-300/40'
+              : L
+                ? 'bg-white text-[#0a223a] ring-1 ring-tf-dark/15'
+                : 'bg-white/10 text-white ring-1 ring-white/20',
           )}
         >
           {following ? '★ Suivi' : '☆ Suivre'}
@@ -199,8 +208,8 @@ export function ClubHubView({
       </header>
 
       {showNext ? (
-        <article className="rounded-2xl border border-white/12 bg-white/[0.04] p-3">
-          <p className="flex min-w-0 items-center gap-2 text-[11px] font-bold text-sky-100/80">
+        <article className={cn('rounded-2xl border p-3', L ? 'border-tf-dark/10 bg-white' : 'border-white/12 bg-white/[0.04]')}>
+          <p className={cn('flex min-w-0 items-center gap-2 text-[11px] font-bold', L ? 'text-[#3d5670]' : 'text-sky-100/80')}>
             {compId ? <CompetitionMark competitionId={compId} size={20} /> : null}
             <span className="min-w-0">{compName}</span>
           </p>
@@ -215,14 +224,14 @@ export function ClubHubView({
                 size={44}
                 clickable={false}
               />
-              <p className="w-full text-[13px] font-black leading-snug text-white">{homeLabel}</p>
+              <p className={cn('w-full text-[13px] font-black leading-snug', L ? 'text-[#0a223a]' : 'text-white')}>{homeLabel}</p>
             </div>
             <div className="flex flex-col items-center px-1 text-center">
               {dateLine ? (
-                <p className="text-[11px] font-bold leading-tight text-sky-100/80">{dateLine}</p>
+                <p className={cn('text-[11px] font-bold leading-tight', L ? 'text-[#3d5670]' : 'text-sky-100/80')}>{dateLine}</p>
               ) : null}
               {timeLine ? (
-                <p className="text-2xl font-black tabular-nums leading-none text-white">{timeLine}</p>
+                <p className={cn('text-2xl font-black tabular-nums leading-none', L ? 'text-[#0a223a]' : 'text-white')}>{timeLine}</p>
               ) : null}
             </div>
             <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
@@ -235,7 +244,7 @@ export function ClubHubView({
                 size={44}
                 clickable={false}
               />
-              <p className="w-full text-[13px] font-black leading-snug text-white">{awayLabel}</p>
+              <p className={cn('w-full text-[13px] font-black leading-snug', L ? 'text-[#0a223a]' : 'text-white')}>{awayLabel}</p>
             </div>
           </div>
           {data.upcoming.matchId ? (
@@ -249,7 +258,7 @@ export function ClubHubView({
         </article>
       ) : null}
 
-      <nav className="grid grid-cols-3 gap-1 rounded-2xl border border-white/12 bg-white/[0.04] p-1">
+      <nav className={cn('grid grid-cols-3 gap-1 rounded-2xl border p-1', L ? 'border-tf-dark/10 bg-white' : 'border-white/12 bg-white/[0.04]')}>
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -257,7 +266,7 @@ export function ClubHubView({
             onClick={() => setTab(t.id)}
             className={cn(
               'min-h-10 rounded-xl text-[11px] font-black uppercase tracking-wide',
-              tab === t.id ? 'bg-tf-cta text-white' : 'text-sky-100/80',
+              tab === t.id ? 'bg-tf-cta text-white' : L ? 'text-[#3d5670]' : 'text-sky-100/80',
             )}
           >
             {t.label}
@@ -269,7 +278,7 @@ export function ClubHubView({
         <div className="space-y-4">
           {upcomingList.length ? (
             <section className="space-y-2">
-              <h2 className="text-[11px] font-black uppercase tracking-wider text-sky-200/80">À venir</h2>
+              <h2 className={cn('text-[11px] font-black uppercase tracking-wider', L ? 'text-[#3d5670]' : 'text-sky-200/80')}>À venir</h2>
               <ul className="space-y-2">
                 {upcomingList.map((item) => (
                   <CalendarMatchRow
@@ -284,7 +293,7 @@ export function ClubHubView({
           ) : null}
           {lastResults.length ? (
             <section className="space-y-2">
-              <h2 className="text-[11px] font-black uppercase tracking-wider text-sky-200/80">
+              <h2 className={cn('text-[11px] font-black uppercase tracking-wider', L ? 'text-[#3d5670]' : 'text-sky-200/80')}>
                 Derniers résultats
               </h2>
               <ul className="space-y-2">
@@ -306,7 +315,7 @@ export function ClubHubView({
       {tab === 'classement' ? (
         <div className="space-y-3">
           {standingsLoading && standingsRows.length === 0 ? (
-            <p className="text-sm font-semibold text-sky-200/70">Chargement du classement…</p>
+            <p className={cn('text-sm font-semibold', L ? 'text-[#3d5670]' : 'text-sky-200/70')}>Chargement du classement…</p>
           ) : standingsRows.length ? (
             <>
               <CompactStandingsTable
@@ -316,7 +325,7 @@ export function ClubHubView({
               />
               <Link
                 to={competitionHubPath(standingsLeagueId, 'classement')}
-                className="inline-flex text-[12px] font-black text-sky-300"
+                className={cn('inline-flex text-[12px] font-black', L ? 'text-sky-800' : 'text-sky-300')}
               >
                 Voir la compète →
               </Link>
@@ -329,7 +338,7 @@ export function ClubHubView({
         <div className="space-y-4">
           {squadByRole.map((group) => (
             <section key={group.label}>
-              <h2 className="mb-2 text-[11px] font-black uppercase tracking-wider text-sky-200/80">
+              <h2 className={cn('mb-2 text-[11px] font-black uppercase tracking-wider', L ? 'text-[#3d5670]' : 'text-sky-200/80')}>
                 {ROLE_LABEL[group.label] ?? group.label}
               </h2>
               <ul className="space-y-1.5">
@@ -337,7 +346,10 @@ export function ClubHubView({
                   <li key={p.playerSmId}>
                     <Link
                       to={playerPathForId(p.playerSmId)}
-                      className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-black/25 px-2.5 py-2 hover:border-sky-400/35"
+                      className={cn(
+                        'flex items-center gap-2.5 rounded-xl border px-2.5 py-2',
+                        L ? 'border-tf-dark/10 bg-white hover:border-sky-400' : 'border-white/10 bg-black/25 hover:border-sky-400/35',
+                      )}
                     >
                       {p.photoUrl ? (
                         <img
@@ -346,13 +358,13 @@ export function ClubHubView({
                           className="size-10 shrink-0 rounded-full object-cover"
                         />
                       ) : (
-                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-[11px] font-black text-white">
+                        <span className={cn('grid size-10 shrink-0 place-items-center rounded-full text-[11px] font-black', L ? 'bg-slate-100 text-[#0a223a]' : 'bg-white/10 text-white')}>
                           {p.number || '?'}
                         </span>
                       )}
-                      <span className="min-w-0 flex-1 text-sm font-bold text-white">{p.label}</span>
+                      <span className={cn('min-w-0 flex-1 text-sm font-bold', L ? 'text-[#0a223a]' : 'text-white')}>{p.label}</span>
                       {p.number ? (
-                        <span className="shrink-0 text-[12px] font-black tabular-nums text-sky-200/80">
+                        <span className={cn('shrink-0 text-[12px] font-black tabular-nums', L ? 'text-[#3d5670]' : 'text-sky-200/80')}>
                           {p.number}
                         </span>
                       ) : null}
@@ -366,7 +378,7 @@ export function ClubHubView({
       ) : null}
 
       <section className="space-y-2">
-        <h2 className="text-[13px] font-black text-white">Les tribunes du {team.shortName}</h2>
+        <h2 className={cn('text-[13px] font-black', L ? 'text-[#0a223a]' : 'text-white')}>Les tribunes du {team.shortName}</h2>
         {clubGroups.length ? (
           <>
             <ul className="space-y-2">
@@ -380,7 +392,7 @@ export function ClubHubView({
             </ul>
             <Link
               to={`/groups?tab=discover&club=${encodeURIComponent(team.id)}`}
-              className="inline-flex text-[12px] font-black text-sky-300"
+              className={cn('inline-flex text-[12px] font-black', L ? 'text-sky-800' : 'text-sky-300')}
             >
               Voir toutes les tribunes
             </Link>
@@ -388,7 +400,10 @@ export function ClubHubView({
         ) : (
           <Link
             to={`/groups?tab=discover&club=${encodeURIComponent(team.id)}&create=1`}
-            className="inline-flex w-full items-center justify-center rounded-2xl border border-sky-400/35 bg-sky-500/15 px-3 py-3 text-center text-[13px] font-black text-sky-100"
+            className={cn(
+              'inline-flex w-full items-center justify-center rounded-2xl border px-3 py-3 text-center text-[13px] font-black',
+              L ? 'border-sky-300 bg-sky-50 text-sky-900' : 'border-sky-400/35 bg-sky-500/15 text-sky-100',
+            )}
           >
             Crée la première tribune {team.name}
           </Link>

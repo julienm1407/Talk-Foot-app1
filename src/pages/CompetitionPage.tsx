@@ -217,7 +217,7 @@ export function CompetitionPage() {
         </button>
       </header>
 
-      <nav className="grid grid-cols-3 gap-1 rounded-2xl border border-white/12 bg-white/[0.04] p-1">
+      <nav className={cn('grid grid-cols-3 gap-1 rounded-2xl border p-1', L ? 'border-tf-dark/10 bg-white' : 'border-white/12 bg-white/[0.04]')}>
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -248,8 +248,12 @@ export function CompetitionPage() {
                 className={cn(
                   'shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold',
                   sub === s.id
-                    ? 'bg-white/18 text-white ring-1 ring-white/25'
-                    : 'border border-white/15 text-tf-app-muted',
+                    ? L
+                      ? 'bg-sky-100 text-[#0a223a] ring-1 ring-sky-300'
+                      : 'bg-white/18 text-white ring-1 ring-white/25'
+                    : L
+                      ? 'border border-tf-dark/10 text-[#3d5670]'
+                      : 'border border-white/15 text-tf-app-muted',
                 )}
               >
                 {s.label}
@@ -326,7 +330,7 @@ export function CompetitionPage() {
               ) : null}
               {groupMatchesByDay(upcomingInRound).map((day) => (
                 <div key={day.dayKey} className="space-y-2">
-                  <h3 className="text-[12px] font-bold text-sky-200/85">{day.heading}</h3>
+                  <h3 className={cn('text-[12px] font-bold', L ? 'text-[#3d5670]' : 'text-sky-200/85')}>{day.heading}</h3>
                   {day.matches.map((m) => (
                     <CalendarMatchRow key={m.id} match={m} favoriteClubIds={favoriteClubIds} />
                   ))}
@@ -352,7 +356,7 @@ export function CompetitionPage() {
               }, {}),
             ).map(([round, list]) => (
               <div key={round} className="space-y-2">
-                <h2 className="text-[11px] font-black uppercase tracking-wider text-sky-200/80">{round}</h2>
+                <h2 className={cn('text-[11px] font-black uppercase tracking-wider', L ? 'text-[#3d5670]' : 'text-sky-200/80')}>{round}</h2>
                 {list.map((m) => (
                   <CalendarMatchRow key={m.id} match={m} favoriteClubIds={favoriteClubIds} />
                 ))}
@@ -376,7 +380,7 @@ export function CompetitionPage() {
               ) : null}
               {groupMatchesByDay(resultsInRound).map((day) => (
                 <div key={day.dayKey} className="space-y-2">
-                  <h3 className="text-[12px] font-bold text-sky-200/85">{day.heading}</h3>
+                  <h3 className={cn('text-[12px] font-bold', L ? 'text-[#3d5670]' : 'text-sky-200/85')}>{day.heading}</h3>
                   {day.matches.map((m) => (
                     <CalendarMatchRow key={m.id} match={m} favoriteClubIds={favoriteClubIds} />
                   ))}

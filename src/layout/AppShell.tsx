@@ -8,6 +8,7 @@ import {
 } from '../utils/hardNavigate'
 import { ErrorBoundary } from '../components/ErrorBoundary'
 import { BottomNav } from './BottomNav'
+import { NativeChromeTapBridge } from './NativeChromeTapBridge'
 import { TopBar } from './TopBar'
 import { SkipLink } from './SkipLink'
 import { useSwipeNavigate } from '../hooks/useSwipeNavigate'
@@ -85,6 +86,7 @@ export function AppShell() {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       const target = event.target
       if (!(target instanceof Element)) return
+      if (target.closest('button, [data-tf-back="true"]')) return
       const anchor = target.closest('a[href]')
       if (!(anchor instanceof HTMLAnchorElement)) return
       if (anchor.target && anchor.target !== '_self') return
@@ -139,6 +141,7 @@ export function AppShell() {
       <FanOnboardingModal />
       <FirstVisitGuideModal />
       <StoreUpdateHost />
+      <NativeChromeTapBridge />
       <TopBar />
       <FanSetupBanner />
       <KickoffAlertsBanner />
@@ -147,6 +150,7 @@ export function AppShell() {
         id="main-content"
         className={cn(
           'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden outline-none',
+          isProfile && 'relative',
           !isChannel && mobileMainClearBottomNav,
         )}
         tabIndex={-1}

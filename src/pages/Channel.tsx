@@ -255,10 +255,6 @@ const FLARE_COLOR_LABELS: Record<FlareColor, string> = {
 const CHANNEL_DESKTOP_GRID =
   'gap-2 min-[1000px]:grid-cols-[minmax(12rem,0.7fr)_minmax(26rem,2.85fr)_minmax(15rem,0.95fr)] min-[1000px]:gap-2.5'
 
-/** Grille 2 colonnes : compo/paris via sheet mobile (évite colonne droite écrasée sur tablette). */
-const CHANNEL_TOUCH_GRID =
-  'gap-2 md:grid-cols-[minmax(14rem,0.86fr)_minmax(0,1fr)] lg:grid-cols-[minmax(14rem,0.86fr)_minmax(22rem,2.12fr)_minmax(18rem,0.95fr)] lg:gap-2.5'
-
 function flareSmokeLayers(color: FlareColor) {
   const layers: Record<
     FlareColor,
@@ -1765,7 +1761,8 @@ function MatchChannelPage() {
     goalSide != null &&
     nowMs < goalUntil &&
     liveCamp === goalSide
-  const channelDesktopGrid = showMobileChannelChrome ? CHANNEL_TOUCH_GRID : CHANNEL_DESKTOP_GRID
+  /** iPad / téléphone : onglets Tribune…Infos. Le chat prend toute la largeur, pas une colonne téléphone. */
+  const channelDesktopGrid = showMobileChannelChrome ? 'grid-cols-1' : CHANNEL_DESKTOP_GRID
   const betCardRef = useRef<HTMLDivElement | null>(null)
   const [animationsOpen, setAnimationsOpen] = useState(false)
   const [animationNotice, setAnimationNotice] = useState<string | null>(null)
@@ -3739,6 +3736,7 @@ function MatchChannelPage() {
       ref={pageScrollRef}
       className={cn(
         'tf-channel-live relative flex min-h-0 w-full flex-1 flex-col bg-[#03172a]',
+        showMobileChannelChrome && 'tf-channel-compact',
         L && 'tf-channel-live-light',
         isUpcoming
           ? 'tf-channel-upcoming max-md:min-h-0 max-md:h-full max-md:overflow-hidden p-3 pb-0 md:h-full md:overflow-hidden md:pb-3'
@@ -4243,6 +4241,7 @@ function MatchChannelPage() {
         <div
           className={cn(
             'tf-live-col tf-live-col-side hidden min-w-0 rounded-xl border border-[#2b5d87]/35 bg-[#071c31]/90 shadow-[0_12px_24px_rgba(2,8,18,0.26),inset_0_1px_0_rgba(255,255,255,0.05)] min-[1000px]:flex min-[1000px]:h-full min-[1000px]:min-h-0 min-[1000px]:flex-col min-[1000px]:overflow-y-auto min-[1000px]:[scrollbar-width:thin]',
+            showMobileChannelChrome && '!hidden',
             isUpcoming ? 'space-y-2 p-2 md:overflow-y-auto' : 'space-y-3 p-2 md:overflow-y-auto',
           )}
         >
@@ -4490,19 +4489,23 @@ function MatchChannelPage() {
 
         <div
           className={cn(
-            'tf-live-col tf-live-col-center min-w-0 rounded-xl border border-[#3470a0]/35 bg-[#082038]/92 p-2.5 shadow-[0_14px_30px_rgba(2,8,18,0.34),inset_0_1px_0_rgba(125,211,252,0.06)] flex min-h-0 flex-1 flex-col md:h-full',
+            'tf-live-col tf-live-col-center min-w-0 w-full rounded-xl border border-[#3470a0]/35 bg-[#082038]/92 p-2.5 shadow-[0_14px_30px_rgba(2,8,18,0.34),inset_0_1px_0_rgba(125,211,252,0.06)] flex min-h-0 flex-1 flex-col md:h-full',
             showMobileChannelChrome &&
-              'max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:shadow-none',
+              'w-full rounded-none border-0 bg-transparent p-0 shadow-none overflow-hidden',
             showMobileChannelChrome && channelView !== 'tribune' && 'hidden',
-            'space-y-2 max-md:overflow-hidden md:overflow-y-auto md:[scrollbar-width:thin]',
+            showMobileChannelChrome
+              ? 'space-y-2'
+              : 'space-y-2 max-md:overflow-hidden md:overflow-y-auto md:[scrollbar-width:thin]',
           )}
         >
           {showLiveChat ? (
           <Card
             className={cn(
               'tf-card-chat relative overflow-hidden flex min-h-0 flex-col',
-              /* Mobile : remplit ; desktop : hauteur fixe pour laisser scroller Live/fil en dessous */
-              'max-md:flex-1 max-md:min-h-0 md:h-[min(62vh,640px)] md:min-h-[420px] md:shrink-0',
+              /* Téléphone / iPad : le chat remplit la tribune. Desktop : hauteur fixe pour le fil dessous. */
+              showMobileChannelChrome
+                ? 'w-full flex-1 min-h-0'
+                : 'max-md:flex-1 max-md:min-h-0 md:h-[min(62vh,640px)] md:min-h-[420px] md:shrink-0',
             )}
             style={
               status === 'live'
@@ -5164,7 +5167,12 @@ function MatchChannelPage() {
           ) : null}
 
           {!isUpcoming ? (
-            <Card className="tf-card-feed hidden shrink-0 md:block md:max-h-[min(220px,26vh)] md:overflow-y-auto md:[scrollbar-width:thin]">
+            <Card
+              className={cn(
+                'tf-card-feed hidden shrink-0 md:max-h-[min(220px,26vh)] md:overflow-y-auto md:[scrollbar-width:thin]',
+                !showMobileChannelChrome && 'md:block',
+              )}
+            >
               <div
                 className="pointer-events-none absolute inset-x-0 top-0 h-1"
                 style={{ background: `linear-gradient(90deg, ${homeToneColor}, ${awayToneColor})` }}
@@ -5255,6 +5263,7 @@ function MatchChannelPage() {
         <div
           className={cn(
             'tf-live-col tf-live-col-side hidden min-w-0 rounded-xl border border-[#2b5d87]/35 bg-[#071c31]/90 p-1.5 shadow-[0_12px_24px_rgba(2,8,18,0.26),inset_0_1px_0_rgba(255,255,255,0.05)] min-[1000px]:flex min-[1000px]:h-full min-[1000px]:min-h-0 min-[1000px]:flex-col min-[1000px]:overflow-y-auto min-[1000px]:[scrollbar-width:thin]',
+            showMobileChannelChrome && '!hidden',
             'space-y-2',
           )}
         >

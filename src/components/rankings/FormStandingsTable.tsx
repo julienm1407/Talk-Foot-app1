@@ -4,6 +4,7 @@ import { teams } from '../../data/teams'
 import type { FormBoardRow, FormDot } from '../../utils/competitionBoardSplits'
 import { rankingsTeamShort } from '../../utils/rankingsTeamLabel'
 import { cn } from '../../utils/cn'
+import { useAppearance } from '../../contexts/AppearanceContext'
 
 function crestColors(teamId: string): { primary: string; secondary: string } {
   for (const list of Object.values(teams)) {
@@ -51,11 +52,13 @@ export function FormStandingsTable({
   rows: FormBoardRow[]
   highlightTeamIds?: string[]
 }) {
+  const { appearance } = useAppearance()
+  const L = appearance === 'light'
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/12 bg-white/[0.03]">
+    <div className={cn('overflow-hidden rounded-2xl border', L ? 'border-tf-dark/10 bg-white text-[#0a223a]' : 'border-white/12 bg-white/[0.03]')}>
       <table className="w-full table-fixed border-collapse text-left text-[12px]">
         <thead>
-          <tr className="text-[10px] font-black uppercase tracking-wide text-sky-200/70">
+          <tr className={cn('text-[10px] font-black uppercase tracking-wide', L ? 'text-[#3d5670]' : 'text-sky-200/70')}>
             <th className="w-8 px-1.5 py-2">#</th>
             <th className="px-1 py-2">Équipe</th>
             <th className="w-[7.2rem] px-1 py-2 text-right">Forme</th>
@@ -67,7 +70,7 @@ export function FormStandingsTable({
             const hot = highlightTeamIds.includes(row.teamId)
             const label = rankingsTeamShort(leagueId, row)
             return (
-              <tr key={row.teamId} className={cn(hot ? 'bg-sky-500/15' : 'odd:bg-white/[0.03]')}>
+              <tr key={row.teamId} className={cn(hot ? (L ? 'bg-sky-50' : 'bg-sky-500/15') : L ? 'odd:bg-slate-50' : 'odd:bg-white/[0.03]')}>
                 <td className="px-1.5 py-1.5 font-black tabular-nums">{row.rank}</td>
                 <td className="min-w-0 px-1 py-1.5">
                   <span className="flex min-w-0 items-center gap-1.5">

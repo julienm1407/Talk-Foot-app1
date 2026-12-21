@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAppearance } from '../contexts/AppearanceContext'
 import { resolvePageBackTarget } from '../utils/pageBackNavigation'
 import { cn } from '../utils/cn'
@@ -43,21 +43,18 @@ export function TopBarBackButton({
   )
 
   return (
-    <Link
-      to={back.to}
+    <button
+      type="button"
       className={className}
       aria-label={`Retour — ${back.label}`}
+      data-tf-back="true"
       onClick={(e) => {
         e.preventDefault()
-        const idx = window.history.state?.idx
-        if (typeof idx === 'number' && idx > 0) {
-          navigate(-1)
-          return
-        }
+        e.stopPropagation()
         routerNavigateTo(navigate, back.to)
       }}
     >
       {label}
-    </Link>
+    </button>
   )
 }

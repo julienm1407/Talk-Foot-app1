@@ -16,14 +16,21 @@ import { appNavigate } from '../../utils/appNavigate'
 function PlayerThumb({
   photoUrl,
   name,
+  light,
 }: {
   photoUrl?: string
   name: string
+  light: boolean
 }) {
   const [failed, setFailed] = useState(false)
   if (!photoUrl || failed) {
     return (
-      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-[11px] font-black text-white">
+      <span
+        className={cn(
+          'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-black',
+          light ? 'bg-slate-200 text-[#0a223a]' : 'bg-white/15 text-white',
+        )}
+      >
         {name.slice(0, 1).toUpperCase()}
       </span>
     )
@@ -32,7 +39,7 @@ function PlayerThumb({
     <img
       src={photoUrl}
       alt=""
-      className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-white/20"
+      className={cn('h-9 w-9 shrink-0 rounded-full object-cover ring-1', light ? 'ring-tf-dark/10' : 'ring-white/20')}
       onError={() => setFailed(true)}
     />
   )
@@ -104,7 +111,10 @@ export function SiteSearchOverlay({
 
   return createPortal(
     <div
-      className="pointer-events-auto fixed inset-0 z-[2147482950] flex flex-col bg-[color:var(--tf-page-bg-dark)] pt-[var(--tf-sys-top-inset,env(safe-area-inset-top,0px))]"
+      className={cn(
+        'pointer-events-auto fixed inset-0 z-[2147482950] flex flex-col pt-[var(--tf-sys-top-inset,env(safe-area-inset-top,0px))]',
+        L ? 'bg-[#f4f8fb] text-[#0a223a]' : 'bg-[color:var(--tf-page-bg-dark)]',
+      )}
       role="dialog"
       aria-modal="true"
       aria-label="Recherche Talk Foot"
@@ -142,11 +152,11 @@ export function SiteSearchOverlay({
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {debouncedQuery.trim().length < 2 ? (
-          <p className="px-1 py-6 text-center text-sm font-semibold text-sky-200/70">
+          <p className={cn('px-1 py-6 text-center text-sm font-semibold', L ? 'text-[#3d5670]' : 'text-sky-200/70')}>
             Tape un joueur, un club, un match ou une compétition.
           </p>
         ) : sections.length === 0 ? (
-          <p className="px-1 py-6 text-center text-sm font-semibold text-sky-200/70">
+          <p className={cn('px-1 py-6 text-center text-sm font-semibold', L ? 'text-[#3d5670]' : 'text-sky-200/70')}>
             Aucun résultat pour « {debouncedQuery.trim()} ».
           </p>
         ) : (
@@ -154,20 +164,25 @@ export function SiteSearchOverlay({
             {sections.map((section) => (
               <section key={section.key}>
                 <div className="mb-1 flex items-center justify-between gap-2 px-1">
-                  <h2 className="text-[10px] font-black uppercase tracking-[0.16em] text-sky-400">
+                  <h2 className={cn('text-[10px] font-black uppercase tracking-[0.16em]', L ? 'text-sky-800' : 'text-sky-400')}>
                     {section.title}
                   </h2>
                   {section.total > 3 && seeAll !== section.key ? (
                     <button
                       type="button"
-                      className="text-[10px] font-black uppercase tracking-wide text-sky-300"
+                      className={cn('text-[10px] font-black uppercase tracking-wide', L ? 'text-sky-800' : 'text-sky-300')}
                       onClick={() => setSeeAll(section.key)}
                     >
                       Voir tout ({section.total})
                     </button>
                   ) : null}
                 </div>
-                <ul className="divide-y divide-white/10 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+                <ul
+                  className={cn(
+                    'overflow-hidden rounded-xl border',
+                    L ? 'divide-y divide-tf-dark/10 border-tf-dark/10 bg-white' : 'divide-y divide-white/10 border-white/10 bg-white/[0.03]',
+                  )}
+                >
                   {section.items.map((r) => (
                     <li key={`${r.kind}-${r.id}`}>
                       <button
@@ -180,12 +195,12 @@ export function SiteSearchOverlay({
                         }}
                       >
                         {r.kind === 'player' ? (
-                          <PlayerThumb photoUrl={r.meta?.photoUrl} name={r.title} />
+                          <PlayerThumb photoUrl={r.meta?.photoUrl} name={r.title} light={L} />
                         ) : null}
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-black text-white">{r.title}</span>
+                          <span className={cn('block truncate text-sm font-black', L ? 'text-[#0a223a]' : 'text-white')}>{r.title}</span>
                           {r.subtitle ? (
-                            <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-semibold text-sky-100/75">
+                            <span className={cn('mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-semibold', L ? 'text-[#3d5670]' : 'text-sky-100/75')}>
                               {r.kind === 'player' && r.meta?.teamLogoUrl ? (
                                 <img
                                   src={r.meta.teamLogoUrl}
@@ -198,7 +213,12 @@ export function SiteSearchOverlay({
                           ) : null}
                         </span>
                         {r.kind === 'player' && r.meta?.positionShort ? (
-                          <span className="shrink-0 rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-black text-sky-100">
+                          <span
+                            className={cn(
+                              'shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-black',
+                              L ? 'bg-slate-100 text-[#0a223a]' : 'bg-white/10 text-sky-100',
+                            )}
+                          >
                             {r.meta.positionShort}
                           </span>
                         ) : null}

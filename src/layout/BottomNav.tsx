@@ -113,6 +113,7 @@ export function BottomNav() {
               <button
                 key={to}
                 type="button"
+                data-tf-nav-to={to}
                 onClick={() => goTo(to)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(

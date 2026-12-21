@@ -36,6 +36,8 @@ import { findTeamById, resolveClubIdFromSlug } from '../utils/clubRoute'
 import { countSalonChannelsForClub, getGroupsForClubPage } from '../utils/groupsForClubPage'
 import { buildClubHubBarMetrics } from '../utils/clubPageHubMetrics'
 import { ClubHubView } from '../components/club-page/ClubHubView'
+import { useAppearance } from '../contexts/AppearanceContext'
+import { cn } from '../utils/cn'
 import { AdSlot } from '../components/ui/AdSlot'
 import { getSportMonksToken } from '../utils/apiTokens'
 import { formatKickoffLabel } from '../utils/time'
@@ -87,6 +89,8 @@ function inferSeasonIdFromSmFixturePayload(payload: unknown): number | null {
 
 export function ClubPage() {
   const { clubSlug = '' } = useParams()
+  const { appearance } = useAppearance()
+  const L = appearance === 'light'
   const { pathname } = useLocation()
   const [searchParams] = useSearchParams()
   const { sportMonksTeamIdByClubId } = useMatches()
@@ -529,7 +533,7 @@ export function ClubPage() {
   }
 
   return (
-    <div className="min-w-0 overflow-x-hidden bg-[#030712] pb-2">
+    <div className={cn('min-w-0 overflow-x-hidden pb-2', L ? 'bg-transparent' : 'bg-[#030712]')}>
       <ClubHubView
         team={team}
         data={data}

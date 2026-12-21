@@ -29,6 +29,7 @@ import {
 } from '../../utils/boutiquePurchaseFlow'
 import { findBoutiqueCatalogItem } from '../../utils/boutiqueCatalog'
 import { routerNavigateTo } from '../../utils/hardNavigate'
+import { useAppearance } from '../../contexts/AppearanceContext'
 
 const SLOT_ORDER: AvatarSlotKey[] = [
   'body',
@@ -146,6 +147,8 @@ function AssetTile({
   imageSrc?: string | null
   onClick: () => void
 }) {
+  const { appearance } = useAppearance()
+  const L = appearance === 'light'
   return (
     <button
       type="button"
@@ -156,7 +159,9 @@ function AssetTile({
           ? 'border-amber-400/40 bg-amber-500/10 hover:border-amber-300/55'
           : selected
             ? 'border-emerald-400/75 bg-emerald-500/15'
-            : 'border-white/10 bg-white/5 hover:border-white/25 hover:bg-white/10',
+            : L
+              ? 'border-tf-dark/10 bg-white hover:border-tf-dark/20 hover:bg-slate-50'
+              : 'border-white/10 bg-white/5 hover:border-white/25 hover:bg-white/10',
       )}
     >
       {locked ? (
@@ -169,19 +174,20 @@ function AssetTile({
       ) : null}
       <div
         className={cn(
-          'mb-1 flex aspect-square items-center justify-center rounded-lg bg-black/25 p-0.5',
+          'mb-1 flex aspect-square items-center justify-center rounded-lg p-0.5',
+          L ? 'bg-slate-100' : 'bg-black/25',
           locked && 'opacity-55 grayscale-[0.35]',
         )}
       >
         {imageSrc ? (
           <img src={imageSrc} alt="" className="h-full w-full object-contain" loading="lazy" />
         ) : (
-          <span className="text-[9px] font-black uppercase tracking-wide text-white/40">—</span>
+          <span className={cn('text-[9px] font-black uppercase tracking-wide', L ? 'text-[#3d5670]' : 'text-white/40')}>—</span>
         )}
       </div>
-      <span className="line-clamp-2 block text-[10px] font-bold leading-tight text-white/85">{label}</span>
+      <span className={cn('line-clamp-2 block text-[10px] font-bold leading-tight', L ? 'text-[#0a223a]' : 'text-white/85')}>{label}</span>
       {locked ? (
-        <span className="mt-0.5 block text-[9px] font-bold text-amber-200/90">Voir la boutique →</span>
+        <span className={cn('mt-0.5 block text-[9px] font-bold', L ? 'text-amber-800' : 'text-amber-200/90')}>Voir la boutique →</span>
       ) : null}
     </button>
   )
@@ -206,6 +212,8 @@ function ModularAssetPicker({
   onPick: (id: string | null) => void
   onLockedPick: (modularAssetId: string) => void
 }) {
+  const { appearance } = useAppearance()
+  const L = appearance === 'light'
   const useCollapsible = options.length > INLINE_GRID_MAX
   const [open, setOpen] = useState(!useCollapsible)
 
@@ -276,10 +284,12 @@ function ModularAssetPicker({
           'flex w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition',
           open
             ? 'border-emerald-400/50 bg-emerald-500/10'
-            : 'border-white/15 bg-black/25 hover:border-white/30 hover:bg-black/35',
+            : L
+              ? 'border-tf-dark/10 bg-white hover:border-tf-dark/20'
+              : 'border-white/15 bg-black/25 hover:border-white/30 hover:bg-black/35',
         )}
       >
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-black/40 p-0.5">
+        <div className={cn('flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border p-0.5', L ? 'border-tf-dark/10 bg-slate-100' : 'border-white/10 bg-black/40')}>
           {selectedAsset?.src ? (
             <img
               src={selectedAsset.src}
@@ -288,13 +298,14 @@ function ModularAssetPicker({
               loading="lazy"
             />
           ) : (
-            <span className="text-[9px] font-black uppercase text-white/35">—</span>
+            <span className={cn('text-[9px] font-black uppercase', L ? 'text-[#3d5670]' : 'text-white/35')}>—</span>
           )}
         </div>
-        <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">{currentLabel}</span>
+        <span className={cn('min-w-0 flex-1 truncate text-sm font-bold', L ? 'text-[#0a223a]' : 'text-white')}>{currentLabel}</span>
         <span
           className={cn(
-            'shrink-0 text-lg font-black text-white/50 transition-transform',
+            'shrink-0 text-lg font-black transition-transform',
+            L ? 'text-[#3d5670]' : 'text-white/50',
             open && 'rotate-180',
           )}
           aria-hidden
@@ -303,7 +314,7 @@ function ModularAssetPicker({
         </span>
       </button>
       {open ? (
-        <div className="mt-2 rounded-xl border border-white/10 bg-black/20 p-2">{grid}</div>
+        <div className={cn('mt-2 rounded-xl border p-2', L ? 'border-tf-dark/10 bg-slate-50' : 'border-white/10 bg-black/20')}>{grid}</div>
       ) : null}
     </div>
   )
@@ -318,6 +329,8 @@ const SLOT_COLOR_PRESETS: Record<ColorizableSlot, ColorVariantKey[]> = {
 }
 
 export function AvatarModularStudio() {
+  const { appearance } = useAppearance()
+  const L = appearance === 'light'
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { profile, updateModularAvatar } = useProfile()
@@ -564,23 +577,28 @@ export function AvatarModularStudio() {
 
   return (
     <Card id="avatar-modulaire" className="scroll-mt-4 overflow-hidden p-0" elevation="soft">
-      <div className="border-b border-white/10 bg-gradient-to-r from-slate-900/95 to-[#111d32] px-3 py-3 sm:px-5 sm:py-4">
-        <p className="text-[10px] font-black tracking-[0.14em] text-sky-200/85 sm:tracking-[0.18em]">
+      <div className={cn('border-b px-3 py-3 sm:px-5 sm:py-4', L ? 'border-tf-dark/10 bg-white' : 'border-white/10 bg-gradient-to-r from-slate-900/95 to-[#111d32]')}>
+        <p className={cn('text-[10px] font-black tracking-[0.14em] sm:tracking-[0.18em]', L ? 'text-sky-800' : 'text-sky-200/85')}>
           CREATEUR AVATAR 2D
         </p>
         <div className="mt-2 flex flex-col gap-2 sm:mt-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <h3 className="font-display text-base font-black leading-tight text-white sm:text-xl">
+          <h3 className={cn('font-display text-base font-black leading-tight sm:text-xl', L ? 'text-[#0a223a]' : 'text-white')}>
             Studio personnage
           </h3>
           <button
             type="button"
             onClick={randomizeAvatar}
-            className="w-full rounded-xl border border-sky-300/35 bg-sky-500/20 px-3 py-2.5 text-xs font-black text-sky-50 transition hover:border-sky-200/60 hover:bg-sky-500/30 sm:w-auto sm:py-2"
+            className={cn(
+              'w-full rounded-xl border px-3 py-2.5 text-xs font-black transition sm:w-auto sm:py-2',
+              L
+                ? 'border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-100'
+                : 'border-sky-300/35 bg-sky-500/20 text-sky-50 hover:border-sky-200/60 hover:bg-sky-500/30',
+            )}
           >
             Mélange aléatoire
           </button>
         </div>
-        <p className="mt-1.5 hidden text-sm font-semibold text-sky-100/75 sm:block">
+        <p className={cn('mt-1.5 hidden text-sm font-semibold sm:block', L ? 'text-[#3d5670]' : 'text-sky-100/75')}>
           Tu peux mixer chaque élément pour obtenir un style unique.
         </p>
         <p
@@ -590,6 +608,8 @@ export function AvatarModularStudio() {
               ? 'text-emerald-300'
               : saveStatus === 'error'
                 ? 'text-rose-300'
+                : L
+                ? 'text-[#3d5670]'
                 : 'text-sky-200/55',
           )}
           role="status"
@@ -604,7 +624,7 @@ export function AvatarModularStudio() {
                 : 'Sauvegarde auto'}
         </p>
         {purchaseBanner ? (
-          <p className="mt-2 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-2 text-[11px] font-bold text-emerald-100">
+          <p className={cn('mt-2 rounded-lg border px-3 py-2 text-[11px] font-bold', L ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-emerald-400/40 bg-emerald-500/15 text-emerald-100')}>
             {purchaseBanner}
           </p>
         ) : null}
@@ -613,7 +633,8 @@ export function AvatarModularStudio() {
       <div className="flex flex-col lg:grid lg:grid-cols-[minmax(280px,420px)_minmax(0,1fr)] lg:gap-0">
         <section
           className={cn(
-            'relative z-0 flex shrink-0 items-end justify-center overflow-hidden border-b border-white/10',
+            'relative z-0 flex shrink-0 items-end justify-center overflow-hidden border-b',
+            L ? 'border-tf-dark/10 bg-[#eef4fb]' : 'border-white/10',
             'bg-[radial-gradient(circle_at_50%_18%,rgba(56,189,248,0.28),transparent_55%)]',
             'px-3 py-3',
             'min-h-[min(38dvh,240px)] max-h-[min(44dvh,280px)]',
@@ -626,14 +647,14 @@ export function AvatarModularStudio() {
             ref={previewWrapRef}
             className="relative z-[1] mx-auto flex w-full max-w-[min(100%,280px)] items-end justify-center sm:max-w-[340px] lg:max-w-none"
           >
-            <div className="overflow-hidden rounded-2xl border border-white/15 bg-black/20 p-1.5 shadow-[0_12px_40px_rgba(2,8,23,0.55)] backdrop-blur-sm sm:p-2">
+            <div className={cn('overflow-hidden rounded-2xl border p-1.5 backdrop-blur-sm sm:p-2', L ? 'border-tf-dark/10 bg-white shadow-[0_12px_28px_rgba(2,52,88,0.08)]' : 'border-white/15 bg-black/20 shadow-[0_12px_40px_rgba(2,8,23,0.55)]')}>
               <ModularAvatarCanvas state={modularState} crop="full" previewMax={previewMax} />
             </div>
           </div>
         </section>
 
-        <section className="min-h-0 bg-gradient-to-b from-[#0c1829] to-[#050b14] p-3 sm:p-5 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain">
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-white/50 lg:hidden">
+        <section className={cn('min-h-0 p-3 sm:p-5 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain', L ? 'bg-[#f7fbfe]' : 'bg-gradient-to-b from-[#0c1829] to-[#050b14]')}>
+          <p className={cn('mb-2 text-[10px] font-bold uppercase tracking-wide lg:hidden', L ? 'text-[#3d5670]' : 'text-white/50')}>
             Choisir une catégorie
           </p>
           <div className="-mx-3 mb-3 touch-pan-x overflow-x-auto overscroll-x-contain px-3 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:mb-4 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden">
@@ -647,7 +668,9 @@ export function AvatarModularStudio() {
                     'shrink-0 snap-start rounded-xl border px-2.5 py-2 text-[11px] font-black transition sm:px-3 sm:text-xs',
                     activeSlot === slot
                       ? 'border-emerald-400/70 bg-emerald-500/25 text-emerald-50 shadow-[0_0_0_1px_rgba(52,211,153,0.35)]'
-                      : 'border-white/15 bg-white/10 text-white/90 hover:border-white/30 hover:bg-white/15',
+                      : L
+                        ? 'border-tf-dark/10 bg-white text-[#0a223a] hover:border-tf-dark/20 hover:bg-slate-50'
+                        : 'border-white/15 bg-white/10 text-white/90 hover:border-white/30 hover:bg-white/15',
                   )}
                 >
                   {SLOT_LABELS[slot]}
@@ -657,8 +680,8 @@ export function AvatarModularStudio() {
           </div>
 
           {activeSlot === 'body' ? (
-            <div className="mb-3 rounded-xl border border-white/12 bg-white/[0.07] p-3 sm:mb-4">
-              <p className="mb-2 text-[11px] font-black uppercase tracking-wide text-white/60">Couleur de peau</p>
+            <div className={cn('mb-3 rounded-xl border p-3 sm:mb-4', L ? 'border-tf-dark/10 bg-white' : 'border-white/12 bg-white/[0.07]')}>
+              <p className={cn('mb-2 text-[11px] font-black uppercase tracking-wide', L ? 'text-[#3d5670]' : 'text-white/60')}>Couleur de peau</p>
               <div className="flex items-center gap-2">
                 <input
                   type="color"
@@ -669,17 +692,17 @@ export function AvatarModularStudio() {
                       data: { ...prev.data, skinTone: e.target.value },
                     }))
                   }
-                  className="h-10 w-14 cursor-pointer rounded border border-white/20 bg-transparent p-1"
+                  className={cn('h-10 w-14 cursor-pointer rounded border bg-transparent p-1', L ? 'border-tf-dark/15' : 'border-white/20')}
                 />
-                <span className="text-xs font-semibold text-white/75">{avatar.skinTone}</span>
+                <span className={cn('text-xs font-semibold', L ? 'text-[#0a223a]' : 'text-white/75')}>{avatar.skinTone}</span>
               </div>
             </div>
           ) : null}
           {(['hair', 'beard', 'jersey', 'shorts', 'shoes'] as ColorizableSlot[]).includes(
             activeSlot as ColorizableSlot,
           ) ? (
-            <div className="mb-3 rounded-xl border border-white/12 bg-white/[0.07] p-3 sm:mb-4">
-              <p className="mb-2 text-[11px] font-black uppercase tracking-wide text-white/60">Variante couleur</p>
+            <div className={cn('mb-3 rounded-xl border p-3 sm:mb-4', L ? 'border-tf-dark/10 bg-white' : 'border-white/12 bg-white/[0.07]')}>
+              <p className={cn('mb-2 text-[11px] font-black uppercase tracking-wide', L ? 'text-[#3d5670]' : 'text-white/60')}>Variante couleur</p>
               <div className="flex flex-wrap gap-1.5">
                 {SLOT_COLOR_PRESETS[activeSlot as ColorizableSlot].map((variant) => {
                   const selected = slotColors[activeSlot as ColorizableSlot] === variant
@@ -697,7 +720,9 @@ export function AvatarModularStudio() {
                         'rounded-lg border px-2.5 py-1 text-[11px] font-bold transition',
                         selected
                           ? 'border-sky-300/65 bg-sky-500/20 text-sky-50'
-                          : 'border-white/20 bg-white/5 text-white/75 hover:border-white/40 hover:bg-white/10',
+                          : L
+                            ? 'border-tf-dark/10 bg-slate-50 text-[#0a223a] hover:border-tf-dark/20'
+                            : 'border-white/20 bg-white/5 text-white/75 hover:border-white/40 hover:bg-white/10',
                       )}
                     >
                       {MODULAR_COLOR_VARIANTS[variant].label}
@@ -710,8 +735,8 @@ export function AvatarModularStudio() {
 
           {activeGarmentCategory ? (
             <div className="mb-3 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2.5 sm:mb-4">
-              <p className="text-[11px] font-bold leading-snug text-amber-50/95">
-                Cheveux, visage et couleurs : <span className="text-emerald-200">gratuits</span>. Maillots, shorts et
+              <p className={cn('text-[11px] font-bold leading-snug', L ? 'text-amber-950' : 'text-amber-50/95')}>
+                Cheveux, visage et couleurs : <span className={L ? 'text-emerald-800' : 'text-emerald-200'}>gratuits</span>. Maillots, shorts et
                 chaussures : uniquement les modèles de base sont gratuits (maillot/short blanc, bleu, jaune, rouge ·
                 crampons blancs).
               </p>
@@ -723,7 +748,7 @@ export function AvatarModularStudio() {
                     `/boutique?tab=${boutiqueTabForModularCategory(activeGarmentCategory)}`,
                   )
                 }
-                className="mt-1.5 inline-block text-[11px] font-black text-amber-200 underline-offset-2 hover:text-amber-100 hover:underline"
+                className={cn('mt-1.5 inline-block text-[11px] font-black underline-offset-2 hover:underline', L ? 'text-amber-900 hover:text-amber-950' : 'text-amber-200 hover:text-amber-100')}
               >
                 Ouvrir la boutique →
               </button>
@@ -731,18 +756,18 @@ export function AvatarModularStudio() {
           ) : null}
 
           {activeSlot !== 'body' ? (
-            <div className="rounded-xl border border-white/12 bg-white/[0.07] p-3">
-              <p className="mb-1 text-[11px] font-black uppercase tracking-wide text-white/70">
+            <div className={cn('rounded-xl border p-3', L ? 'border-tf-dark/10 bg-white' : 'border-white/12 bg-white/[0.07]')}>
+              <p className={cn('mb-1 text-[11px] font-black uppercase tracking-wide', L ? 'text-[#3d5670]' : 'text-white/70')}>
                 {SLOT_LABELS[activeSlot]} ({activeOptions.length})
               </p>
               {activeOptions.length > INLINE_GRID_MAX ? (
-                <p className="mb-2 text-[10px] font-medium text-white/45">
+                <p className={cn('mb-2 text-[10px] font-medium', L ? 'text-[#3d5670]' : 'text-white/45')}>
                   Ouvre le menu pour parcourir les visuels sans allonger la page.
                 </p>
               ) : null}
 
               {activeOptions.length === 0 ? (
-                <p className="text-sm font-semibold text-white/60">
+                <p className={cn('text-sm font-semibold', L ? 'text-[#3d5670]' : 'text-white/60')}>
                   Aucun asset dans `assets/{activeCategory}`.
                 </p>
               ) : (

@@ -7,6 +7,7 @@ import { DebateMessagePreview } from '../debate/DebateMessagePreview'
 import { formatDebateSocialLine } from '../../utils/socialCountDisplay'
 import { DebateQuickVote, debateVoteCount } from '../debate/DebateQuickVote'
 import { debatePageHref } from '../../utils/debateAccess'
+import { useAppearance } from '../../contexts/AppearanceContext'
 
 export function DebateOfTheDayCard({
   debate,
@@ -20,6 +21,9 @@ export function DebateOfTheDayCard({
   hubCompact?: boolean
   className?: string
 }) {
+  const { appearance } = useAppearance()
+  const L = appearance === 'light' && !hubCompact
+
   if (loading && !debate) {
     return (
       <Card className={cn('px-4 py-8 text-center text-sm font-semibold text-tf-grey', className)}>
@@ -85,7 +89,12 @@ export function DebateOfTheDayCard({
           </>
         ) : (
           <div
-            className="absolute inset-0 bg-gradient-to-br from-tf-dark via-tf-dark-alt to-slate-900"
+            className={cn(
+              'absolute inset-0',
+              L
+                ? 'bg-gradient-to-br from-white via-[#f4f8fb] to-[#e7eef6]'
+                : 'bg-gradient-to-br from-tf-dark via-tf-dark-alt to-slate-900',
+            )}
             aria-hidden
           />
         )}
@@ -105,7 +114,8 @@ export function DebateOfTheDayCard({
           <div className={cn('min-w-0 flex-1', hubCompact ? 'space-y-1.5' : 'space-y-2 sm:space-y-3')}>
             <p
               className={cn(
-                'font-black uppercase tracking-[0.22em] text-white/90',
+                'font-black uppercase tracking-[0.22em]',
+                L && !debate.heroImageUrl ? 'text-[#3d5670]' : 'text-white/90',
                 hubCompact ? 'text-[10px]' : 'text-xs',
               )}
             >
@@ -113,7 +123,8 @@ export function DebateOfTheDayCard({
             </p>
             <h2
               className={cn(
-                'font-display font-black uppercase leading-[1.15] tracking-tight text-white',
+                'font-display font-black uppercase leading-[1.15] tracking-tight',
+                L && !debate.heroImageUrl ? 'text-[#0a223a]' : 'text-white',
                 hubCompact ? 'text-sm sm:text-base' : 'text-lg sm:text-2xl lg:text-[1.65rem]',
               )}
             >
@@ -122,7 +133,8 @@ export function DebateOfTheDayCard({
             {excerpt ? (
             <p
               className={cn(
-                'font-semibold leading-snug text-white/80',
+                'font-semibold leading-snug',
+                L && !debate.heroImageUrl ? 'text-[#3d5670]' : 'text-white/80',
                 hubCompact ? 'line-clamp-2 text-[11px]' : 'line-clamp-2 text-xs sm:line-clamp-3 sm:text-sm',
               )}
             >
@@ -130,16 +142,21 @@ export function DebateOfTheDayCard({
             </p>
             ) : null}
             {choices.length >= 2 ? (
-              <DebateQuickVote debateId={debate.id} choices={choices} compact={hubCompact} />
+              <DebateQuickVote
+                debateId={debate.id}
+                choices={choices}
+                compact={hubCompact}
+                tone={L && !debate.heroImageUrl ? 'light' : 'dark'}
+              />
             ) : null}
             {formatDebateSocialLine(debate.participantsCount, debate.messagesCount) ? (
-            <p className={cn('font-black text-white/75', hubCompact ? 'text-[10px]' : 'text-[11px] sm:text-xs')}>
+            <p className={cn('font-black', L && !debate.heroImageUrl ? 'text-[#3d5670]' : 'text-white/75', hubCompact ? 'text-[10px]' : 'text-[11px] sm:text-xs')}>
               {formatDebateSocialLine(debate.participantsCount, debate.messagesCount)}
             </p>
             ) : null}
             {!hubCompact && participants.length > 0 ? (
               <div className="flex items-center gap-2 pt-1">
-                <span className="text-[10px] font-bold uppercase tracking-wide text-sky-100/85">Actifs</span>
+                <span className={cn('text-[10px] font-bold uppercase tracking-wide', L && !debate.heroImageUrl ? 'text-[#3d5670]' : 'text-sky-100/85')}>Actifs</span>
                 <div className="flex -space-x-2">
                   {participants.map((p, i) => (
                     <Avatar

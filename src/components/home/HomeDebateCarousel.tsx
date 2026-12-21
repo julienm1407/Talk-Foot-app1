@@ -2,8 +2,12 @@ import { Link } from 'react-router-dom'
 import type { Debate } from '../../data/debates'
 import { debatePageHref } from '../../utils/debateAccess'
 import { DebateQuickVote, debateVoteCount } from '../debate/DebateQuickVote'
+import { useAppearance } from '../../contexts/AppearanceContext'
+import { cn } from '../../utils/cn'
 
 export function HomeDebateCarousel({ debates }: { debates: Debate[] }) {
+  const { appearance } = useAppearance()
+  const L = appearance === 'light'
   const row = debates.filter(Boolean).slice(0, 2)
   if (!row.length) return null
   return (
@@ -23,21 +27,24 @@ export function HomeDebateCarousel({ debates }: { debates: Debate[] }) {
             <article
               key={d.id}
               role="listitem"
-              className="w-[72%] min-w-[72%] max-w-[72%] shrink-0 snap-start rounded-2xl border border-white/12 bg-[#071422]/90 p-3 sm:w-[44%] sm:min-w-[44%] sm:max-w-[44%]"
+              className={cn(
+                'w-[72%] min-w-[72%] max-w-[72%] shrink-0 snap-start rounded-2xl border p-3 sm:w-[44%] sm:min-w-[44%] sm:max-w-[44%]',
+                L ? 'border-tf-dark/10 bg-white' : 'border-white/12 bg-[#071422]/90',
+              )}
             >
-              <p className="text-[10px] font-black uppercase tracking-wide text-sky-200/70">Opinion</p>
-              <h3 className="mt-1 line-clamp-3 text-sm font-black leading-snug text-white">{d.title}</h3>
+              <p className={cn('text-[10px] font-black uppercase tracking-wide', L ? 'text-[#3d5670]' : 'text-sky-200/70')}>Opinion</p>
+              <h3 className={cn('mt-1 line-clamp-3 text-sm font-black leading-snug', L ? 'text-[#0a223a]' : 'text-white')}>{d.title}</h3>
               {d.excerpt ? (
-                <p className="mt-1 line-clamp-2 text-[11px] font-semibold text-white/65">{d.excerpt}</p>
+                <p className={cn('mt-1 line-clamp-2 text-[11px] font-semibold', L ? 'text-[#3d5670]' : 'text-white/65')}>{d.excerpt}</p>
               ) : null}
               {choices.length >= 2 ? (
                 <div className="mt-2">
-                  <DebateQuickVote debateId={d.id} choices={choices} compact />
+                  <DebateQuickVote debateId={d.id} choices={choices} compact tone={L ? 'light' : 'dark'} />
                 </div>
               ) : null}
               <Link
                 to={debatePageHref(d.id)}
-                className="mt-2 inline-flex text-[11px] font-black text-sky-300 hover:underline"
+                className={cn('mt-2 inline-flex text-[11px] font-black hover:underline', L ? 'text-sky-800' : 'text-sky-300')}
               >
                 {n > 0 ? `Voir le débat · ${n} avis` : 'Voir le débat'}
               </Link>

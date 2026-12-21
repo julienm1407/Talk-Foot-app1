@@ -55,7 +55,7 @@ export function CalendarMatchRow({
   return (
     <div className="space-y-1">
       {showCompMeta ? (
-        <p className="flex min-w-0 items-center gap-1.5 px-0.5 text-[10px] font-bold text-sky-200/80">
+        <p className={cn('flex min-w-0 items-center gap-1.5 px-0.5 text-[10px] font-bold', L ? 'text-[#3d5670]' : 'text-sky-200/80')}>
           <CompetitionMark competitionId={match.competition.id} size={16} />
           <span className="min-w-0 truncate">{compLine}</span>
         </p>
@@ -76,9 +76,9 @@ export function CalendarMatchRow({
           <span
             className={cn(
               'grid size-6 shrink-0 place-items-center rounded-full text-[10px] font-black',
-              resultBadge === 'V' && 'bg-emerald-500/30 text-emerald-100',
+              resultBadge === 'V' && (L ? 'bg-emerald-100 text-emerald-800' : 'bg-emerald-500/30 text-emerald-100'),
               resultBadge === 'N' && (L ? 'bg-slate-200 text-slate-700' : 'bg-white/15 text-white'),
-              resultBadge === 'D' && 'bg-rose-500/30 text-rose-100',
+              resultBadge === 'D' && (L ? 'bg-rose-100 text-rose-800' : 'bg-rose-500/30 text-rose-100'),
             )}
           >
             {resultBadge}
