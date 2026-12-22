@@ -186,9 +186,9 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-transparent p-4 pt-[max(1rem,env(safe-area-inset-top))]">
+    <div className="relative flex h-dvh min-h-0 flex-col overflow-y-auto overscroll-y-contain bg-transparent p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <div className="tf-page-backdrop" aria-hidden />
-      <div className="relative w-full max-w-sm">
+      <div className="relative my-auto w-full max-w-sm">
         <div className="mb-3 flex items-start justify-between gap-3">
           <button
             type="button"

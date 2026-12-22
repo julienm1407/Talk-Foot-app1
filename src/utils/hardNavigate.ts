@@ -29,9 +29,6 @@ export type TfAppNavigateDetail = {
 /** AppShell navigue hors de la pile du clic portail. */
 export const TF_APP_NAVIGATE_EVENT = 'tf-app-navigate'
 
-/** Remonte l’écran si l’URL a quitté le profil mais la page profil est encore peinte. */
-export const TF_FORCE_ROUTE_REMOUNT_EVENT = 'tf-force-route-remount'
-
 function releaseProfileChrome(): void {
   try {
     document.body.style.overflow = ''
@@ -43,57 +40,19 @@ function releaseProfileChrome(): void {
   }
 }
 
-function routeAlreadyThere(target: string): boolean {
-  return pathOnly(window.location.pathname) === pathOnly(target)
-}
-
-function profileLayerStillPainted(): boolean {
-  return Boolean(document.querySelector('[data-tf-profile-scroll]'))
-}
-
-function syncHistory(target: string, replace?: boolean): void {
-  const state = { tfNavAt: Date.now() }
-  if (replace) window.history.replaceState(state, '', target)
-  else window.history.pushState(state, '', target)
-  window.dispatchEvent(new PopStateEvent('popstate', { state }))
-}
-
-function repaintMain(): void {
-  const main = document.getElementById('main-content')
-  if (!main) return
-  const previous = main.style.display
-  main.style.display = 'none'
-  void main.offsetHeight
-  main.style.display = previous
-}
-
-function settleAndroidProfileLeave(
-  navigate: NavigateFunction,
-  target: string,
-  replace?: boolean,
-): void {
-  if (!routeAlreadyThere(target)) {
-    syncHistory(target, replace)
-    try {
-      navigate(target, { replace, state: { tfNavAt: Date.now() } })
-    } catch {
-      /* ignore */
-    }
-  }
-
-  if (!isProfilePath(window.location.pathname) && profileLayerStillPainted()) {
-    window.dispatchEvent(new Event(TF_FORCE_ROUTE_REMOUNT_EVENT))
-  }
-
-  if (!isProfilePath(window.location.pathname)) {
-    repaintMain()
-  }
+/** Le profil est encore à l’écran, même si l’URL a déjà bougé. */
+function profileStillShowing(): boolean {
+  if (typeof document === 'undefined') return false
+  if (document.documentElement.classList.contains('tf-on-profile')) return true
+  if (document.querySelector('[data-tf-profile-scroll]')) return true
+  return typeof window !== 'undefined' && isProfilePath(window.location.pathname)
 }
 
 /**
- * Navigation SPA via le routeur, sans rechargement.
- * Sur l’app native, quitter /profile passe aussi par AppShell et, si besoin,
- * par l’historique — le routeur seul peut laisser l’écran profil affiché.
+ * Navigation SPA via le routeur.
+ * Sur l’app native, quitter le profil recharge la page cible.
+ * Le routeur ignore souvent ce changement depuis les barres du profil ;
+ * le rechargement est le même mécanisme que la déconnexion, qui fonctionne.
  */
 export function routerNavigateTo(
   navigate: NavigateFunction,
@@ -103,32 +62,20 @@ export function routerNavigateTo(
   const target = normalizeAppPath(path)
   const leavingProfile =
     typeof window !== 'undefined' &&
-    isProfilePath(window.location.pathname) &&
+    profileStillShowing() &&
     !isProfilePath(pathOnly(target))
 
-  const go = () => {
-    navigate(target, { replace: opts?.replace, state: { tfNavAt: Date.now() } })
-  }
-
-  releaseProfileChrome()
-  go()
-
-  if (!(leavingProfile && isNativeShell())) {
+  if (leavingProfile && isNativeShell()) {
+    releaseProfileChrome()
+    hardNavigateTo(target)
     return
   }
 
-  window.dispatchEvent(
-    new CustomEvent<TfAppNavigateDetail>(TF_APP_NAVIGATE_EVENT, {
-      detail: { path: target, replace: opts?.replace },
-    }),
-  )
-
-  window.setTimeout(() => settleAndroidProfileLeave(navigate, target, opts?.replace), 48)
-  window.setTimeout(() => settleAndroidProfileLeave(navigate, target, opts?.replace), 180)
-  window.setTimeout(() => settleAndroidProfileLeave(navigate, target, opts?.replace), 360)
+  releaseProfileChrome()
+  navigate(target, { replace: opts?.replace, state: { tfNavAt: Date.now() } })
 }
 
-/** Rechargement complet — OAuth et sorties store uniquement. */
+/** Rechargement complet — OAuth, sorties store, et sortie du profil natif. */
 export function hardNavigateTo(path: string): void {
   const target = normalizeAppPath(path)
   const base = import.meta.env.BASE_URL ?? '/'

@@ -9,6 +9,7 @@ import {
 import { useAppearance } from '../contexts/AppearanceContext'
 import { TF_FOCUS_VISIBLE } from '../theme/designSystem'
 import { useAuth } from '../contexts/AuthContext'
+import { routerNavigateTo } from '../utils/hardNavigate'
 
 /** Sous-menu mobile — Pronos, classements, boutique (au-dessus de la BottomNav). */
 export function BottomNavMoreSheet({
@@ -37,11 +38,7 @@ export function BottomNavMoreSheet({
       const normalizedPath = location.pathname || '/'
       const targetPath = to || '/'
       const alreadyThere = normalizedPath === targetPath
-      if (alreadyThere) {
-        navigate(targetPath, { replace: true, state: { tfNavAt: Date.now() } })
-        return
-      }
-      navigate(targetPath)
+      routerNavigateTo(navigate, targetPath, { replace: alreadyThere })
     },
     [location.pathname, navigate, onClose, onNavigate],
   )

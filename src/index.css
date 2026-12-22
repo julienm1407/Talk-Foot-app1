@@ -3109,9 +3109,11 @@ html.tf-on-profile .tf-profile-page-scroll {
 
 /* App native : le WebView ignore parfois le z-index du profil et vole
    les taps Accueil / Matchs / Pronos / Tribunes / recherche. */
-html.tf-native-shell,
-html.tf-native-shell body,
-html.tf-native-shell #root {
+/* Verrou du scroll document seulement dans l’app (barres fixes).
+   La connexion est hors de ce shell : sinon Google reste hors écran. */
+html.tf-native-shell:has(.tf-mobile-app-shell),
+html.tf-native-shell:has(.tf-mobile-app-shell) body,
+html.tf-native-shell:has(.tf-mobile-app-shell) #root {
   height: 100%;
   max-height: 100%;
   min-height: 100%;

@@ -1,9 +1,9 @@
-Talk Foot iOS 1.0.54 (build 48)
+Talk Foot iOS 1.0.56 (build 50)
 ================================
 
 Oui : l’IPA se compile seulement sur un Mac (Xcode).
-Aligné sur l’AAB Android 1.0.54 :
-- navigation profil téléphone (plus de page coincée)
+Aligné sur l’AAB Android 1.0.56 :
+- sortie du profil : barres, recherche joueur, notifications
 - notif match : ouverture dans l’app, sans rechargement
 - flèche retour classements / compétition / joueur / groupes
 - fiche joueur : carrière, prêts, transferts
@@ -15,7 +15,7 @@ Fiche App Store : https://apps.apple.com/fr/app/id6825731470
 Bundle : com.talkfoot.app
 
 1) Sur le Mac
-   - Cloner ou git pull dans Talk-Foot-app1 (GitHub julienm1407/Talk-Foot-app1)
+   - git pull dans /Users/sophieboulen/Documents/talkfoot (GitHub julienm1407/Talk-Foot-app1)
    - Installer Xcode + un compte Apple Developer
    - Node 20+ (https://nodejs.org)
 
@@ -25,7 +25,7 @@ Bundle : com.talkfoot.app
    Sans ça, l’app iOS tourne en mode local / sans cloud.
 
 3) Build
-   cd Talk-Foot-app1
+   cd /Users/sophieboulen/Documents/talkfoot
    git pull
    npm ci
    npm run build:mobile
@@ -33,7 +33,7 @@ Bundle : com.talkfoot.app
 
 4) Xcode
    - Signing & Capabilities : ton Team Apple, bundle com.talkfoot.app
-   - Version 1.0.54, Build 48 (déjà réglé dans le projet)
+   - Version 1.0.56, Build 50 (déjà réglé dans le projet)
    - Product → Archive
    - Distribute App → App Store Connect
 
