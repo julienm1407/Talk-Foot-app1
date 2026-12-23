@@ -1,7 +1,8 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import {
   TF_APP_NAVIGATE_EVENT,
+  TF_FORCE_ROUTE_REMOUNT_EVENT,
   routerNavigateTo,
   type TfAppNavigateDetail,
 } from '../utils/hardNavigate'
@@ -39,9 +40,10 @@ const mainBottomPadHomeDesktop = 'xl:pb-2 2xl:pb-3'
 export function AppShell() {
   const location = useLocation()
   const navigate = useNavigate()
+  const [routeEpoch, setRouteEpoch] = useState(0)
   useRouteViewReset()
   const isMobileTouch = useIsMobileTouchViewport()
-  const routeSurfaceKey = `${location.pathname || '/'}:${(location.state as { tfNavAt?: number } | null)?.tfNavAt ?? 0}`
+  const routeSurfaceKey = `${location.pathname || '/'}:${(location.state as { tfNavAt?: number } | null)?.tfNavAt ?? 0}:${routeEpoch}`
   const isHome = location.pathname === '/' || location.pathname === ''
   const isChannel = location.pathname.startsWith('/channel/')
   const isChannelStadium = /^\/channel\/[^/]+\/stade$/.test(location.pathname)
@@ -64,9 +66,12 @@ export function AppShell() {
       if (!detail?.path) return
       navigate(detail.path, { replace: detail.replace, state: { tfNavAt: Date.now() } })
     }
+    const onForceRemount = () => setRouteEpoch((n) => n + 1)
     window.addEventListener(TF_APP_NAVIGATE_EVENT, onTfNavigate as EventListener)
+    window.addEventListener(TF_FORCE_ROUTE_REMOUNT_EVENT, onForceRemount)
     return () => {
       window.removeEventListener(TF_APP_NAVIGATE_EVENT, onTfNavigate as EventListener)
+      window.removeEventListener(TF_FORCE_ROUTE_REMOUNT_EVENT, onForceRemount)
     }
   }, [navigate])
 

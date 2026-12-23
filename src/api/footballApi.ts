@@ -3,6 +3,12 @@
  * L’ancienne intégration API-Football a été retirée : uniquement SportMonks pour les matchs.
  */
 import { SPORTMONKS_TEAM_ID_BY_CLUB_ID } from '../data/sportMonksKnownTeamIds'
+import { teams } from '../data/teams'
+
+const CATALOG_CLUB_IDS = new Set<string>()
+for (const list of Object.values(teams)) {
+  for (const team of list) CATALOG_CLUB_IDS.add(team.id)
+}
 export const LEAGUE_IDS: Record<string, number> = {
   'ligue-1': 61,
   laliga: 140,
@@ -289,10 +295,13 @@ export function apiNameToOurId(name: string): string {
 /** Id interne Talk Foot depuis le `participant_id` SportMonks (prioritaire sur le nom API). */
 export function clubIdFromSportMonksTeamId(sportMonksTeamId: number | undefined): string | undefined {
   if (sportMonksTeamId == null) return undefined
+  let fallback: string | undefined
   for (const [clubId, smId] of Object.entries(SPORTMONKS_TEAM_ID_BY_CLUB_ID)) {
-    if (smId === sportMonksTeamId) return clubId
+    if (smId !== sportMonksTeamId) continue
+    if (CATALOG_CLUB_IDS.has(clubId)) return clubId
+    fallback ??= clubId
   }
-  return undefined
+  return fallback
 }
 
 /** Résout l’id club : d’abord SportMonks, sinon nom API (évite Paris FC → PSG). */

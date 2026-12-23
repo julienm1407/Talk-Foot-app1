@@ -17,6 +17,7 @@ import { useProfile } from '../hooks/useProfile'
 import { useWallet } from '../hooks/useWallet'
 import { useSubscription } from '../hooks/useSubscription'
 import { VerifiedBadge } from '../components/subscription/VerifiedBadge'
+import { ManageSubscriptionButton } from '../components/subscription/ManageSubscriptionButton'
 import { AmbassadorBadge } from '../components/subscription/AmbassadorBadge'
 import { CdmBetaBadge } from '../components/profile/CdmBetaBadge'
 import { useFanPreferences } from '../contexts/FanPreferencesContext'
@@ -104,7 +105,7 @@ export function ProfilePage() {
       return { id, meta, team }
     })
     .filter((x) => Boolean(x.meta && x.team))
-  const { wallet, monthlyTokenAllowance, claimMonthlySubscriptionTokens } = useWallet()
+  const { wallet, monthlyMedalAllowance, claimMonthlySubscriptionTokens } = useWallet()
   const {
     plan: subPlan,
     hasVerifiedBadge,
@@ -173,7 +174,7 @@ export function ProfilePage() {
           <p className="text-sm font-semibold text-tf-app-muted">
             {subPlan.name}
             {profile.cdmBetaParticipant ? ' · beta CDM 2026' : ''}
-            {hasAmbassadorStatus ? ' · Ambassadeur' : hasVerifiedBadge ? ' · compte vérifié' : ''} — visible sur le
+            {hasAmbassadorStatus ? ' · Ambassadeur' : hasVerifiedBadge ? ' · Badge Ultra' : ''} — visible sur le
             live et les tribunes.
           </p>
         </div>
@@ -620,15 +621,15 @@ export function ProfilePage() {
                 </div>
               </HardNavLink>
             </div>
-            {monthlyTokenAllowance > 0 ? (
+            {monthlyMedalAllowance > 0 ? (
               <p className="mt-2 w-full text-xs font-semibold text-tf-app-muted">
-                {subPlan.name} : {monthlyTokenAllowance.toLocaleString('fr-FR')} jetons / mois —{' '}
+                {subPlan.name} : {monthlyMedalAllowance.toLocaleString('fr-FR')} médailles / mois —{' '}
                 <button
                   type="button"
                   className="font-black text-violet-600 underline hover:text-violet-800"
                   onClick={() => {
                     const r = claimMonthlySubscriptionTokens()
-                    if (r.ok) window.alert(`+${r.amount} jetons crédités !`)
+                    if (r.ok) window.alert(`+${r.amount} médailles créditées !`)
                     else if (r.reason === 'already_claimed') window.alert('Déjà récupéré ce mois-ci.')
                   }}
                 >
@@ -636,6 +637,15 @@ export function ProfilePage() {
                 </button>
               </p>
             ) : null}
+            <div className="mt-3">
+              <ManageSubscriptionButton
+                className={
+                  L
+                    ? 'border-violet-300 bg-violet-50 text-violet-950'
+                    : 'border-violet-300/40 bg-violet-500/20 text-violet-50'
+                }
+              />
+            </div>
           </div>
         </div>
       </Card>

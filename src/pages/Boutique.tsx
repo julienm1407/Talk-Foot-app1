@@ -48,7 +48,7 @@ function parseCatalogTab(raw: string | null): CatalogFilter | null {
 
 export function BoutiquePage() {
   const navigate = useNavigate()
-  const { plan, monthlyTokens, betTokenMultiplier } = useSubscription()
+  const { plan, monthlyMedals } = useSubscription()
   const { wallet, ownsItem, purchaseCosmetic } = useBoutiquePurchase()
   const [searchParams] = useSearchParams()
   const tabFromUrl = parseCatalogTab(searchParams.get('tab'))
@@ -250,10 +250,9 @@ export function BoutiquePage() {
               <strong className="text-white">jetons</strong>. Les accessoires de départ (sifflet, écharpe, casquette)
               passent en jetons en 1 à 2 semaines de bonus quotidien. Catalogue identique pour toutes les formules — ta formule{' '}
               <strong className="text-white">{plan.name}</strong>
-              {monthlyTokens > 0
-                ? ` : +${monthlyTokens.toLocaleString('fr-FR')} jetons / mois`
-                : ''}
-              {betTokenMultiplier > 1 ? ` · jetons pronos ×${betTokenMultiplier}` : ''}.
+              {monthlyMedals > 0
+                ? ` : +${monthlyMedals.toLocaleString('fr-FR')} médailles / mois.`
+                : '.'}
             </p>
           </header>
 

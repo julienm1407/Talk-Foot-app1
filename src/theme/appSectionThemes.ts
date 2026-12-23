@@ -182,8 +182,8 @@ export const APP_SECTION_THEMES: Record<AppSectionId, SectionTheme> = {
   },
   groups: {
     id: 'groups',
-    label: 'Tribunes',
-    hint: 'Tribunes & débats',
+    label: 'Salons privés',
+    hint: 'Salons privés & débats',
     shellStripe: stripeGroups,
     encart: ENCART_GROUPS,
     page: {
@@ -194,8 +194,8 @@ export const APP_SECTION_THEMES: Record<AppSectionId, SectionTheme> = {
   },
   group: {
     id: 'group',
-    label: 'Groupe',
-    hint: 'Tribune du groupe',
+    label: 'Salon privé',
+    hint: 'Salon privé',
     shellStripe: stripeGroups,
     encart: ENCART_GROUPS,
     page: {
@@ -423,7 +423,7 @@ export const OVERLAY_NAV_ROUTES: {
 }[] = [
   { to: '/', end: true, section: 'home', icon: '🏟️', hint: 'Fil & actus' },
   { to: '/match', end: true, section: 'matches', icon: '⚽', hint: 'Matchs & lives' },
-  { to: '/groups', section: 'groups', icon: '👥', hint: 'Tribunes & débats' },
+  { to: '/groups', section: 'groups', icon: '👥', hint: 'Salons privés & débats' },
   { to: '/rankings', section: 'rankings', icon: '🏆', hint: 'Pronos & ligues' },
   { to: '/boutique', section: 'boutique', icon: '🛍️', hint: 'Maillots & médailles' },
   { to: '/formules', section: 'formules', icon: '⭐', hint: 'Ultra & Ambassadeur' },

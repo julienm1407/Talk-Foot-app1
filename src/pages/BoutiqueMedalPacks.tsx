@@ -11,6 +11,7 @@ import { useTalkFootPurchase } from '../hooks/useTalkFootPurchase'
 import { useAuth } from '../contexts/AuthContext'
 import { Button } from '../components/ui/Button'
 import { StripeRefundRequestPanel } from '../components/shop/StripeRefundRequestPanel'
+import { StoreRefundHelpPanel } from '../components/shop/StoreRefundHelpPanel'
 import { getEffectiveMedalCost } from '../data/boutiqueDailyDeal'
 import { findBoutiqueCatalogItem } from '../utils/boutiqueCatalog'
 import { modularAssetIdForPurchase, profileStudioHref } from '../utils/boutiquePurchaseFlow'
@@ -155,7 +156,6 @@ export function BoutiqueMedalPacksPage() {
             ) : null}
           </div>
         ) : null}
-        <StripeRefundRequestPanel className="mt-4" purchaseKind="medal_pack" />
         {purchaseError ? <p className="mt-2 text-sm font-bold text-rose-200">{purchaseError}</p> : null}
         {paymentsBlockedHint ? (
           <p className="mt-2 text-sm font-bold text-amber-200">{paymentsBlockedHint}</p>
@@ -224,6 +224,12 @@ export function BoutiqueMedalPacksPage() {
           Retour au catalogue
         </Link>
       </p>
+
+      {storeBilling || usesStoreBilling() ? (
+        <StoreRefundHelpPanel />
+      ) : (
+        <StripeRefundRequestPanel purchaseKind="medal_pack" />
+      )}
     </div>
   )
 }

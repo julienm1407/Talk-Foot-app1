@@ -218,7 +218,7 @@ export const medalPacks: MedalPack[] = [
   {
     id: 'medal-pack-999',
     name: 'Pack Capitaine',
-    tagline: 'Le plus choisi',
+    tagline: 'Conseillé',
     medals: 130,
     priceEur: '9,99 €',
     popular: true,

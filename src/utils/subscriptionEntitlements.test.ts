@@ -7,9 +7,11 @@ import {
   createGroupLimitMessage,
   joinGroupLimitMessage,
   effectiveTier,
+  betTokenMultiplier,
   liveMatchTokenGrantAllowed,
   liveTokensEarnedThisHour,
   monthlyTokenGrantEligible,
+  monthlyMedalAllowance,
   monthlyTokenAllowance,
   normalizeSubscription,
   shouldShowAdsForTier,
@@ -27,20 +29,20 @@ describe('subscriptionEntitlements', () => {
   })
 
   it('canCreateGroup respecte le plafond freemium', () => {
-    expect(canCreateGroup('freemium', 2).ok).toBe(false)
-    expect(canCreateGroup('freemium', 1).ok).toBe(true)
+    expect(canCreateGroup('freemium', 1).ok).toBe(false)
+    expect(canCreateGroup('freemium', 0).ok).toBe(true)
   })
 
-  it('canJoinGroup freemium max 20 tribunes au total', () => {
-    expect(canJoinGroup('freemium', 20).ok).toBe(false)
-    expect(canJoinGroup('freemium', 19).ok).toBe(true)
-    expect(canJoinGroup('supporter_plus', 99).ok).toBe(true)
+  it('canJoinGroup freemium max 1 salon privé', () => {
+    expect(canJoinGroup('freemium', 1).ok).toBe(false)
+    expect(canJoinGroup('freemium', 0).ok).toBe(true)
+    expect(canJoinGroup('supporter_plus', 10).ok).toBe(false)
+    expect(canJoinGroup('ambassador', 99).ok).toBe(true)
   })
 
-  it('messages de limite tribunes freemium', () => {
-    expect(joinGroupLimitMessage('freemium', 20, 20)).toContain('20/20')
-    expect(joinGroupLimitMessage('freemium', 20, 4)).toContain('4/20')
-    expect(createGroupLimitMessage('freemium', 2)).toContain('tribunes créées')
+  it('messages de limite salons privés freemium', () => {
+    expect(joinGroupLimitMessage('freemium', 1, 1)).toContain('1/1')
+    expect(createGroupLimitMessage('freemium', 1)).toContain('salons privés créés')
   })
 
   it('freemium peut créer un débat', () => {
@@ -68,6 +70,8 @@ describe('subscriptionEntitlements', () => {
   it('betWinTokenCredit double le profit au ×2', () => {
     expect(betWinTokenCredit(200, 100, 2)).toBe(300)
     expect(betWinTokenCredit(200, 100, 1)).toBe(200)
+    expect(betTokenMultiplier('supporter_plus')).toBe(1)
+    expect(betTokenMultiplier('ambassador')).toBe(1)
   })
 
   it('liveMatchTokenGrantAllowed plafond 120/h', () => {
@@ -80,21 +84,22 @@ describe('subscriptionEntitlements', () => {
     expect(liveTokensEarnedThisHour({ liveTokensHourKey: hour, liveTokensThisHour: 12 })).toBe(12)
   })
 
-  it('Ultra crée jusqu’à 10 groupes et rejoint sans plafond', () => {
+  it('Ultra crée et rejoint jusqu’à 10 salons privés', () => {
     expect(canCreateGroup('supporter_plus', 9).ok).toBe(true)
     expect(canCreateGroup('supporter_plus', 10).ok).toBe(false)
     expect(canCreateGroup('supporter_plus', 10).limit).toBe(10)
-    expect(canJoinGroup('supporter_plus', 500).ok).toBe(true)
-    expect(canJoinGroup('supporter_plus', 500).limit).toBe(null)
+    expect(canJoinGroup('supporter_plus', 9).ok).toBe(true)
+    expect(canJoinGroup('supporter_plus', 10).ok).toBe(false)
   })
 
-  it('Ambassadeur : groupes créés illimités, 1000 jetons / mois', () => {
+  it('Ambassadeur : salons privés illimités, 150 médailles / mois', () => {
     expect(canCreateGroup('ambassador', 10_000).ok).toBe(true)
-    expect(monthlyTokenAllowance('ambassador')).toBe(1000)
-    expect(monthlyTokenAllowance('supporter_plus')).toBe(250)
+    expect(monthlyTokenAllowance('ambassador')).toBe(0)
+    expect(monthlyMedalAllowance('ambassador')).toBe(150)
+    expect(monthlyMedalAllowance('supporter_plus')).toBe(40)
     expect(monthlyTokenGrantEligible('ambassador', {})).toBe(true)
     const month = toLocalMonthKey()
-    expect(monthlyTokenGrantEligible('supporter_plus', { monthlyTokensMonthKey: month })).toBe(false)
+    expect(monthlyTokenGrantEligible('supporter_plus', { monthlyMedalsMonthKey: month })).toBe(false)
     expect(monthlyTokenGrantEligible('freemium', {})).toBe(false)
   })
 

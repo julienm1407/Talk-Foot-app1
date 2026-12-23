@@ -8,6 +8,7 @@ import { DEFAULT_SUBSCRIPTION } from '../types/subscription'
 import {
   effectiveTier,
   normalizeSubscription,
+  monthlyMedalAllowance,
   monthlyTokenAllowance,
   betTokenMultiplier,
   shouldShowAdsForTier,
@@ -172,6 +173,7 @@ export function useSubscription() {
     plan,
     tiers: SUBSCRIPTION_TIER_ORDER,
     monthlyTokens: monthlyTokenAllowance(tier),
+    monthlyMedals: monthlyMedalAllowance(tier),
     betTokenMultiplier: betTokenMultiplier(tier),
     showAds: unlockAll ? false : shouldShowAdsForTier(tier),
     hasVerifiedBadge: unlockAll || plan.flags.verifiedBadge,

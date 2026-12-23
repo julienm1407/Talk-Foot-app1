@@ -15,14 +15,15 @@ import { isPaidSubscriptionTier } from '../config/stripeCatalog'
 import { useStripeCheckoutReturn } from '../hooks/useStripeCheckoutReturn'
 import { useTalkFootPurchase } from '../hooks/useTalkFootPurchase'
 import { StripeRefundRequestPanel } from '../components/shop/StripeRefundRequestPanel'
+import { StoreRefundHelpPanel } from '../components/shop/StoreRefundHelpPanel'
 import { nativePlatform, usesStoreBilling } from '../utils/nativePlatform'
 import { openExternalUrl } from '../mobile/openExternalUrl'
 
 const APPLE_EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'
 const PRIVACY_URL = 'https://talk-foot.com/privacy'
 
-function planDurationLabel(id: SubscriptionTierId): string {
-  if (id === 'freemium') return 'Gratuit'
+function planDurationLabel(id: SubscriptionTierId): string | null {
+  if (id === 'freemium') return null
   return '1 mois'
 }
 
@@ -89,10 +90,9 @@ export function SubscriptionPlansPage() {
           Supporter · Ultra · Ambassadeur
         </h1>
         <p className={cn('max-w-2xl text-sm', TF_TEXT_MUTED)}>
-          Trois niveaux : Supporter (gratuit) pour rejoindre la communauté, Ultra à 4,99 €/mois pour les
-          membres actifs, Ambassadeur à 14,99 €/mois pour les créateurs.{' '}
+          Supporter est gratuit. Ultra coûte 4,99 €/mois. Ambassadeur coûte 14,99 €/mois.{' '}
           {storeBilling || usesStoreBilling() ? (
-            <>Paiement via Google Play / App Store (RevenueCat).</>
+            <>Paiement via Google Play / App Store.</>
           ) : (
             <>
               Paiement sécurisé par Stripe.
@@ -125,7 +125,6 @@ export function SubscriptionPlansPage() {
             ) : null}
           </div>
         ) : null}
-        <StripeRefundRequestPanel className="mt-4 max-w-xl" purchaseKind="subscription" />
         {payError ? (
           <p className={cn('text-sm font-semibold', L ? 'text-rose-700' : 'text-rose-200/95')}>
             {payError}
@@ -181,9 +180,11 @@ export function SubscriptionPlansPage() {
                         </span>
                       ) : null}
                     </h2>
-                    <p className="mt-1 text-xs font-bold uppercase tracking-wide text-white/80">
-                      Durée : {planDurationLabel(id)}
-                    </p>
+                    {planDurationLabel(id) ? (
+                      <p className="mt-1 text-xs font-bold uppercase tracking-wide text-white/80">
+                        Durée : {planDurationLabel(id)}
+                      </p>
+                    ) : null}
                   </div>
                   {isCurrent && (
                     <Badge className="border-white/30 bg-white/20 text-white">Actif</Badge>
@@ -224,7 +225,7 @@ export function SubscriptionPlansPage() {
                   ))}
               </ul>
 
-              {showAppleDisclosures && paid ? (
+              {paid ? (
                 <div
                   className={cn(
                     'space-y-2 border-t px-5 py-3 text-xs font-medium leading-relaxed',
@@ -232,25 +233,28 @@ export function SubscriptionPlansPage() {
                   )}
                 >
                   <p>
-                    Renouvellement automatique, résiliable dans les réglages{' '}
-                    {isIos ? 'Apple' : 'Google Play'}.
+                    {showAppleDisclosures
+                      ? `Renouvellement automatique, résiliable dans les réglages ${isIos ? 'Apple' : 'Google Play'}.`
+                      : 'Renouvellement automatique chaque mois, résiliable à tout moment.'}
                   </p>
-                  <p className="flex flex-wrap gap-x-3 gap-y-1">
-                    <button
-                      type="button"
-                      className="font-bold text-tf-cta underline-offset-2 hover:underline"
-                      onClick={() => void openExternalUrl(APPLE_EULA)}
-                    >
-                      Conditions d&apos;utilisation (CLUF)
-                    </button>
-                    <button
-                      type="button"
-                      className="font-bold text-tf-cta underline-offset-2 hover:underline"
-                      onClick={() => void openExternalUrl(PRIVACY_URL)}
-                    >
-                      Politique de confidentialité
-                    </button>
-                  </p>
+                  {showAppleDisclosures ? (
+                    <p className="flex flex-wrap gap-x-3 gap-y-1">
+                      <button
+                        type="button"
+                        className="font-bold text-tf-cta underline-offset-2 hover:underline"
+                        onClick={() => void openExternalUrl(APPLE_EULA)}
+                      >
+                        Conditions d&apos;utilisation (CLUF)
+                      </button>
+                      <button
+                        type="button"
+                        className="font-bold text-tf-cta underline-offset-2 hover:underline"
+                        onClick={() => void openExternalUrl(PRIVACY_URL)}
+                      >
+                        Politique de confidentialité
+                      </button>
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -327,21 +331,34 @@ export function SubscriptionPlansPage() {
         <h3 className="font-black text-white">Bon à savoir</h3>
         <ul className="list-inside list-disc space-y-1.5">
           <li>
+            <strong className="text-white">Jetons :</strong> ils servent aux pronos. Tu les gagnes en jouant.
+          </li>
+          <li>
+            <strong className="text-white">Médailles :</strong> elles servent à la boutique. Tu peux les
+            acheter, ou les recevoir avec Ultra et Ambassadeur.
+          </li>
+          <li>
             <strong className="text-white">Boutique :</strong> toutes les formules voient le même catalogue
-            (maillots, shorts, chaussures, packs). Ultra et Ambassadeur reçoivent plus de jetons pour
-            constituer leur collection plus vite.
+            (maillots, shorts, chaussures, packs).
           </li>
           <li>
-            <strong className={TF_TEXT_FG}>Supporter :</strong> idéal pour découvrir TalkFoot — groupes,
-            avatar de base, jetons live et messages du jour inclus.
+            <strong className={TF_TEXT_FG}>Tribune :</strong> le salon public d’un match. Tout le monde
+            rejoint toutes les tribunes.
           </li>
           <li>
-            <strong className={TF_TEXT_FG}>Ultra :</strong> badge vérifié, plus de groupes, salons VIP et
-            double récompense sur les pronostics.
+            <strong className={TF_TEXT_FG}>Salon privé :</strong> un groupe entre potes.
           </li>
           <li>
-            <strong className={TF_TEXT_FG}>Ambassadeur :</strong> statut exclusif, débats quotidiens, salons
-            vocaux, articles et live privé — récompenses créateurs bientôt disponibles.
+            <strong className={TF_TEXT_FG}>Supporter :</strong> tribunes de match, chat illimité, 1 débat
+            par semaine, 1 salon privé.
+          </li>
+          <li>
+            <strong className={TF_TEXT_FG}>Ultra :</strong> sans pub, badge Ultra, contour doré, 40
+            médailles par mois, 1 débat par jour, 10 salons privés.
+          </li>
+          <li>
+            <strong className={TF_TEXT_FG}>Ambassadeur :</strong> badge Ambassadeur, 150 médailles par
+            mois, débats et salons privés illimités.
           </li>
         </ul>
         <Link
@@ -354,6 +371,12 @@ export function SubscriptionPlansPage() {
           {user && !user.isAnonymous ? '← Retour au profil' : '← Retour à l’accueil'}
         </Link>
       </Card>
+
+      {storeBilling || usesStoreBilling() ? (
+        <StoreRefundHelpPanel />
+      ) : (
+        <StripeRefundRequestPanel purchaseKind="subscription" />
+      )}
     </div>
   )
 }

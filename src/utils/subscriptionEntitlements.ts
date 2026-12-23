@@ -56,7 +56,7 @@ export function canJoinGroup(
   return { ok: joinedCount < limit, limit }
 }
 
-/** Message quand le plafond de tribunes (total adhésions) est atteint. */
+/** Message quand le plafond de salons privés (total adhésions) est atteint. */
 export function joinGroupLimitMessage(
   tier: SubscriptionTierId,
   limit: number,
@@ -65,18 +65,18 @@ export function joinGroupLimitMessage(
   const planName = getSubscriptionPlan(tier).name
   const count = currentCount ?? limit
   if (tier === 'freemium') {
-    return `Tu utilises ${count}/${limit} tribunes avec ${planName} (celles que tu crées comptent). Libère une place ou passe à Ultra.`
+    return `Tu utilises ${count}/${limit} salon privé avec ${planName}. Libère une place ou passe à Ultra.`
   }
-  return `Vous avez atteint la limite de tribunes (${count}/${limit} avec ${planName}).`
+  return `Vous avez atteint la limite de salons privés (${count}/${limit} avec ${planName}).`
 }
 
-/** Message affiché quand l’utilisateur tente de créer une tribune au-delà du plafond de sa formule. */
+/** Message affiché quand l’utilisateur tente de créer un salon privé au-delà du plafond de sa formule. */
 export function createGroupLimitMessage(
   tier: SubscriptionTierId,
   limit: number,
 ): string {
   const planName = getSubscriptionPlan(tier).name
-  return `Vous avez atteint la limite de tribunes créées (${limit} max avec ${planName}).`
+  return `Vous avez atteint la limite de salons privés créés (${limit} max avec ${planName}).`
 }
 
 export function maxGroupMembersForTier(tier: SubscriptionTierId): number {
@@ -100,7 +100,10 @@ export function canCreateDebate(
     const count =
       usage.debatesDayKey === dayKey ? (usage.debatesCreatedToday ?? 0) : 0
     if (count >= plan.limits.debatesPerDay) {
-      return { ok: false, reason: 'Quota journalier de débats atteint (1 / jour).' }
+      return {
+        ok: false,
+        reason: `Quota journalier de débats atteint (${plan.limits.debatesPerDay} / jour).`,
+      }
     }
   }
   if (plan.limits.debatesPerWeek != null) {
@@ -108,7 +111,10 @@ export function canCreateDebate(
     const count =
       usage.debatesWeekKey === weekKey ? (usage.debatesCreatedThisWeek ?? 0) : 0
     if (count >= plan.limits.debatesPerWeek) {
-      return { ok: false, reason: 'Quota hebdomadaire de débats atteint (1 / semaine).' }
+      return {
+        ok: false,
+        reason: `Quota hebdomadaire de débats atteint (${plan.limits.debatesPerWeek} / semaine).`,
+      }
     }
   }
   return { ok: true }
@@ -193,6 +199,10 @@ export function monthlyTokenAllowance(tier: SubscriptionTierId): number {
   return getSubscriptionPlan(tier).limits.monthlyTokens
 }
 
+export function monthlyMedalAllowance(tier: SubscriptionTierId): number {
+  return getSubscriptionPlan(tier).limits.monthlyMedals
+}
+
 export function betTokenMultiplier(tier: SubscriptionTierId): number {
   return getSubscriptionPlan(tier).limits.betTokenMultiplier
 }
@@ -215,9 +225,9 @@ export function monthlyTokenGrantEligible(
   now = new Date(),
 ): boolean {
   const plan = getSubscriptionPlan(tier)
-  if (!plan.flags.monthlyTokenGrant || plan.limits.monthlyTokens <= 0) return false
+  if (!plan.flags.monthlyTokenGrant || plan.limits.monthlyMedals <= 0) return false
   const monthKey = toLocalMonthKey(now)
-  return usage.monthlyTokensMonthKey !== monthKey
+  return usage.monthlyMedalsMonthKey !== monthKey
 }
 
 export function groupMemberCapForTier(tier: SubscriptionTierId, isAdmin = false): number {

@@ -2,7 +2,7 @@ import { TALKFOOT_RANKINGS_COMP_IDS } from './talkFootCompetitions'
 import { SPORTMONKS_STANDING_SEASON_ID_BY_LEAGUE } from './sportMonksStandingSeasons'
 import { SPORTMONKS_TEAM_ID_BY_CLUB_ID, SPORTMONKS_SQUAD_PLAYER_STAT_SEASON_BY_CLUB_ID } from './sportMonksKnownTeamIds'
 import { teams } from './teams'
-import { ALL_CLUBS_CATALOG } from './allClubsCatalog'
+import { ALL_CLUBS_BY_ID, ALL_CLUBS_CATALOG } from './allClubsCatalog'
 import { fetchSportMonksSeasonTopscorers, fetchSportMonksTeamSquad } from '../api/sportMonks/sportMonksApi'
 import { extractSeasonTopscorersFromSmPayload } from '../api/sportMonks/extractSeasonTopscorersFromSm'
 import { extractSquadPlayersFromSmEnvelope } from '../api/sportMonks/extractTeamSquadFromSm'
@@ -94,8 +94,78 @@ function writeStore(store: Store): void {
   }
 }
 
+function usableText(value?: string | null): string | undefined {
+  const text = value?.trim()
+  if (!text || text === '—') return undefined
+  return text
+}
+
+/** Clubs hors catalogue de la saison en cours, encore vus dans les matchs. */
+const EXTRA_SEARCH_CLUB_NAMES: Record<string, string> = {
+  koln: 'FC Cologne',
+  heidenheim: 'Heidenheim',
+}
+
+export function canonicalSearchClubId(clubId?: string | null): string | undefined {
+  const raw = clubId?.trim().toLowerCase()
+  if (!raw) return undefined
+  if (ALL_CLUBS_BY_ID[raw]) return raw
+  if (raw === 'dortmund') return 'bvb'
+  const smId = SPORTMONKS_TEAM_ID_BY_CLUB_ID[raw]
+  if (smId != null) {
+    const catalog = ALL_CLUBS_CATALOG.find((club) => SPORTMONKS_TEAM_ID_BY_CLUB_ID[club.id] === smId)
+    if (catalog) return catalog.id
+  }
+  return raw
+}
+
+function clubMeta(clubId: string): { name: string; logoUrl?: string } | null {
+  const id = canonicalSearchClubId(clubId) ?? clubId
+  const catalog = ALL_CLUBS_BY_ID[id]
+  const name = catalog?.name ?? EXTRA_SEARCH_CLUB_NAMES[id]
+  if (!name) return null
+  return {
+    name,
+    logoUrl:
+      resolveTeamLogoUrl(id, { sportMonksTeamId: SPORTMONKS_TEAM_ID_BY_CLUB_ID[id] }) ?? undefined,
+  }
+}
+
+export function enrichPlayerSearchEntry(entry: PlayerSearchEntry): PlayerSearchEntry {
+  const teamId = canonicalSearchClubId(entry.teamId) ?? entry.teamId
+  const meta = teamId ? clubMeta(teamId) : null
+  return {
+    ...entry,
+    teamId,
+    teamName: usableText(entry.teamName) ?? meta?.name,
+    teamLogoUrl: usableText(entry.teamLogoUrl) ?? meta?.logoUrl,
+  }
+}
+
 export function readPlayerSearchIndex(): PlayerSearchEntry[] {
-  return readStore().players
+  return readStore().players.map(enrichPlayerSearchEntry)
+}
+
+function mergePlayerSearchEntry(
+  prev: PlayerSearchEntry | undefined,
+  entry: PlayerSearchEntry,
+): PlayerSearchEntry {
+  const merged: PlayerSearchEntry = {
+    ...prev,
+    ...entry,
+    name: entry.name.trim(),
+    photoUrl: usableText(entry.photoUrl) ?? prev?.photoUrl,
+    teamId: usableText(entry.teamId) ?? prev?.teamId,
+    teamName: usableText(entry.teamName) ?? prev?.teamName,
+    teamLogoUrl: usableText(entry.teamLogoUrl) ?? prev?.teamLogoUrl,
+    position: usableText(entry.position) ?? prev?.position,
+    positionShort:
+      entry.positionShort ?? positionShortLabel(entry.position) ?? prev?.positionShort,
+    nationality: usableText(entry.nationality) ?? prev?.nationality,
+    number: usableText(entry.number) ?? prev?.number,
+    shortName: usableText(entry.shortName) ?? prev?.shortName,
+  }
+  return enrichPlayerSearchEntry(merged)
 }
 
 export function upsertPlayerSearchEntries(entries: PlayerSearchEntry[]): void {
@@ -105,13 +175,7 @@ export function upsertPlayerSearchEntries(entries: PlayerSearchEntry[]): void {
   for (const p of store.players) byId.set(p.playerId, p)
   for (const e of entries) {
     if (!e.playerId || !e.name?.trim()) continue
-    const prev = byId.get(e.playerId)
-    byId.set(e.playerId, {
-      ...prev,
-      ...e,
-      name: e.name.trim(),
-      positionShort: e.positionShort ?? positionShortLabel(e.position) ?? prev?.positionShort,
-    })
+    byId.set(e.playerId, mergePlayerSearchEntry(byId.get(e.playerId), e))
   }
   writeStore({ updatedAt: Date.now(), players: Array.from(byId.values()) })
 }
@@ -171,15 +235,6 @@ export function searchPlayersInIndex(rawQuery: string, limit = 8): PlayerSearchE
   return scored.slice(0, limit).map((x) => x.p)
 }
 
-function clubMeta(clubId: string): { name: string; logoUrl?: string } | null {
-  const c = ALL_CLUBS_CATALOG.find((x) => x.id === clubId)
-  if (!c) return null
-  return {
-    name: c.name,
-    logoUrl: resolveTeamLogoUrl(clubId, { sportMonksTeamId: SPORTMONKS_TEAM_ID_BY_CLUB_ID[clubId] }) ?? undefined,
-  }
-}
-
 function rankingClubIds(): string[] {
   const ids = new Set<string>()
   for (const leagueId of TALKFOOT_RANKINGS_COMP_IDS) {
@@ -235,7 +290,10 @@ export async function warmPlayerSearchIndex(opts?: {
       }
 
       const clubPriority = Array.from(
-        new Set([...(opts?.favoriteClubIds ?? []), ...(opts?.matchClubIds ?? []), ...rankingClubIds().slice(0, 24)]),
+        new Set(
+          [...(opts?.favoriteClubIds ?? []), ...(opts?.matchClubIds ?? []), ...rankingClubIds().slice(0, 24)]
+            .map((id) => canonicalSearchClubId(id) ?? id),
+        ),
       ).filter((id) => SPORTMONKS_TEAM_ID_BY_CLUB_ID[id])
 
       for (const clubId of clubPriority.slice(0, 36)) {

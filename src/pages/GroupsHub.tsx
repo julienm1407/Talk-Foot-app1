@@ -154,8 +154,8 @@ export function GroupsHubPage() {
         section="groups"
         titleAs="h1"
         uppercaseTitle={false}
-        eyebrow="Groupes"
-        title="Tribunes supporters"
+        eyebrow="Entre potes"
+        title="Salons privés"
         actions={
           <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
             <Link
@@ -169,7 +169,7 @@ export function GroupsHubPage() {
               className="tf-interactive-press shrink-0 rounded-3xl px-5"
               onClick={() => setCreateOpen(true)}
             >
-              ➕ Créer un groupe
+              ➕ Créer un salon privé
             </Button>
           </div>
         }
@@ -178,19 +178,19 @@ export function GroupsHubPage() {
       <div
         className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
         role="tablist"
-        aria-label="Mes tribunes ou découverte"
+        aria-label="Mes salons privés ou découverte"
       >
-        {tabBtn('mine', `Mes tribunes${myGroups.length ? ` (${myGroups.length})` : ''}`)}
+        {tabBtn('mine', `Mes salons privés${myGroups.length ? ` (${myGroups.length})` : ''}`)}
         {tabBtn(
           'discover',
-          `Toutes les tribunes${discoverListCount ? ` (${discoverListCount})` : ''}`,
+          `Tous les salons privés${discoverListCount ? ` (${discoverListCount})` : ''}`,
         )}
       </div>
 
       {activeTab === 'mine' ? (
         <section aria-labelledby="hub-mine-heading" className="space-y-4">
           <h2 id="hub-mine-heading" className="sr-only">
-            Mes tribunes
+            Mes salons privés
           </h2>
           {groupLimits.maxJoined != null ? (
             <div
@@ -202,17 +202,17 @@ export function GroupsHubPage() {
               )}
             >
               <p className="text-sm font-black text-tf-dark">
-                {groupLimits.joined}/{groupLimits.maxJoined} tribunes utilisées
+                {groupLimits.joined}/{groupLimits.maxJoined} salons privés utilisés
               </p>
               {atJoinLimit ? (
                 <p className="mt-1 text-xs font-semibold leading-relaxed text-amber-900/85">
-                  Libère une place avec <strong className="font-black">Quitter la tribune</strong> (y compris tribunes
-                  masquées ou fantômes ci-dessous).
+                  Libère une place avec <strong className="font-black">Quitter le salon privé</strong> (y compris salons
+                  masqués ou fantômes ci-dessous).
                 </p>
               ) : (
                 <p className="mt-1 text-xs font-semibold leading-relaxed text-tf-grey">
-                  Tu peux encore rejoindre {groupLimits.maxJoined - groupLimits.joined} tribune
-                  {groupLimits.maxJoined - groupLimits.joined > 1 ? 's' : ''}.
+                  Tu peux encore rejoindre {groupLimits.maxJoined - groupLimits.joined} salon
+                  {groupLimits.maxJoined - groupLimits.joined > 1 ? 's privés' : ' privé'}.
                 </p>
               )}
             </div>
@@ -225,12 +225,12 @@ export function GroupsHubPage() {
                 {orphanJoinedGroupIds.length > 1 ? 's' : ''}
               </p>
               <p className="text-xs font-semibold leading-relaxed text-amber-900/85">
-                Ces anciennes tribunes comptent encore dans ton plafond sans apparaître dans la liste.
+                Ces anciens salons privés comptent encore dans ton plafond sans apparaître dans la liste.
               </p>
               {orphanJoinedGroupIds.map((id) => (
                 <LeaveTribuneButton
                   key={id}
-                  groupName="cette ancienne tribune"
+                  groupName="cet ancien salon privé"
                   onLeave={() => leaveGroup(id)}
                 />
               ))}
@@ -242,19 +242,19 @@ export function GroupsHubPage() {
                 👥
               </p>
               <p className="mt-3 font-display text-lg font-black text-tf-dark">
-                Aucun groupe pour l’instant
+                Aucun salon privé pour l’instant
               </p>
               <p className="mx-auto mt-2 max-w-md text-sm font-semibold text-tf-grey">
-                Ouvre une tribune depuis <strong className="text-tf-dark">Toutes les tribunes</strong>, puis utilise{' '}
-                <strong className="text-tf-dark">Rejoindre cette tribune</strong> pour l’ajouter à{' '}
-                <strong className="text-tf-dark">Mes tribunes</strong>. Tu peux aussi créer le tien.
+                Ouvre un salon depuis <strong className="text-tf-dark">Tous les salons privés</strong>, puis utilise{' '}
+                <strong className="text-tf-dark">Rejoindre ce salon privé</strong> pour l’ajouter à{' '}
+                <strong className="text-tf-dark">Mes salons privés</strong>. Tu peux aussi en créer un.
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <Button variant="primary" className="rounded-2xl" onClick={() => setTab('discover')}>
-                  Parcourir les tribunes
+                  Parcourir les salons privés
                 </Button>
                 <Button variant="soft" className="rounded-2xl" onClick={() => setCreateOpen(true)}>
-                  Créer un groupe
+                  Créer un salon privé
                 </Button>
               </div>
             </Card>
@@ -265,7 +265,7 @@ export function GroupsHubPage() {
                   <Link
                     to={`/group/${g.id}`}
                     className="group block tf-card-hover rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-blue-600/20"
-                    aria-label={`Ouvrir le groupe ${g.name}`}
+                    aria-label={`Ouvrir le salon privé ${g.name}`}
                   >
                     <GroupCard
                       group={g}
@@ -277,7 +277,7 @@ export function GroupsHubPage() {
                     <>
                       {getGroupAccess(g, accessPrefs) === 'hidden' ? (
                         <p className="px-1 text-[11px] font-bold text-amber-800">
-                          Tribune masquée (rival) — compte dans ton plafond
+                          Salon privé masqué (rival) — compte dans ton plafond
                         </p>
                       ) : null}
                       <LeaveTribuneButton groupName={g.name} onLeave={() => leaveGroup(g.id)} />
@@ -291,13 +291,12 @@ export function GroupsHubPage() {
       ) : (
         <section aria-labelledby="hub-discover-heading" className="space-y-4">
           <h2 id="hub-discover-heading" className="sr-only">
-            Toutes les tribunes
+            Tous les salons privés
           </h2>
           {clubParam && focusClub ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-violet-400/30 bg-violet-500/10 px-4 py-3 sm:px-5">
               <p className="text-sm font-bold text-tf-dark">
-                Tribunes rattachées à <span className="text-violet-800">{focusClub.shortName}</span> — entre dans un
-                fil pour le live
+                Salons privés rattachés à <span className="text-violet-800">{focusClub.shortName}</span>
               </p>
               <button
                 type="button"
@@ -323,14 +322,13 @@ export function GroupsHubPage() {
               className="mt-2 rounded-2xl"
             />
             <p className="mt-2 text-xs font-semibold text-tf-grey">
-              Même principe que les hashtags des tribunes publics : tape un ou plusieurs mots-clés. Les groupes créés par
-              d’autres supporters apparaissent ici en <strong className="text-tf-dark">Tribune communautaire</strong>.
+              Tape un ou plusieurs mots-clés. Les salons privés créés par d’autres supporters apparaissent ici.
             </p>
           </Card>
           <Card className="space-y-3 p-4 sm:p-5" elevation="soft">
             {interestFilter.trim() && discoverFiltered.length === 0 ? (
               <p className="py-6 text-center text-sm font-semibold text-tf-grey">
-                Aucune tribune ne correspond à « {interestFilter.trim()} ». Essaie un autre hashtag
+                Aucun salon privé ne correspond à « {interestFilter.trim()} ». Essaie un autre hashtag
                 ou efface la recherche.
               </p>
             ) : null}
@@ -339,7 +337,7 @@ export function GroupsHubPage() {
                 key={g.id}
                 to={`/group/${g.id}`}
                 className="group block tf-card-hover rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-blue-600/20"
-                aria-label={`Ouvrir la tribune ${g.name}`}
+                aria-label={`Ouvrir le salon privé ${g.name}`}
               >
                 <GroupCard
                   group={g}

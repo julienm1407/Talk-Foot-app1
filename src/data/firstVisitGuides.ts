@@ -54,13 +54,13 @@ export const FIRST_VISIT_GUIDES: Record<FirstVisitGuideId, FirstVisitGuide> = {
     eyebrow: 'Médailles',
     title: 'Recharge ton solde',
     body: 'Les packs de médailles débloquent les achats boutique. C’est le moyen de soutenir Talk Foot.',
-    bullets: ['Paiement Play Store / Stripe', 'Solde visible en haut à droite', '1 médaille = beaucoup de jetons'],
+    bullets: ['Paiement App Store, Google Play, ou Stripe sur le site', 'Solde visible en haut à droite', 'Médailles = boutique'],
   },
   formules: {
     id: 'formules',
     eyebrow: 'Supporters',
     title: 'Trois formules',
-    body: 'Supporter est gratuit. Ultra et Ambassadeur débloquent plus de tribunes, de jetons et d’options live.',
+    body: 'Supporter est gratuit. Ultra et Ambassadeur retirent les pubs et offrent des médailles chaque mois.',
     bullets: ['Ultra : 4,99 € / mois', 'Ambassadeur : 14,99 € / mois', 'Le gratuit a des pubs plein écran sur l’app'],
   },
   pronostic: {

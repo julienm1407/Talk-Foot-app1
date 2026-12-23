@@ -1,6 +1,6 @@
 import { cn } from '../../utils/cn'
 
-/** Badge « compte vérifié » (Ultra / Ambassadeur). */
+/** Badge Ultra (formules Ultra / Ambassadeur). */
 export function VerifiedBadge({
   className,
   size = 'sm',
@@ -17,8 +17,8 @@ export function VerifiedBadge({
           : 'size-4 border-sky-400/50 bg-sky-500/15 px-1 text-[9px] text-sky-100',
         className,
       )}
-      title="Compte vérifié"
-      aria-label="Compte vérifié"
+      title="Badge Ultra"
+      aria-label="Badge Ultra"
     >
       ✓
     </span>

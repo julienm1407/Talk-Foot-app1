@@ -22,6 +22,7 @@ import { prevDayKey } from '../utils/profileIdentity'
 import { useSubscription } from './useSubscription'
 import { useXpGrant } from './useXpGrant'
 import {
+  monthlyMedalAllowance,
   monthlyTokenGrantEligible,
   normalizeSubscription,
   toLocalMonthKey,
@@ -66,7 +67,8 @@ function buildDailyBonusStatus(
 
 export function useWallet() {
   const { user } = useAuth()
-  const { tier, monthlyTokens, subscription, plan, patchUsage } = useSubscription()
+  const { tier, subscription, plan, patchUsage } = useSubscription()
+  const monthlyMedals = monthlyMedalAllowance(tier)
   const { grantDailyBonus } = useXpGrant()
   const monthlyAutoGrantRef = useRef<string | null>(null)
   const cloud = useOptionalCloudUserState()
@@ -243,7 +245,7 @@ export function useWallet() {
     if (!monthlyTokenGrantEligible(tier, subscription.usage ?? {})) {
       return {
         ok: false,
-        reason: monthlyTokens <= 0 ? 'not_eligible' : 'already_claimed',
+        reason: monthlyMedals <= 0 ? 'not_eligible' : 'already_claimed',
       }
     }
     const monthKey = toLocalMonthKey()
@@ -252,19 +254,19 @@ export function useWallet() {
     if (useCloudWallet && cloud) {
       cloud.patchApp((prev) => {
         const usage = normalizeSubscription(prev.subscription).usage ?? {}
-        if (usage.monthlyTokensMonthKey === monthKey) {
+        if (usage.monthlyMedalsMonthKey === monthKey) {
           out = { ok: false, reason: 'already_claimed' }
           return prev
         }
         const w = normalizeWallet(prev.wallet)
-        out = { ok: true, amount: monthlyTokens }
+        out = { ok: true, amount: monthlyMedals }
         return {
           ...prev,
           subscription: normalizeSubscription({
             ...normalizeSubscription(prev.subscription),
-            usage: { ...usage, monthlyTokensMonthKey: monthKey },
+            usage: { ...usage, monthlyMedalsMonthKey: monthKey },
           }),
-          wallet: { ...w, tokens: w.tokens + monthlyTokens },
+          wallet: { ...w, medals: w.medals + monthlyMedals },
         }
       })
       if (out.ok) void cloud.flushAppSave()
@@ -272,19 +274,19 @@ export function useWallet() {
     }
 
     const usage = subscription.usage ?? {}
-    if (usage.monthlyTokensMonthKey === monthKey) {
+    if (usage.monthlyMedalsMonthKey === monthKey) {
       return { ok: false, reason: 'already_claimed' }
     }
-    patchUsage((u) => ({ ...u, monthlyTokensMonthKey: monthKey }))
+    patchUsage((u) => ({ ...u, monthlyMedalsMonthKey: monthKey }))
     patchWallet((w) => {
-      out = { ok: true, amount: monthlyTokens }
-      return { ...w, tokens: w.tokens + monthlyTokens }
+      out = { ok: true, amount: monthlyMedals }
+      return { ...w, medals: w.medals + monthlyMedals }
     })
     return out
-  }, [monthlyTokens, subscription.usage, tier, patchUsage, patchWallet, cloud, useCloudWallet, walletRewardsEnabled])
+  }, [monthlyMedals, subscription.usage, tier, patchUsage, patchWallet, cloud, useCloudWallet, walletRewardsEnabled])
 
   useEffect(() => {
-    if (!walletRewardsEnabled || !plan.flags.monthlyTokenGrant || monthlyTokens <= 0) return
+    if (!walletRewardsEnabled || !plan.flags.monthlyTokenGrant || monthlyMedals <= 0) return
     if (useCloudWallet && cloud && !cloud.syncReady) return
     const monthKey = toLocalMonthKey()
     if (monthlyAutoGrantRef.current === monthKey) return
@@ -298,9 +300,9 @@ export function useWallet() {
   }, [
     walletRewardsEnabled,
     plan.flags.monthlyTokenGrant,
-    monthlyTokens,
+    monthlyMedals,
     tier,
-    subscription.usage?.monthlyTokensMonthKey,
+    subscription.usage?.monthlyMedalsMonthKey,
     useCloudWallet,
     cloud,
     cloud?.syncReady,
@@ -398,7 +400,8 @@ export function useWallet() {
     wallet,
     dailyBonus,
     subscriptionTier: tier,
-    monthlyTokenAllowance: monthlyTokens,
+    monthlyTokenAllowance: monthlyMedals,
+    monthlyMedalAllowance: monthlyMedals,
     patchWallet,
     addTokens,
     spendTokens,

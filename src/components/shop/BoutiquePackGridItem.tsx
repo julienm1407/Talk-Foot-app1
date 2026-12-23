@@ -30,7 +30,7 @@ export function BoutiquePackGridItem({
     >
       {pack.popular ? (
         <div className="mb-1 w-fit rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-amber-950">
-          Best-seller
+          Conseillé
         </div>
       ) : (
         <div className="text-[10px] font-black uppercase tracking-wider text-tf-grey">Recharge €</div>

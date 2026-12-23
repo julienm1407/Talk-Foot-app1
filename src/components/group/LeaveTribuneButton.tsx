@@ -25,7 +25,7 @@ export function LeaveTribuneButton({
     e.stopPropagation()
     if (disabled || busy) return
     const ok = window.confirm(
-      `Quitter la tribune « ${groupName} » ?\n\nTu libéreras une place pour en rejoindre une autre.`,
+      `Quitter le salon privé « ${groupName} » ?\n\nTu libéreras une place pour en rejoindre un autre.`,
     )
     if (!ok) return
     onLeave()
@@ -47,7 +47,7 @@ export function LeaveTribuneButton({
       )}
       onClick={handleClick}
     >
-      {busy ? '…' : '🚪 Quitter la tribune'}
+      {busy ? '…' : '🚪 Quitter le salon privé'}
     </Button>
   )
 }

@@ -238,7 +238,7 @@ export function CreateGroupModal({
               id="create-group-title"
               className="mt-1 text-xl font-black tracking-tight text-slate-900 sm:text-2xl"
             >
-              Créer un groupe
+              Créer un salon privé
             </div>
             <div className="mt-1 text-xs font-semibold leading-snug text-slate-700/70 sm:text-sm">
               Thème, tribunes, couleurs — sans logos officiels.
@@ -261,7 +261,7 @@ export function CreateGroupModal({
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="text-xs font-bold text-slate-700/70">
-                  Nom du groupe
+                  Nom du salon privé
                 </label>
                 <Input
                   value={name}
@@ -670,7 +670,7 @@ export function CreateGroupModal({
                   onClose()
                 }}
               >
-                Créer le groupe
+                Créer le salon privé
               </Button>
               <Button
                 variant="soft"

@@ -29,6 +29,9 @@ export type TfAppNavigateDetail = {
 /** AppShell navigue hors de la pile du clic portail. */
 export const TF_APP_NAVIGATE_EVENT = 'tf-app-navigate'
 
+/** Remonte l’écran si l’URL a quitté le profil mais la page profil est encore peinte. */
+export const TF_FORCE_ROUTE_REMOUNT_EVENT = 'tf-force-route-remount'
+
 function releaseProfileChrome(): void {
   try {
     document.body.style.overflow = ''
@@ -48,11 +51,45 @@ function profileStillShowing(): boolean {
   return typeof window !== 'undefined' && isProfilePath(window.location.pathname)
 }
 
+function routeAlreadyThere(target: string): boolean {
+  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`
+  return current === target || pathOnly(window.location.pathname) === pathOnly(target)
+}
+
+function spaNavigate(
+  navigate: NavigateFunction,
+  target: string,
+  replace?: boolean,
+): void {
+  window.dispatchEvent(
+    new CustomEvent<TfAppNavigateDetail>(TF_APP_NAVIGATE_EVENT, {
+      detail: { path: target, replace },
+    }),
+  )
+  try {
+    navigate(target, { replace, state: { tfNavAt: Date.now() } })
+  } catch {
+    /* ignore */
+  }
+}
+
+function settleNativeProfileLeave(
+  navigate: NavigateFunction,
+  target: string,
+  replace?: boolean,
+): void {
+  if (isProfilePath(window.location.pathname) || !routeAlreadyThere(target)) {
+    spaNavigate(navigate, target, replace)
+  }
+  if (!isProfilePath(window.location.pathname) && profileStillShowing()) {
+    window.dispatchEvent(new Event(TF_FORCE_ROUTE_REMOUNT_EVENT))
+  }
+}
+
 /**
- * Navigation SPA via le routeur.
- * Sur l’app native, quitter le profil recharge la page cible.
- * Le routeur ignore souvent ce changement depuis les barres du profil ;
- * le rechargement est le même mécanisme que la déconnexion, qui fonctionne.
+ * Navigation SPA via le routeur, sans rechargement.
+ * Sur l’app native, quitter le profil passe par AppShell, hors du clic.
+ * Un rechargement n’intervient que si le profil est encore affiché après les relances.
  */
 export function routerNavigateTo(
   navigate: NavigateFunction,
@@ -65,17 +102,28 @@ export function routerNavigateTo(
     profileStillShowing() &&
     !isProfilePath(pathOnly(target))
 
+  releaseProfileChrome()
+
   if (leavingProfile && isNativeShell()) {
-    releaseProfileChrome()
-    hardNavigateTo(target)
+    spaNavigate(navigate, target, opts?.replace)
+    window.setTimeout(() => settleNativeProfileLeave(navigate, target, opts?.replace), 40)
+    window.setTimeout(() => settleNativeProfileLeave(navigate, target, opts?.replace), 160)
+    window.setTimeout(() => {
+      if (isProfilePath(window.location.pathname)) {
+        hardNavigateTo(target)
+        return
+      }
+      if (profileStillShowing()) {
+        window.dispatchEvent(new Event(TF_FORCE_ROUTE_REMOUNT_EVENT))
+      }
+    }, 700)
     return
   }
 
-  releaseProfileChrome()
   navigate(target, { replace: opts?.replace, state: { tfNavAt: Date.now() } })
 }
 
-/** Rechargement complet — OAuth, sorties store, et sortie du profil natif. */
+/** Rechargement complet — OAuth, sorties store, et filet si le profil reste bloqué. */
 export function hardNavigateTo(path: string): void {
   const target = normalizeAppPath(path)
   const base = import.meta.env.BASE_URL ?? '/'
