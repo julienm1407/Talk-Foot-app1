@@ -186,7 +186,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative flex h-dvh min-h-0 flex-col overflow-y-auto overscroll-y-contain bg-transparent p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+    <div className="relative flex h-dvh min-h-0 flex-col overflow-y-auto overscroll-y-contain bg-transparent p-4 pt-[max(1rem,calc(var(--tf-sys-top-inset,env(safe-area-inset-top,0px))+0.75rem))] pb-[max(1.5rem,calc(var(--tf-sys-bottom-inset,env(safe-area-inset-bottom,0px))+0.75rem))]">
       <div className="tf-page-backdrop" aria-hidden />
       <div className="relative my-auto w-full max-w-sm">
         <div className="mb-3 flex items-start justify-between gap-3">
@@ -287,8 +287,11 @@ export function LoginPage() {
               role="status"
               className="mt-6 rounded-xl border border-amber-200/80 bg-amber-50/95 p-3 text-xs font-semibold text-amber-950"
             >
-              ⚽ Le coup d&apos;envoi de la tribune est lancé : connecte-toi pour entrer sur le terrain et participer au
-              live avec les supporters.
+              {nextPath?.startsWith('/pronostic')
+                ? '🎯 Connecte-toi pour faire tes pronos, gagner des jetons et grimper au classement.'
+                : nextPath?.startsWith('/groups') || nextPath?.startsWith('/group/')
+                  ? '👥 Connecte-toi pour rejoindre ou créer un salon privé avec tes potes.'
+                  : '⚽ Connecte-toi pour entrer dans la tribune et participer au live avec les supporters.'}
             </div>
           )}
 

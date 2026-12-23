@@ -222,13 +222,20 @@ function LineupPlayerToken({
       {circle}
       <p
         className={cn(
-          'mt-0.5 line-clamp-2 w-full max-w-full rounded-md px-1 py-px text-center font-black leading-[1.05]',
+          'mt-0.5 line-clamp-2 w-full max-w-full rounded-md px-0.5 py-px text-center font-black leading-[1.05] [overflow-wrap:anywhere] [hyphens:auto]',
           light ? 'bg-white/90 text-[#023458]' : 'bg-[#06182c]/90 text-white',
         )}
-        style={{ fontSize: Math.max(8, Math.min(nameFs, scale.dense ? 9 : 11)) }}
+        style={{
+          /* Noms longs (Muharemović, Gudmundsson…) : police réduite au lieu d’être coupés. */
+          fontSize: Math.max(
+            7,
+            Math.min(nameFs, scale.dense ? 9 : 11) * (surname.length > 9 ? 9 / Math.min(14, surname.length) : 1),
+          ),
+        }}
         title={fullName}
+        lang="fr"
       >
-        {number ? <span className="mr-0.5 tabular-nums opacity-80">{number}</span> : null}
+        {number && !showPhoto ? <span className="mr-0.5 tabular-nums opacity-80">{number}</span> : null}
         {surname}
       </p>
     </div>

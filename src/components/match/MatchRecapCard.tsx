@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { cn } from '../../utils/cn'
 import { nativeShareStory } from '../../utils/shareStoryCard'
 import { renderMatchRecapStory } from '../../utils/renderMatchRecapStory'
-import { APP_ONELINK_URL } from '../../config/appStores'
 import { formatScorersLine, type MatchRecapModel } from '../../utils/matchRecap'
 import { TF_FOCUS_VISIBLE } from '../../theme/designSystem'
 import { readLiveTribuneCamp } from '../../utils/liveTribuneCamp'
 import { renderTribuneSouvenir } from '../../utils/renderTribuneSouvenir'
 import { hubTeamLabel } from '../../utils/teamCardLabel'
+import { tribuneShareUrl } from '../../utils/tribuneShareLinks'
 
 export function MatchRecapCard({
   recap,
@@ -41,8 +41,10 @@ export function MatchRecapCard({
       const out = await nativeShareStory({
         blob,
         title: camp ? `Tribune ${vs}` : `Récap ${vs}`,
-        text: `Récap ${vs} ${h}-${a} · Talk Foot`,
-        url: APP_ONELINK_URL,
+        text: camp
+          ? `J’étais en tribune pour ${hubTeamLabel(match.home)} – ${hubTeamLabel(match.away)} 🏟️ Rejoins-moi au prochain`
+          : `${hubTeamLabel(match.home)} ${h}-${a} ${hubTeamLabel(match.away)} ⚽ Débriefe le match avec moi sur Talk Foot`,
+        url: tribuneShareUrl(match.id),
         fileName: `talkfoot-recap-${match.id}.png`,
       })
       if (out === 'unavailable') setHint('Partage indisponible sur cet appareil.')

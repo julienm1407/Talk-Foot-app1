@@ -5,13 +5,6 @@ export function isProfilePath(pathname: string): boolean {
   return p === '/profile' || p.startsWith('/profile/')
 }
 
-function isNativeShell(): boolean {
-  return (
-    typeof document !== 'undefined' &&
-    document.documentElement.classList.contains('tf-native-shell')
-  )
-}
-
 function normalizeAppPath(path: string): string {
   return path.startsWith('/') ? path : `/${path}`
 }
@@ -28,6 +21,9 @@ export type TfAppNavigateDetail = {
 
 /** AppShell navigue hors de la pile du clic portail. */
 export const TF_APP_NAVIGATE_EVENT = 'tf-app-navigate'
+
+/** Demande à AppShell de démonter la page profil immédiatement (avant la transition du routeur). */
+export const TF_PROFILE_LEAVE_EVENT = 'tf-profile-leave'
 
 /** Remonte l’écran si l’URL a quitté le profil mais la page profil est encore peinte. */
 export const TF_FORCE_ROUTE_REMOUNT_EVENT = 'tf-force-route-remount'
@@ -51,45 +47,15 @@ function profileStillShowing(): boolean {
   return typeof window !== 'undefined' && isProfilePath(window.location.pathname)
 }
 
-function routeAlreadyThere(target: string): boolean {
-  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`
-  return current === target || pathOnly(window.location.pathname) === pathOnly(target)
-}
-
-function spaNavigate(
-  navigate: NavigateFunction,
-  target: string,
-  replace?: boolean,
-): void {
-  window.dispatchEvent(
-    new CustomEvent<TfAppNavigateDetail>(TF_APP_NAVIGATE_EVENT, {
-      detail: { path: target, replace },
-    }),
-  )
-  try {
-    navigate(target, { replace, state: { tfNavAt: Date.now() } })
-  } catch {
-    /* ignore */
-  }
-}
-
-function settleNativeProfileLeave(
-  navigate: NavigateFunction,
-  target: string,
-  replace?: boolean,
-): void {
-  if (isProfilePath(window.location.pathname) || !routeAlreadyThere(target)) {
-    spaNavigate(navigate, target, replace)
-  }
-  if (!isProfilePath(window.location.pathname) && profileStillShowing()) {
-    window.dispatchEvent(new Event(TF_FORCE_ROUTE_REMOUNT_EVENT))
-  }
-}
+/** Anti double-tap : un même tap peut arriver en click natif + relance pointerup/touchend. */
+let lastNavTarget = ''
+let lastNavAt = 0
 
 /**
  * Navigation SPA via le routeur, sans rechargement.
- * Sur l’app native, quitter le profil passe par AppShell, hors du clic.
- * Un rechargement n’intervient que si le profil est encore affiché après les relances.
+ * Une seule entrée d’historique par tap (plus de double push qui cassait le bouton Retour).
+ * En quittant le profil : si l’écran profil est encore là après 450 ms, on remonte la route ;
+ * s’il y est toujours à 1,2 s, rechargement complet vers la cible (filet anti « bloqué sur le profil »).
  */
 export function routerNavigateTo(
   navigate: NavigateFunction,
@@ -97,30 +63,48 @@ export function routerNavigateTo(
   opts?: { replace?: boolean },
 ): void {
   const target = normalizeAppPath(path)
+  const now = Date.now()
+  if (target === lastNavTarget && now - lastNavAt < 450) return
+  lastNavTarget = target
+  lastNavAt = now
+
   const leavingProfile =
     typeof window !== 'undefined' &&
     profileStillShowing() &&
     !isProfilePath(pathOnly(target))
 
   releaseProfileChrome()
+  if (leavingProfile) {
+    document.documentElement.classList.remove('tf-on-profile')
+    window.dispatchEvent(new Event(TF_PROFILE_LEAVE_EVENT))
+  }
 
-  if (leavingProfile && isNativeShell()) {
-    spaNavigate(navigate, target, opts?.replace)
-    window.setTimeout(() => settleNativeProfileLeave(navigate, target, opts?.replace), 40)
-    window.setTimeout(() => settleNativeProfileLeave(navigate, target, opts?.replace), 160)
-    window.setTimeout(() => {
-      if (isProfilePath(window.location.pathname)) {
-        hardNavigateTo(target)
-        return
-      }
-      if (profileStillShowing()) {
-        window.dispatchEvent(new Event(TF_FORCE_ROUTE_REMOUNT_EVENT))
-      }
-    }, 700)
+  try {
+    navigate(target, { replace: opts?.replace, state: { tfNavAt: now } })
+  } catch {
+    hardNavigateTo(target)
     return
   }
 
-  navigate(target, { replace: opts?.replace, state: { tfNavAt: Date.now() } })
+  if (!leavingProfile) return
+
+  const stale = () => lastNavTarget !== target || lastNavAt !== now
+  window.setTimeout(() => {
+    if (stale()) return
+    if (isProfilePath(window.location.pathname)) {
+      hardNavigateTo(target)
+      return
+    }
+    if (document.querySelector('[data-tf-profile-scroll]')) {
+      window.dispatchEvent(new Event(TF_FORCE_ROUTE_REMOUNT_EVENT))
+    }
+  }, 450)
+  window.setTimeout(() => {
+    if (stale()) return
+    if (isProfilePath(window.location.pathname) || document.querySelector('[data-tf-profile-scroll]')) {
+      hardNavigateTo(target)
+    }
+  }, 1200)
 }
 
 /** Rechargement complet — OAuth, sorties store, et filet si le profil reste bloqué. */

@@ -4,10 +4,12 @@ import { translateSportMonksPhaseLabel } from './sportMonksRoundFr'
 
 export function matchRoundNumber(match: Match): number {
   const raw = `${match.roundName ?? ''} ${match.stageName ?? ''}`.trim()
-  const regular = raw.match(/regular\s*season\s*[·\-]?\s*(\d{1,2})/i)
+  const roundDigits = /^\s*(\d{1,2})\s*$/.exec(match.roundName ?? '')?.[1] ?? null
+  const regular =
+    raw.match(/regular\s*season\s*[·\-]?\s*(\d{1,2})/i) ?? raw.match(/(\d{1,2})\s*[·\-]?\s*regular\s*season/i)
   const j = raw.match(/j(?:ournée)?\s*(\d{1,2})/i)
   const digits = /^\d{1,2}$/.test(raw) ? raw : null
-  const n = Number(regular?.[1] ?? j?.[1] ?? digits ?? 0)
+  const n = Number(roundDigits ?? regular?.[1] ?? j?.[1] ?? digits ?? 0)
   return Number.isFinite(n) ? n : 0
 }
 

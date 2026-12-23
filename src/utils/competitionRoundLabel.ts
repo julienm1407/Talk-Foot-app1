@@ -14,7 +14,10 @@ export function formatCompetitionRoundLabel(
   const name = competitionFullName(competitionId, fallbackCompetitionName)
   const raw = translateSportMonksPhaseLabel(roundName)
   if (!raw) return name
-  const regular = raw.match(/regular\s*season\s*[·\-]?\s*(\d{1,2})/i)
+  const regular =
+    raw.match(/regular\s*season\s*[·\-]?\s*(\d{1,2})/i) ??
+    raw.match(/(\d{1,2})\s*[·\-]?\s*regular\s*season/i) ??
+    raw.match(/(\d{1,2})e\s*journée/i)
   const digitsOnly = /^\d{1,2}$/.test(raw) ? raw : null
   const n = regular?.[1] ?? digitsOnly
   if (n) {
@@ -35,10 +38,12 @@ export function compactJourneeLabel(roundName?: string, stageName?: string): str
     ),
   ].join(' ')
   if (!raw) return null
-  const regular = raw.match(/regular\s*season\s*[·\-]?\s*(\d{1,2})/i)
-  const j = raw.match(/j(?:ournée)?\s*(\d{1,2})/i)
+  const roundDigits = /^\s*(\d{1,2})\s*$/.exec(roundName ?? '')?.[1] ?? null
+  const regular =
+    raw.match(/regular\s*season\s*[·\-]?\s*(\d{1,2})/i) ?? raw.match(/(\d{1,2})\s*[·\-]?\s*regular\s*season/i)
+  const j = raw.match(/j(?:ournée)?\s*(\d{1,2})/i) ?? raw.match(/(\d{1,2})e\s*journée/i)
   const digitsOnly = /^\d{1,2}$/.test(raw) ? raw : null
-  const n = regular?.[1] ?? j?.[1] ?? digitsOnly
+  const n = roundDigits ?? regular?.[1] ?? j?.[1] ?? digitsOnly
   if (n) return `J${Number(n)}`
   return raw.replace(/\s+/g, ' ').slice(0, 28)
 }

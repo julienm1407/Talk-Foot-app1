@@ -31,7 +31,6 @@ import { readLiveTribuneCamp, type TribuneCamp } from '../../utils/liveTribuneCa
 import { hubTeamLabel } from '../../utils/teamCardLabel'
 import { teamIsClub } from '../../utils/clubIdentity'
 import { talkFootKickoffLine } from '../../utils/talkFootMatchWhen'
-import { APP_ONELINK_URL } from '../../config/appStores'
 
 type Props = {
   match: Match
@@ -143,7 +142,7 @@ export function ShareStoryActions({
           objectUrl: URL.createObjectURL(blob),
           blob,
           fileName: 'talk-foot-tribune.png',
-          text: `J’étais en tribune ${match.home.shortName}–${match.away.shortName} 👉 ${APP_ONELINK_URL.replace(/^https?:\/\//, '')}`,
+          text: `J’étais en tribune pour ${hubTeamLabel(match.home)} – ${hubTeamLabel(match.away)} 🏟️ Rejoins-moi au prochain`,
           shareUrl,
         })
         return
@@ -189,6 +188,7 @@ export function ShareStoryActions({
             ? {
                 rank: myRank,
                 tokens: Math.max(0, Math.round((bet?.payout ?? 0) - (bet?.stake ?? 0))),
+                /* 0 = inconnu (pas de vote) → la carte n’affiche rien plutôt que « 0 % ». */
                 pct:
                   vote && bet?.market === 'result_1x2'
                     ? Math.round(
@@ -202,14 +202,14 @@ export function ShareStoryActions({
         invite: '',
       }
       const reservedId = randomShareId()
-      let shareUrl = pronoSharePageUrl(reservedId, { src: 'share_prono', from: sharerId })
+      let shareUrl = pronoSharePageUrl(reservedId)
       payload.invite = formatPronoShareInvite(bet!, match, shareUrl)
       let { story: finalStory, og } = await renderPronoShareCards(payload, shareUrl)
       const published = await publishPronoShare({ id: reservedId, payload, story: finalStory, og })
       if (published.id !== reservedId) {
         shareUrl = published.id.startsWith('b.')
           ? tribuneShareUrl(match.id, 'share_prono')
-          : pronoSharePageUrl(published.id, { src: 'share_prono', from: sharerId })
+          : pronoSharePageUrl(published.id)
         payload.invite = formatPronoShareInvite(bet!, match, shareUrl)
         const again = await renderPronoShareCards(payload, shareUrl)
         finalStory = again.story

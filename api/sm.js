@@ -47,10 +47,16 @@ async function fetchPronoShare(id) {
 async function sendPronoOgHtml(res, id) {
   const payload = id ? await fetchPronoShare(id) : null
   const pageUrl = `https://talk-foot.com/p/${encodeURIComponent(id)}`
+  const score = typeof payload?.wonScore === 'string' ? payload.wonScore.replace(/^Score final\s*:\s*/i, '') : ''
+  const pick = payload ? `${payload.outcome === 'VICTOIRE' ? '' : `${payload.outcome} `}${payload.team || ''}`.trim() : ''
   const title = payload
-    ? `${payload.displayName} a dit ${payload.outcome} ${payload.team || ''} — Talk Foot`
+    ? payload.state === 'won'
+      ? `${payload.displayName} avait dit ${pick} ✅${score ? ` — ${score}` : ''}`
+      : payload.state === 'lost'
+        ? `${payload.displayName} veut sa revanche — ${payload.home} – ${payload.away}`
+        : `${payload.displayName} dit ${pick} — ${payload.home} – ${payload.away}`
     : 'Prono Talk Foot'
-  const desc = payload?.invite || 'Fais ton prono sur Talk Foot. Gratuit, entre supporters.'
+  const desc = 'Toi, tu fais mieux ? Pronos et tribunes en direct sur Talk Foot'
   const image = payload?.ogImageUrl || payload?.storyImageUrl || 'https://talk-foot.com/logo-talk-foot.png'
   const html = `<!doctype html>
 <html lang="fr">

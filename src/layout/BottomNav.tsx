@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useCallback } from 'react'
+import { useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { cn } from '../utils/cn'
@@ -28,6 +28,14 @@ export function BottomNav() {
   const L = appearance === 'light'
   const showMobileNav = useIsMobileTouchViewport()
   const [moreOpen, setMoreOpen] = useState(false)
+  /** Un tap peut arriver deux fois (click natif + relance pointerup) : sans garde, « Plus » s’ouvrait puis se refermait. */
+  const lastMoreToggleAt = useRef(0)
+  const toggleMore = useCallback(() => {
+    const now = Date.now()
+    if (now - lastMoreToggleAt.current < 400) return
+    lastMoreToggleAt.current = now
+    setMoreOpen((v) => !v)
+  }, [])
 
   useEffect(() => {
     setMoreOpen(false)
@@ -134,7 +142,7 @@ export function BottomNav() {
                 <span className="text-lg leading-none" aria-hidden="true">
                   {icon}
                 </span>
-                <span className="max-w-full truncate text-center">{th.label}</span>
+                <span className="max-w-full truncate text-center">{section === 'groups' ? 'Salons' : th.label}</span>
               </button>
             )
           })}
@@ -144,7 +152,7 @@ export function BottomNav() {
             aria-expanded={moreOpen}
             aria-haspopup="dialog"
             aria-label="Plus — boutique, formules, classements ligues"
-            onClick={() => setMoreOpen((v) => !v)}
+            onClick={toggleMore}
             className={cn(
               TF_FOCUS_VISIBLE,
               'tf-nav-pill flex min-h-tf-touch flex-col items-center justify-center gap-1 rounded-tf-xl px-1.5 py-2 text-[11px] font-bold leading-tight outline-none active:scale-[0.96]',

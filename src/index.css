@@ -1,14 +1,7 @@
 @import './theme/design-tokens.css';
 
-/* Bigail : police principale Talk Foot (titres, éléments importants) */
-@font-face {
-  font-family: 'Bigail';
-  src: url('/fonts/Bigail.woff2') format('woff2'),
-       url('/fonts/Bigail.woff') format('woff');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
+/* Bigail : fichiers absents de public/fonts → @font-face retiré (évitait 2 erreurs de chargement à chaque lancement).
+   Pour la réactiver : déposer Bigail.woff2 dans public/fonts et remettre la règle @font-face. */
 
 @tailwind base;
 @tailwind components;
@@ -3137,18 +3130,8 @@ html.tf-native-shell .tf-app-topbar-mobile-shell {
   -webkit-transform: none !important;
 }
 
-html.tf-native-shell.tf-on-profile #main-content {
-  position: relative;
-  overflow: hidden !important;
-}
-
-html.tf-native-shell.tf-on-profile [data-tf-profile-scroll] {
-  position: absolute !important;
-  inset: 0 !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
-  -webkit-overflow-scrolling: auto !important;
-}
+/* Profil natif : même conteneur de scroll que les autres pages (l’ancien scroll
+   en position:absolute bloquait la BottomNav et la sortie du profil sur Android). */
 
 /* Legacy — conservé pour compatibilité si rendu inline */
 .tf-app-bottomnav-shell {

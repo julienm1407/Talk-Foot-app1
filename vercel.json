@@ -131,7 +131,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(?i)(facebookexternalhit|facebot|twitterbot|whatsapp|telegrambot|slackbot|discordbot|linkedinbot|pinterest|googlebot|bingbot|skypeuripreview|ia_archiver)"
+          "value": "(?i)(facebookexternalhit|facebot|twitterbot|whatsapp|telegrambot|slackbot|discordbot|linkedinbot|pinterest|googlebot|bingbot|skypeuripreview|ia_archiver|snapchat|snap url preview|applebot|redditbot|embedly|iframely|vkshare|bytespider|tiktok|instagram|viber|kakaotalk|line-poker)"
         }
       ],
       "destination": "/api/sm?__og=prono&id=:id"

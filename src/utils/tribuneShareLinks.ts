@@ -3,13 +3,19 @@ import type { Match } from '../types/match'
 import { absolutePageUrl } from '../seo/basePath'
 import { formatBetOddsFr, getBetPickTitle, getBetPickedTeamLabel, marketShortLabel } from './betDisplay'
 import { MATCH_DISPLAY_TIME_ZONE, formatKickoff } from './time'
+import { hubTeamLabel } from './teamCardLabel'
 
 export type TribuneShareSrc = 'share_prono' | 'share_tribune'
 
-export function tribuneShareUrl(matchId: string, src: TribuneShareSrc): string {
-  const base = absolutePageUrl(`/channel/${encodeURIComponent(matchId)}`)
-  const join = base.includes('?') ? '&' : '?'
-  return `${base}${join}src=${src}`
+/** Lien court, sans paramètres visibles (l’origine du partage n’est plus dans l’URL). */
+export function tribuneShareUrl(matchId: string, src?: TribuneShareSrc): string {
+  void src
+  return absolutePageUrl(`/channel/${encodeURIComponent(matchId)}`)
+}
+
+/** Nom lisible d’un club pour les messages et cartes (« Milizac », jamais « SAI »). */
+export function shareTeamName(team: Match['home']): string {
+  return hubTeamLabel(team) || team.name || team.shortName
 }
 
 export function matchAfficheLabel(match: Match): string {
@@ -40,12 +46,10 @@ export function formatShareCardWhen(iso: string): string {
   return `${day} · ${time}`
 }
 
+/** talk-foot.com/p/<code> — l’auteur est retrouvé côté serveur via le code (table prono_shares). */
 export function pronoSharePageUrl(shareId: string, opts?: { src?: TribuneShareSrc; from?: string }): string {
-  const base = absolutePageUrl(`/p/${encodeURIComponent(shareId)}`)
-  const q = new URLSearchParams()
-  q.set('src', opts?.src ?? 'share_prono')
-  if (opts?.from) q.set('from', opts.from)
-  return `${base}?${q.toString()}`
+  void opts
+  return absolutePageUrl(`/p/${encodeURIComponent(shareId)}`)
 }
 
 export function formatPronoShareLine(bet: Bet, match: Match): string {
@@ -70,7 +74,7 @@ export function formatPronoShareLine(bet: Bet, match: Match): string {
 export function formatFinalScoreLine(match: Match): string {
   const h = match.score?.home ?? 0
   const a = match.score?.away ?? 0
-  return `Score final : ${match.home.shortName} ${h}-${a} ${match.away.shortName}`
+  return `Score final : ${shareTeamName(match.home)} ${h}-${a} ${shareTeamName(match.away)}`
 }
 
 export function formatPronoResultLine(bet: Bet, match: Match): string {
@@ -107,7 +111,9 @@ export type ShareStoryPick = {
 
 /** Découpe le prono pour la carte story (marché / gros titre / détail). */
 export function formatShareStoryPick(bet: Bet, match: Match): ShareStoryPick {
-  const oddsLabel = bet.odds > 0 ? `Cote ${formatBetOddsFr(bet.odds)}` : undefined
+  /* Plus de « Cote x,xx » sur les cartes (vocabulaire paris sportifs). */
+  const oddsLabel: string | undefined = undefined
+  void formatBetOddsFr
   if (bet.market === 'anytime_scorer') {
     const hero = scorerDisplayName(String(bet.selection))
     return {
@@ -126,7 +132,7 @@ export function formatShareStoryPick(bet: Bet, match: Match): ShareStoryPick {
       hero: exact,
       outcome: 'SCORE EXACT',
       team: exact.replace(' – ', '-'),
-      detail: `${match.home.shortName} – ${match.away.shortName}`,
+      detail: `${shareTeamName(match.home)} – ${shareTeamName(match.away)}`,
       oddsLabel,
     }
   }
@@ -134,18 +140,18 @@ export function formatShareStoryPick(bet: Bet, match: Match): ShareStoryPick {
     if (bet.selection === 'home') {
       return {
         marketLabel: 'Résultat',
-        hero: `Victoire ${match.home.shortName}`,
+        hero: `Victoire ${shareTeamName(match.home)}`,
         outcome: 'VICTOIRE',
-        team: match.home.shortName,
+        team: shareTeamName(match.home),
         oddsLabel,
       }
     }
     if (bet.selection === 'away') {
       return {
         marketLabel: 'Résultat',
-        hero: `Victoire ${match.away.shortName}`,
+        hero: `Victoire ${shareTeamName(match.away)}`,
         outcome: 'VICTOIRE',
-        team: match.away.shortName,
+        team: shareTeamName(match.away),
         oddsLabel,
       }
     }
@@ -160,20 +166,28 @@ export function formatShareStoryPick(bet: Bet, match: Match): ShareStoryPick {
   }
 }
 
-export function formatPronoShareInvite(bet: Bet, match: Match, pageUrl: string): string {
-  const short = pageUrl.replace(/^https?:\/\//, '')
-  const vs = `${match.home.shortName} contre ${match.away.name}`
-  if (bet.market === 'result_1x2' && bet.selection === 'home') {
-    return `J'ai dit ${match.home.shortName} contre ${match.away.name} 🔥 Toi tu dis quoi ? 👉 ${short}`
-  }
-  if (bet.market === 'result_1x2' && bet.selection === 'away') {
-    return `J'ai dit ${match.away.shortName} contre ${match.home.name} 🔥 Toi tu dis quoi ? 👉 ${short}`
-  }
-  if (bet.market === 'result_1x2' && bet.selection === 'draw') {
-    return `J'ai dit match nul ${match.home.shortName}–${match.away.shortName} 🔥 Toi tu dis quoi ? 👉 ${short}`
-  }
-  const pick = formatShareStoryPick(bet, match)
-  return `J'ai dit ${pick.hero} (${vs}) 🔥 Toi tu dis quoi ? 👉 ${short}`
+/**
+ * Texte court du partage — SANS lien (le lien est ajouté une seule fois par le partage).
+ * pageUrl gardé pour compatibilité d’appel.
+ */
+export function formatPronoShareInvite(bet: Bet, match: Match, pageUrl?: string): string {
+  void pageUrl
+  const home = shareTeamName(match.home)
+  const away = shareTeamName(match.away)
+  const pickLabel = (() => {
+    if (bet.market === 'result_1x2' && bet.selection === 'home') return home
+    if (bet.market === 'result_1x2' && bet.selection === 'away') return away
+    if (bet.market === 'result_1x2' && bet.selection === 'draw') return 'match nul'
+    return formatShareStoryPick(bet, match).hero
+  })()
+  const opponent =
+    bet.market === 'result_1x2' && bet.selection === 'away' ? home : bet.market === 'result_1x2' && bet.selection === 'home' ? away : null
+  const h = match.score?.home ?? 0
+  const a = match.score?.away ?? 0
+  if (bet.status === 'won') return `J’avais dit ${pickLabel} ✅ (${h}-${a}). Toi, tu fais mieux ? 😏`
+  if (bet.status === 'lost') return 'Raté pour cette fois 😅 Revanche au prochain match ?'
+  if (opponent) return `Moi je dis ${pickLabel} contre ${opponent} 🔥 Et toi ?`
+  return `Moi je dis ${pickLabel} (${home} – ${away}) 🔥 Et toi ?`
 }
 
 export function recentFormLine(bets: Bet[]): string | undefined {

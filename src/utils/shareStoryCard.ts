@@ -29,6 +29,15 @@ async function blobToBase64(blob: Blob): Promise<string> {
   return btoa(binary)
 }
 
+/** Un seul lien dans le message (Snap/WhatsApp affichaient 2 liens + 2 aperçus). */
+export function textWithSingleLink(text: string, url: string): string {
+  const t = text.trim()
+  if (!url) return t
+  const bare = url.replace(/^https?:\/\//, '').split('?')[0] ?? url
+  if (t.includes(url) || (bare && t.includes(bare))) return t
+  return `${t}\n${url}`
+}
+
 async function shareViaCapacitor(opts: {
   blob: Blob
   title: string
@@ -53,7 +62,7 @@ async function shareViaCapacitor(opts: {
     const { uri } = await Filesystem.getUri({ path, directory: Directory.Cache })
     await Share.share({
       title: opts.title,
-      text: opts.text.includes(opts.url) ? opts.text : `${opts.text}\n${opts.url}`,
+      text: textWithSingleLink(opts.text, opts.url),
       files: [uri],
       dialogTitle: 'Partager mon prono',
     })
@@ -80,12 +89,13 @@ export async function nativeShareStory(opts: {
   const nav = shareNavigator()
   if (!hasWebShare() || !nav.share) return 'unavailable'
   try {
-    const text = opts.text.includes(opts.url) ? opts.text : `${opts.text}\n${opts.url}`
+    const text = textWithSingleLink(opts.text, opts.url)
     if (canShareStoryFiles(file)) {
       await nav.share({ files: [file], title: opts.title, text })
       return 'shared'
     }
-    await nav.share({ title: opts.title, text, url: opts.url })
+    /* Lien déjà dans le texte : ne pas le repasser en `url` (sinon doublon). */
+    await nav.share({ title: opts.title, text })
     return 'shared'
   } catch (err) {
     const name = err instanceof Error ? err.name : ''

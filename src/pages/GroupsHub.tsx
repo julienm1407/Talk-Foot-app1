@@ -11,6 +11,7 @@ import { CreateGroupModal } from '../components/group/CreateGroupModal'
 import { LeaveTribuneButton } from '../components/group/LeaveTribuneButton'
 import { SectionIntro } from '../components/ui/SectionIntro'
 import { cn } from '../utils/cn'
+import { useAppearance } from '../contexts/AppearanceContext'
 import {
   groupMatchesInterestTokens,
   normalizeHashtag,
@@ -130,6 +131,9 @@ export function GroupsHubPage() {
 
   const discoverListCount = clubParam ? discoverVisibleForContext.length : visibleDiscover.length
 
+  const { appearance } = useAppearance()
+  const L = appearance === 'light'
+
   const atJoinLimit =
     groupLimits.maxJoined != null && groupLimits.joined >= groupLimits.maxJoined
 
@@ -141,7 +145,9 @@ export function GroupsHubPage() {
         'tf-interactive-press min-h-11 flex-1 rounded-2xl px-4 py-2.5 text-center text-xs font-black sm:min-h-0 sm:flex-none sm:px-6 sm:text-sm',
         activeTab === t
           ? 'bg-indigo-600 text-white shadow-sm ring-1 ring-violet-400/45'
-          : 'border border-tf-dark/25 bg-white text-tf-dark hover:bg-violet-50 hover:text-tf-dark',
+          : L
+            ? 'border border-tf-dark/25 bg-white text-tf-dark hover:bg-violet-50 hover:text-tf-dark'
+            : 'border border-white/15 bg-white/[0.06] text-sky-100 hover:bg-white/12 hover:text-white',
       )}
     >
       {label}
@@ -160,7 +166,12 @@ export function GroupsHubPage() {
           <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
             <Link
               to="/debates"
-              className="tf-interactive-press inline-flex min-h-11 items-center justify-center rounded-3xl border-2 border-violet-300/55 bg-violet-50/90 px-4 text-xs font-black text-tf-dark shadow-sm hover:bg-violet-100 sm:px-5 sm:text-sm"
+              className={cn(
+                'tf-interactive-press inline-flex min-h-11 items-center justify-center rounded-3xl border-2 px-4 text-xs font-black shadow-sm sm:px-5 sm:text-sm',
+                L
+                  ? 'border-violet-300/55 bg-violet-50/90 text-tf-dark hover:bg-violet-100'
+                  : 'border-violet-300/35 bg-violet-500/15 text-violet-100 hover:bg-violet-500/25',
+              )}
             >
               💬 Débats
             </Link>
@@ -198,10 +209,12 @@ export function GroupsHubPage() {
                 'rounded-2xl border px-4 py-3 sm:px-5',
                 atJoinLimit
                   ? 'border-amber-300/55 bg-amber-50/95'
-                  : 'border-slate-200/80 bg-slate-50/90',
+                  : L
+                    ? 'border-slate-200/80 bg-slate-50/90'
+                    : 'border-white/12 bg-white/[0.05]',
               )}
             >
-              <p className="text-sm font-black text-tf-dark">
+              <p className={cn('text-sm font-black', atJoinLimit || L ? 'text-tf-dark' : 'text-white')}>
                 {groupLimits.joined}/{groupLimits.maxJoined} salons privés utilisés
               </p>
               {atJoinLimit ? (
@@ -210,7 +223,7 @@ export function GroupsHubPage() {
                   masqués ou fantômes ci-dessous).
                 </p>
               ) : (
-                <p className="mt-1 text-xs font-semibold leading-relaxed text-tf-grey">
+                <p className={cn('mt-1 text-xs font-semibold leading-relaxed', L ? 'text-tf-grey' : 'text-sky-100/75')}>
                   Tu peux encore rejoindre {groupLimits.maxJoined - groupLimits.joined} salon
                   {groupLimits.maxJoined - groupLimits.joined > 1 ? 's privés' : ' privé'}.
                 </p>
@@ -241,13 +254,13 @@ export function GroupsHubPage() {
               <p className="text-4xl" aria-hidden>
                 👥
               </p>
-              <p className="mt-3 font-display text-lg font-black text-tf-dark">
+              <p className={cn('mt-3 font-display text-lg font-black', L ? 'text-tf-dark' : 'text-white')}>
                 Aucun salon privé pour l’instant
               </p>
-              <p className="mx-auto mt-2 max-w-md text-sm font-semibold text-tf-grey">
-                Ouvre un salon depuis <strong className="text-tf-dark">Tous les salons privés</strong>, puis utilise{' '}
-                <strong className="text-tf-dark">Rejoindre ce salon privé</strong> pour l’ajouter à{' '}
-                <strong className="text-tf-dark">Mes salons privés</strong>. Tu peux aussi en créer un.
+              <p className={cn('mx-auto mt-2 max-w-md text-sm font-semibold', L ? 'text-tf-grey' : 'text-sky-100/80')}>
+                Ouvre un salon depuis <strong className={L ? 'text-tf-dark' : 'text-white'}>Tous les salons privés</strong>, puis utilise{' '}
+                <strong className={L ? 'text-tf-dark' : 'text-white'}>Rejoindre ce salon privé</strong> pour l’ajouter à{' '}
+                <strong className={L ? 'text-tf-dark' : 'text-white'}>Mes salons privés</strong>. Tu peux aussi en créer un.
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <Button variant="primary" className="rounded-2xl" onClick={() => setTab('discover')}>

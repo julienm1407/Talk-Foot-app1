@@ -1,8 +1,11 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { PageLoader } from '../components/ui/PageLoader'
 import {
   TF_APP_NAVIGATE_EVENT,
   TF_FORCE_ROUTE_REMOUNT_EVENT,
+  TF_PROFILE_LEAVE_EVENT,
   routerNavigateTo,
   type TfAppNavigateDetail,
 } from '../utils/hardNavigate'
@@ -41,6 +44,8 @@ export function AppShell() {
   const location = useLocation()
   const navigate = useNavigate()
   const [routeEpoch, setRouteEpoch] = useState(0)
+  /** Sortie du profil : on retire la page profil tout de suite (rendu urgent), sans attendre la transition du routeur. */
+  const [profileLeaving, setProfileLeaving] = useState(false)
   useRouteViewReset()
   const isMobileTouch = useIsMobileTouchViewport()
   const routeSurfaceKey = `${location.pathname || '/'}:${(location.state as { tfNavAt?: number } | null)?.tfNavAt ?? 0}:${routeEpoch}`
@@ -58,6 +63,22 @@ export function AppShell() {
     enabled: !isChannel && !isGroupTribune,
     order: ['/', '/match', '/groups'],
   })
+
+  useEffect(() => {
+    const onLeave = () => {
+      try {
+        flushSync(() => setProfileLeaving(true))
+      } catch {
+        setProfileLeaving(true)
+      }
+    }
+    window.addEventListener(TF_PROFILE_LEAVE_EVENT, onLeave)
+    return () => window.removeEventListener(TF_PROFILE_LEAVE_EVENT, onLeave)
+  }, [])
+
+  useEffect(() => {
+    setProfileLeaving(false)
+  }, [location.pathname])
 
   /** Bridge natif : navigation hors pile clic portail, sans rechargement. */
   useEffect(() => {
@@ -246,9 +267,13 @@ export function AppShell() {
                   isProfile && 'relative z-0',
                 )}
               >
-                <ErrorBoundary key={routeSurfaceKey}>
-                  <Outlet key={routeSurfaceKey} />
-                </ErrorBoundary>
+                {isProfile && profileLeaving ? (
+                  <PageLoader />
+                ) : (
+                  <ErrorBoundary key={routeSurfaceKey}>
+                    <Outlet key={routeSurfaceKey} />
+                  </ErrorBoundary>
+                )}
               </div>
             </PageAdRails>
             <div className="mt-5">

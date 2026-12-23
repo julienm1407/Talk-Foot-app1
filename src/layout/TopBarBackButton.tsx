@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAppearance } from '../contexts/AppearanceContext'
 import { resolvePageBackTarget } from '../utils/pageBackNavigation'
 import { cn } from '../utils/cn'
-import { routerNavigateTo } from '../utils/hardNavigate'
+import { isProfilePath, routerNavigateTo } from '../utils/hardNavigate'
 
 export function TopBarBackButton({
   pathname,
@@ -51,7 +51,13 @@ export function TopBarBackButton({
       onClick={(e) => {
         e.preventDefault()
         e.stopPropagation()
-        routerNavigateTo(navigate, back.to)
+        /* Vrai retour (page précédente) si on a un historique dans l’app ; sinon la page parente. */
+        const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
+        if (idx > 0 && !isProfilePath(pathname)) {
+          navigate(-1)
+          return
+        }
+        routerNavigateTo(navigate, back.to, { replace: true })
       }}
     >
       {label}

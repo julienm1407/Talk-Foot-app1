@@ -107,7 +107,28 @@ export function CalendarPage() {
   }, [calendarWindow, matches])
 
   const [competitionId, setCompetitionId] = useState<string>('all')
-  const [dayKey, setDayKey] = useState<string>(() => matchCalendarDayKeyParis(new Date()))
+  /** Jour choisi gardé au retour d’une fiche match (sessionStorage, 2 h). */
+  const [dayKey, setDayKeyState] = useState<string>(() => {
+    const today = matchCalendarDayKeyParis(new Date())
+    try {
+      const raw = sessionStorage.getItem('tf-match-day')
+      if (raw) {
+        const saved = JSON.parse(raw) as { key?: string; at?: number }
+        if (saved.key && saved.at && Date.now() - saved.at < 2 * 3600_000 && saved.key >= today) return saved.key
+      }
+    } catch {
+      /* ignore */
+    }
+    return today
+  })
+  const setDayKey = (key: string) => {
+    setDayKeyState(key)
+    try {
+      sessionStorage.setItem('tf-match-day', JSON.stringify({ key, at: Date.now() }))
+    } catch {
+      /* ignore */
+    }
+  }
   const [liveTab, setLiveTab] = useState(false)
   const [liveHeat, setLiveHeat] = useState<Record<string, number>>({})
 

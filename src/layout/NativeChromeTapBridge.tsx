@@ -62,6 +62,14 @@ export function NativeChromeTapBridge() {
       if (!shell) return
 
       if (point.target instanceof Node && shell.contains(point.target)) return
+      /* Le doigt était sur un vrai bouton d’un panneau au-dessus (recherche, notifications…) :
+         ne pas relancer le bouton de la barre caché dessous (sinon « Annuler » ouvrait les notifications). */
+      if (
+        point.target instanceof Element &&
+        point.target.closest('button, a[href], input, textarea, select, [role="dialog"], [aria-modal="true"]')
+      ) {
+        return
+      }
 
       const control = controlAtPoint(shell, point.x, point.y)
       if (!control) return

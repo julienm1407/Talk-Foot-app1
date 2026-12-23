@@ -137,30 +137,6 @@ function drawSplitCrest(
   ctx.restore()
 }
 
-function drawStorePills(ctx: CanvasRenderingContext2D, x: number, y: number) {
-  const w = 360
-  const h = 64
-  fillRound(ctx, x, y, w, h, 12, '#111')
-  ctx.fillStyle = WHITE
-  ctx.textAlign = 'left'
-  ctx.font = '700 18px Manrope, system-ui, sans-serif'
-  ctx.fillText('Télécharger dans', x + 56, y + 24)
-  ctx.font = '800 22px Manrope, system-ui, sans-serif'
-  ctx.fillText('l’App Store', x + 56, y + 48)
-  ctx.beginPath()
-  ctx.arc(x + 28, y + 32, 10, 0, Math.PI * 2)
-  ctx.strokeStyle = WHITE
-  ctx.lineWidth = 2
-  ctx.stroke()
-
-  fillRound(ctx, x, y + 80, w, h, 12, '#111')
-  ctx.fillStyle = WHITE
-  ctx.font = '700 18px Manrope, system-ui, sans-serif'
-  ctx.fillText('Disponible sur', x + 56, y + 104)
-  ctx.font = '800 22px Manrope, system-ui, sans-serif'
-  ctx.fillText('Google Play', x + 56, y + 128)
-}
-
 function drawQrWithLogo(
   ctx: CanvasRenderingContext2D,
   qr: HTMLImageElement | null,
@@ -188,18 +164,18 @@ function drawQrWithLogo(
 function ctaCopy(payload: PronoSharePayload): { title: string; sub: string } {
   if (payload.state === 'won') {
     return {
-      title: 'TU FAIS MIEUX ?\nPROUVE-LE.',
+      title: 'TU FAIS\nMIEUX ?\nPROUVE-LE.',
       sub: 'Gratuit · pronos entre supporters · tribune\nen direct pendant le match',
     }
   }
   if (payload.state === 'lost') {
     return {
-      title: 'REVANCHE ?\nFAIS MIEUX.',
+      title: 'REVANCHE ?\nFAIS\nMIEUX.',
       sub: 'Gratuit · pronos entre supporters · tribune\nen direct pendant le match',
     }
   }
   return {
-    title: 'T’ES D’ACCORD ?\nFAIS TON PRONO.',
+    title: 'T’ES\nD’ACCORD ?\nFAIS TON PRONO.',
     sub: 'Gratuit · pronos entre supporters · tribune\nen direct pendant le match',
   }
 }
@@ -235,6 +211,23 @@ async function canvasToPng(canvas: HTMLCanvasElement): Promise<Blob> {
   return blob
 }
 
+/** Réduit la police jusqu’à ce que le texte tienne dans maxW. */
+function fitFont(ctx: CanvasRenderingContext2D, text: string, maxW: number, size: number, family: string, weight = '400') {
+  let px = size
+  ctx.font = `${weight} ${px}px ${family}`
+  while (px > 24 && ctx.measureText(text).width > maxW) {
+    px -= 4
+    ctx.font = `${weight} ${px}px ${family}`
+  }
+  return px
+}
+
+function storyTheme(state: PronoSharePayload['state']) {
+  if (state === 'won') return { top: '#0f4a3a', mid: '#06231f', accent: '#19e38e', pill: '#19c37d', pillText: '#03241a' }
+  if (state === 'lost') return { top: '#1e293b', mid: '#0b1220', accent: '#94a3b8', pill: '#334155', pillText: WHITE }
+  return { top: '#123a70', mid: '#071a36', accent: '#ff5a5a', pill: RED, pillText: WHITE }
+}
+
 async function renderStory(
   payload: PronoSharePayload,
   shareUrl: string,
@@ -243,160 +236,188 @@ async function renderStory(
   awayLogo: HTMLImageElement | null,
   qr: HTMLImageElement | null,
 ): Promise<Blob> {
+  const W = SHARE_STORY_WIDTH
+  const H = SHARE_STORY_HEIGHT
   const canvas = document.createElement('canvas')
-  canvas.width = SHARE_STORY_WIDTH
-  canvas.height = SHARE_STORY_HEIGHT
+  canvas.width = W
+  canvas.height = H
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('canvas')
+  const theme = storyTheme(payload.state)
+  const display = '"Bebas Neue", Impact, sans-serif'
+  const body = 'Manrope, system-ui, sans-serif'
 
-  const bg = ctx.createLinearGradient(0, 0, SHARE_STORY_WIDTH, SHARE_STORY_HEIGHT)
-  bg.addColorStop(0, '#0b2a4d')
-  bg.addColorStop(0.55, NAVY)
-  bg.addColorStop(1, '#3b0d24')
+  // Fond : dégradé radial + rayons
+  const bg = ctx.createRadialGradient(W / 2, 700, 60, W / 2, 760, 1300)
+  bg.addColorStop(0, theme.top)
+  bg.addColorStop(0.5, theme.mid)
+  bg.addColorStop(1, '#03070f')
   ctx.fillStyle = bg
-  ctx.fillRect(0, 0, SHARE_STORY_WIDTH, SHARE_STORY_HEIGHT)
-  drawStripes(ctx, SHARE_STORY_WIDTH, SHARE_STORY_HEIGHT)
+  ctx.fillRect(0, 0, W, H)
+  ctx.save()
+  ctx.translate(W / 2, 760)
+  ctx.fillStyle = 'rgba(255,255,255,0.035)'
+  for (let i = 0; i < 24; i++) {
+    ctx.rotate((Math.PI * 2) / 24)
+    ctx.beginPath()
+    ctx.moveTo(0, 0)
+    ctx.lineTo(-60, -1400)
+    ctx.lineTo(60, -1400)
+    ctx.closePath()
+    ctx.fill()
+  }
+  ctx.restore()
+  if (payload.state === 'won') {
+    const colors = ['#19e38e', '#ffd31a', '#ffffff', '#ff3b3b', '#3aa0ff']
+    let seed = 7
+    const rnd = () => {
+      seed = (seed * 9301 + 49297) % 233280
+      return seed / 233280
+    }
+    for (let i = 0; i < 46; i++) {
+      const x = rnd() * W
+      const y = rnd() * 1150
+      if ((y > 250 && y < 620 && x > 60 && x < 1020) || (y > 630 && y < 1180 && x > 200 && x < 1000)) continue
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rnd() * Math.PI)
+      ctx.globalAlpha = 0.5 + rnd() * 0.5
+      ctx.fillStyle = colors[i % colors.length]!
+      ctx.fillRect(-7, -12, 12 + rnd() * 12, 18 + rnd() * 18)
+      ctx.restore()
+    }
+  }
 
-  fillRound(ctx, 48, 54, 92, 92, 18, WHITE)
-  if (brand) drawContained(ctx, brand, 94, 100, 84)
-  ctx.fillStyle = WHITE
-  ctx.textAlign = 'left'
-  ctx.font = '800 42px Manrope, system-ui, sans-serif'
-  ctx.fillText('TALK FOOT', 160, 112)
-
-  const badge = badgeFor(payload)
-  ctx.font = '800 22px Manrope, sans-serif'
-  const bw = Math.max(180, ctx.measureText(badge.label).width + 40)
-  fillRound(ctx, SHARE_STORY_WIDTH - 48 - bw, 70, bw, 48, 24, badge.color)
-  ctx.fillStyle = WHITE
+  // Haut : logo + pastille d’état (une seule mention)
+  fillRound(ctx, 60, 64, 170, 84, 20, WHITE)
+  if (brand) drawContained(ctx, brand, 145, 106, 76)
+  const pill =
+    payload.state === 'won' ? 'PRONO GAGNANT ✓' : payload.state === 'lost' ? 'PRONO RATÉ' : 'MON PRONO'
+  ctx.font = `900 28px ${body}`
+  const pw = ctx.measureText(pill).width + 56
+  fillRound(ctx, W - 60 - pw, 76, pw, 60, 30, theme.pill)
+  ctx.fillStyle = theme.pillText
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(badge.label, SHARE_STORY_WIDTH - 48 - bw / 2, 94)
+  ctx.fillText(pill, W - 60 - pw / 2, 107)
 
-  ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
-  ctx.fillStyle = MUTED
-  ctx.font = '800 26px Manrope, sans-serif'
-  ctx.fillText(`${payload.competition.toUpperCase()}  ·  ${payload.when}`, SHARE_STORY_WIDTH / 2, 200)
+  ctx.fillStyle = 'rgba(200,235,220,0.85)'
+  ctx.font = `800 30px ${body}`
+  ctx.fillText(`${payload.competition.toUpperCase()}`, W / 2, 222)
 
-  drawSplitCrest(ctx, homeLogo, payload.homeColor, payload.homeColor, payload.homeShort, 330, 360, 108)
-  drawSplitCrest(ctx, awayLogo, payload.awayColor, RED, payload.awayShort, 750, 360, 108)
-  ctx.fillStyle = MUTED
-  ctx.font = '800 28px Manrope, sans-serif'
-  ctx.fillText('VS', SHARE_STORY_WIDTH / 2, 370)
+  // Bloc match
+  fillRound(ctx, 60, 268, W - 120, 330, 40, 'rgba(0,0,0,0.35)')
+  drawSplitCrest(ctx, homeLogo, payload.homeColor, payload.homeColor, payload.home, 245, 395, 86)
+  drawSplitCrest(ctx, awayLogo, payload.awayColor, RED, payload.away, W - 245, 395, 86)
   ctx.fillStyle = WHITE
-  ctx.font = '800 28px Manrope, sans-serif'
-  ctx.fillText(payload.homeShort, 330, 500)
-  ctx.fillText(payload.awayShort, 750, 500)
-  ctx.fillStyle = MUTED
-  ctx.font = '700 22px Manrope, sans-serif'
-  ctx.fillText(payload.home, 330, 532)
-  ctx.fillText(payload.away, 750, 532)
+  for (const [name, cx] of [
+    [payload.home, 245],
+    [payload.away, W - 245],
+  ] as const) {
+    fitFont(ctx, name.toUpperCase(), 300, 46, display)
+    ctx.fillText(name.toUpperCase(), cx, 540)
+  }
+  const scoreTxt = payload.state !== 'open' && payload.wonScore ? payload.wonScore.replace(/^.*?(\d+)-(\d+).*$/, '$1 – $2') : 'VS'
+  fitFont(ctx, scoreTxt, 290, scoreTxt === 'VS' ? 90 : 150, display)
+  ctx.fillText(scoreTxt, W / 2, 440)
+  ctx.font = `900 22px ${body}`
+  ctx.fillStyle = 'rgba(200,235,220,0.85)'
+  ctx.fillText(scoreTxt === 'VS' ? payload.when : 'SCORE FINAL', W / 2, 490)
 
-  const initial = (payload.displayName.trim()[0] || 'T').toUpperCase()
+  // « Prénom avait dit… »
+  const said = payload.state === 'open' ? `${payload.displayName} dit…` : `${payload.displayName} avait dit…`
+  ctx.font = `700 36px ${body}`
+  const sw = ctx.measureText(said).width
+  const avX = W / 2 - sw / 2 - 30
   ctx.beginPath()
-  ctx.arc(SHARE_STORY_WIDTH / 2 - 200, 610, 28, 0, Math.PI * 2)
-  ctx.fillStyle = '#f97316'
+  ctx.arc(avX, 690, 36, 0, Math.PI * 2)
+  ctx.fillStyle = '#ff7a3c'
   ctx.fill()
+  ctx.lineWidth = 6
+  ctx.strokeStyle = theme.accent
+  ctx.stroke()
   ctx.fillStyle = WHITE
-  ctx.font = '800 24px Manrope, sans-serif'
+  ctx.font = `400 40px ${display}`
   ctx.textBaseline = 'middle'
-  ctx.fillText(initial, SHARE_STORY_WIDTH / 2 - 200, 612)
-  ctx.fillStyle = MUTED
-  ctx.font = '700 26px Manrope, sans-serif'
+  ctx.fillText((payload.displayName.trim()[0] || 'T').toUpperCase(), avX, 693)
   ctx.textAlign = 'left'
-  ctx.fillText(`${payload.displayName} a fait son prono`, SHARE_STORY_WIDTH / 2 - 160, 614)
-
+  ctx.font = `700 36px ${body}`
+  ctx.fillStyle = 'rgba(226,245,236,0.95)'
+  ctx.fillText(said, avX + 56, 692)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
+
+  // Le prono en très gros
   ctx.fillStyle = WHITE
-  ctx.font = '400 150px "Bebas Neue", Impact, sans-serif'
-  ctx.fillText(payload.outcome || 'PRONO', SHARE_STORY_WIDTH / 2, 780)
+  fitFont(ctx, (payload.outcome || 'PRONO').toUpperCase(), 900, 170, display)
+  ctx.fillText((payload.outcome || 'PRONO').toUpperCase(), W / 2, 900)
   if (payload.team) {
-    ctx.fillStyle = RED
-    ctx.fillText(payload.team.toUpperCase(), SHARE_STORY_WIDTH / 2, 920)
+    ctx.fillStyle = theme.accent
+    ctx.shadowColor = theme.accent
+    ctx.shadowBlur = payload.state === 'won' ? 50 : 0
+    fitFont(ctx, payload.team.toUpperCase(), 820, 220, display)
+    ctx.fillText(payload.team.toUpperCase(), W / 2, 1110)
+    ctx.shadowBlur = 0
   }
 
-  const oddsBits = [payload.odds, payload.form].filter(Boolean).join('  ·  ')
-  if (oddsBits) {
-    ctx.fillStyle = MUTED
-    ctx.font = 'italic 800 28px Manrope, sans-serif'
-    ctx.fillText(oddsBits, SHARE_STORY_WIDTH / 2, 980)
-  }
-
-  let y = 1020
-  if (payload.state === 'won' && payload.wonScore) {
-    fillRound(ctx, 90, y, 900, 64, 32, GREEN)
-    ctx.fillStyle = WHITE
-    ctx.font = '800 26px Manrope, sans-serif'
-    ctx.fillText(`✅  PRONO GAGNANT  ·  ${payload.wonScore}`, SHARE_STORY_WIDTH / 2, y + 42)
-    y += 84
-  }
+  // 3 chiffres (gagné) / avis des supporters (avant match)
+  const tiles: { v: string; l: string; c: string }[] = []
   if (payload.state === 'won' && payload.week) {
-    fillRound(ctx, 90, y, 900, 150, 28, 'rgba(255,255,255,0.08)')
-    ctx.fillStyle = WHITE
-    ctx.font = '800 22px Manrope, sans-serif'
-    ctx.fillText('Classement de la semaine', SHARE_STORY_WIDTH / 2, y + 40)
-    ctx.font = '800 36px Manrope, sans-serif'
-    ctx.fillText(
-      `#${payload.week.rank}  ·  +${payload.week.tokens} jetons  ·  ${payload.week.pct}% avaient vu juste`,
-      SHARE_STORY_WIDTH / 2,
-      y + 100,
-    )
-    y += 170
+    if (payload.week.tokens > 0) tiles.push({ v: `+${payload.week.tokens}`, l: 'JETONS\nGAGNÉS', c: '#19e38e' })
+    if (payload.week.rank > 0) tiles.push({ v: `#${payload.week.rank}`, l: 'CLASSEMENT\nDE LA SEMAINE', c: '#ffd31a' })
+    if (payload.week.pct > 0 && payload.week.pct < 100) {
+      tiles.push({ v: `${payload.week.pct}%`, l: 'ONT VU\nJUSTE', c: WHITE })
+    } else if (payload.week.pct > 0) {
+      tiles.push({ v: '100%', l: 'ONT VU\nJUSTE', c: WHITE })
+    }
   } else if (payload.vote && votePercents(payload.vote).total >= MIN_COMMUNITY_VOTES) {
     const p = votePercents(payload.vote)
-    fillRound(ctx, 90, y, 900, 200, 28, 'rgba(255,255,255,0.92)')
-    ctx.fillStyle = '#0f2744'
-    ctx.font = '800 26px Manrope, sans-serif'
-    ctx.fillText('Les supporters Talk Foot ont voté', SHARE_STORY_WIDTH / 2, y + 48)
-    const barX = 130
-    const barW = 820
-    const barY = y + 80
-    fillRound(ctx, barX, barY, barW, 44, 22, '#e2e8f0')
-    const wHome = (p.home / 100) * barW
-    const wDraw = (p.draw / 100) * barW
-    ctx.fillStyle = '#2563eb'
-    fillRound(ctx, barX, barY, Math.max(36, wHome), 44, 22, '#2563eb')
-    ctx.fillStyle = '#e11d2e'
-    const awayW = Math.max(36, (p.away / 100) * barW)
-    fillRound(ctx, barX + barW - awayW, barY, awayW, 44, 22, '#e11d2e')
-    ctx.fillStyle = WHITE
-    ctx.font = '800 20px Manrope, sans-serif'
-    ctx.textAlign = 'left'
-    ctx.fillText(`${payload.homeShort} ${p.home}%`, barX + 16, barY + 30)
-    ctx.textAlign = 'center'
-    ctx.fillStyle = '#334155'
-    ctx.fillText('Nul', barX + wHome + wDraw / 2, barY + 30)
-    ctx.textAlign = 'right'
-    ctx.fillStyle = WHITE
-    ctx.fillText(`${p.away}%`, barX + barW - 16, barY + 30)
-    ctx.textAlign = 'center'
-    ctx.fillStyle = '#334155'
-    ctx.font = '800 22px Manrope, sans-serif'
-    ctx.fillText(`${p.total} pronos · ton avis manque`, SHARE_STORY_WIDTH / 2, y + 168)
-    y += 220
+    tiles.push({ v: `${p.home}%`, l: payload.home.toUpperCase().slice(0, 14), c: WHITE })
+    tiles.push({ v: `${p.draw}%`, l: 'NUL', c: WHITE })
+    tiles.push({ v: `${p.away}%`, l: payload.away.toUpperCase().slice(0, 14), c: WHITE })
+  } else if (payload.form) {
+    tiles.push({ v: '🔥', l: payload.form.toUpperCase(), c: WHITE })
+  }
+  if (tiles.length) {
+    const gap = 20
+    const tw = (W - 120 - gap * (tiles.length - 1)) / tiles.length
+    tiles.forEach((t, i) => {
+      const x = 60 + i * (tw + gap)
+      fillRound(ctx, x, 1210, tw, 200, 30, 'rgba(0,0,0,0.42)')
+      ctx.fillStyle = t.c
+      fitFont(ctx, t.v, tw - 30, 92, display)
+      ctx.fillText(t.v, x + tw / 2, 1310)
+      ctx.fillStyle = 'rgba(190,215,205,0.9)'
+      ctx.font = `800 22px ${body}`
+      t.l.split('\n').forEach((line, j) => ctx.fillText(line, x + tw / 2, 1352 + j * 28))
+    })
   }
 
-  const ctaY = 1360
-  fillRound(ctx, 48, ctaY, 984, 500, 36, CTA)
+  // CTA rouge + QR
+  const ctaY = 1450
+  const cta = ctx.createLinearGradient(60, ctaY, W - 60, ctaY + 410)
+  cta.addColorStop(0, '#ff3b3b')
+  cta.addColorStop(1, '#c8102e')
+  roundRectPath(ctx, 60, ctaY, W - 120, 410, 40)
+  ctx.fillStyle = cta
+  ctx.fill()
   const copy = ctaCopy(payload)
   ctx.fillStyle = WHITE
   ctx.textAlign = 'left'
-  ctx.font = '400 64px "Bebas Neue", Impact, sans-serif'
-  const lines = copy.title.split('\n')
-  ctx.fillText(lines[0] ?? '', 88, ctaY + 90)
-  if (lines[1]) ctx.fillText(lines[1], 88, ctaY + 160)
-  ctx.font = '700 24px Manrope, sans-serif'
-  const subLines = copy.sub.split('\n')
-  ctx.fillText(subLines[0] ?? '', 88, ctaY + 220)
-  if (subLines[1]) ctx.fillText(subLines[1], 88, ctaY + 252)
-  drawStorePills(ctx, 88, ctaY + 290)
-  drawQrWithLogo(ctx, qr, brand, 740, ctaY + 70, 250)
-  ctx.fillStyle = 'rgba(255,255,255,0.85)'
-  ctx.font = '700 18px Manrope, sans-serif'
-  ctx.textAlign = 'center'
-  ctx.fillText(shareUrl.replace(/^https?:\/\//, '').split('?')[0] ?? '', 865, ctaY + 350)
+  copy.title.split('\n').forEach((line, i) => {
+    fitFont(ctx, line, 520, 84, display)
+    ctx.fillText(line, 106, ctaY + 110 + i * 80)
+  })
+  const shortUrl = shareUrl.replace(/^https?:\/\//, '').split('?')[0] ?? ''
+  ctx.font = `900 28px ${body}`
+  const uw = ctx.measureText(shortUrl).width + 40
+  fillRound(ctx, 106, ctaY + 310, uw, 54, 16, 'rgba(0,0,0,0.25)')
+  ctx.fillStyle = WHITE
+  ctx.textBaseline = 'middle'
+  ctx.fillText(shortUrl, 126, ctaY + 338)
+  ctx.textBaseline = 'alphabetic'
+  drawQrWithLogo(ctx, qr, brand, W - 60 - 46 - 280, ctaY + 65, 280)
 
   return canvasToPng(canvas)
 }
@@ -441,7 +462,8 @@ async function renderOg(
   ctx.font = '400 92px "Bebas Neue", Impact, sans-serif'
   ctx.fillText(payload.outcome || 'PRONO', 480, 220)
   ctx.fillStyle = RED
-  ctx.fillText((payload.team || payload.homeShort).toUpperCase(), 480, 320)
+  fitFont(ctx, (payload.team || payload.home).toUpperCase(), 680, 92, '"Bebas Neue", Impact, sans-serif')
+  ctx.fillText((payload.team || payload.home).toUpperCase(), 480, 320)
   ctx.fillStyle = MUTED
   ctx.font = '700 22px Manrope, sans-serif'
   ctx.fillText(`${payload.displayName} · ${payload.competition} · ${payload.when}`, 480, 370)
@@ -449,7 +471,7 @@ async function renderOg(
   fillRound(ctx, 0, 500, SHARE_OG_WIDTH, 130, 0, CTA)
   ctx.fillStyle = WHITE
   ctx.font = '400 42px "Bebas Neue", Impact, sans-serif'
-  ctx.fillText(ctaCopy(payload).title.replace('\n', ' '), 40, 560)
+  ctx.fillText(ctaCopy(payload).title.replace(/\n/g, ' '), 40, 560)
   ctx.font = '700 20px Manrope, sans-serif'
   ctx.fillText('talk-foot.com — installe l’appli et fais ton prono', 40, 600)
   drawQrWithLogo(ctx, qr, brand, 1020, 430, 140)

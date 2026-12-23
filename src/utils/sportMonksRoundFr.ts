@@ -9,6 +9,9 @@ const PHASES: Array<[RegExp, string]> = [
   [/^\s*quarter[-\s]?finals?\s*$/i, 'Quarts de finale'],
   [/^\s*semi[-\s]?finals?\s*$/i, 'Demi-finales'],
   [/^\s*final\s*$/i, 'Finale'],
+  [/^\s*regular\s*season\s*$/i, 'Saison régulière'],
+  [/^\s*group\s*stage\s*$/i, 'Phase de groupes'],
+  [/^\s*league\s*stage\s*$/i, 'Phase de ligue'],
 ]
 
 export function translateSportMonksPhaseLabel(raw: string | null | undefined): string {

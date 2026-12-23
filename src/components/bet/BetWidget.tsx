@@ -706,7 +706,7 @@ export function BetWidget({
               </span>
             ) : (
               <span className="mt-0.5 block text-[10px] font-semibold text-sky-200/70">
-                {compactProminent ? '1N2 · clique une cote puis valide' : 'Mise rapide'}
+                {compactProminent ? '1N2 · clique une cote puis valide' : 'Prono rapide'}
               </span>
             )}
             {isLive && bettingSuspended && bettingSuspendReason ? (

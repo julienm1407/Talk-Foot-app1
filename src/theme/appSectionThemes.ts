@@ -335,7 +335,8 @@ export function isRouteActiveForSection(
       p.startsWith('/matches') ||
       p.startsWith('/calendar') ||
       p.startsWith('/agenda') ||
-      p.startsWith('/match')
+      p.startsWith('/match') ||
+      p.startsWith('/competition/')
     )
   }
   if (section === 'pronostic') {
@@ -348,7 +349,7 @@ export function isRouteActiveForSection(
   if (section === 'groups') {
     return p.startsWith('/groups') || p.startsWith('/group/')
   }
-  if (section === 'rankings') return p.startsWith('/rankings') || p.startsWith('/competition/')
+  if (section === 'rankings') return p.startsWith('/rankings')
   if (section === 'boutique') return p.startsWith('/boutique')
   if (section === 'formules') return p.startsWith('/formules') || p.startsWith('/abonnement')
   return false
