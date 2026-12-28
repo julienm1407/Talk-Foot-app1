@@ -145,6 +145,10 @@
       "destination": "/ads.txt"
     },
     {
+      "source": "/jeu",
+      "destination": "/jeu/index.html"
+    },
+    {
       "source": "/((?!api/|ads\\.txt|app-ads\\.txt|robots\\.txt|app-version\\.json|\\.well-known/).*)",
       "destination": "/index.html"
     }

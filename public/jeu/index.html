@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Qui porte ce maillot ?</title>
+<meta name="claude:search" content="Mini-jeu de foot quotidien : un joueur mystère par jour, six essais pour le trouver grâce au club, au pays, au poste, à l'âge et au numéro. Le maillot se dessine au fil des bonnes réponses. Joueurs de huit clubs français, du Barça et du Real, mode libre, mode Légendes, série et image de score à partager. Fond bleu nuit et tribune illustrée. Autres noms : devine le joueur, quiz foot, joueur mystère.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:title" content="Qui porte ce maillot ? Le joueur mystère du jour">
+<meta property="og:description" content="Un joueur par jour, six essais. Ligue 1, Barça, Real.">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#061222;--nav:#013257;--panel:#0a2440;--line:#24496c;--ink:#f3f8fd;--soft:#a9c2da;--red:#ff3b3b;--sky:#7cc8ff;--gold:#ffc247}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;background:var(--bg)}
+body{color:var(--ink);font:500 16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;line-height:1;margin:0;letter-spacing:.01em}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:0;border-radius:14px}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}[hidden]{display:none!important}
+.w{max-width:620px;margin:auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--nav)}header .w{display:flex;align-items:center;gap:10px;height:60px}
+.logo{background:#fff;color:#061222;border-radius:9px;padding:5px 9px;font:italic 800 14px/.95 Manrope,sans-serif;text-decoration:none;text-align:center}
+.tabs{margin-left:auto;display:flex;background:#04203a;border-radius:14px;padding:3px}.tabs button{background:none;padding:0 10px;min-height:44px;font-weight:700;font-size:14px;color:var(--soft)}
+.tabs button[aria-pressed=true]{background:var(--sky);color:#04203a}
+#help{width:44px;background:#0b4470;font-weight:800}
+.scene{position:relative;background:#04182c;overflow:hidden}.scene svg{display:block;width:100%;height:clamp(250px,42vh,340px)}
+.title{position:absolute;inset:14px 0 auto;text-align:center;pointer-events:none}.title h1{font-size:clamp(32px,8vw,46px);text-shadow:0 2px 0 #04182c}.title p{margin:4px 0 0;font-size:14px;font-weight:700;color:#dcebf8}
+#shirt{transform-box:fill-box;transform-origin:50% 0;animation:sway 5s ease-in-out infinite}@keyframes sway{50%{transform:rotate(1.4deg)}0%,100%{transform:rotate(-1.4deg)}}
+</style>
+<header><div class="w"><a class="logo" href="https://talk-foot.com/">TALK<br>FOOT</a>
+<div class="tabs" role="group" aria-label="Mode de jeu"><button id="mday" aria-pressed="true">Du jour</button><button id="mfree" aria-pressed="false">Libre</button><button id="mleg" aria-pressed="false">Légendes</button></div>
+<button id="help" aria-label="Règles du jeu">?</button></div></header>
+<section class="scene" aria-label="Le maillot mystère accroché devant la tribune">
+<svg viewBox="0 0 700 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#04182c"/><stop offset="1" stop-color="#0b4470"/></linearGradient>
+<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#cfeaff" stop-opacity=".34"/><stop offset="1" stop-color="#cfeaff" stop-opacity="0"/></linearGradient>
+<pattern id="cr" width="26" height="22" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="4" fill="#6f8fab"/><path d="M0 22q1-10 7-10t7 10z" fill="#1c5078"/><circle cx="20" cy="13" r="4" fill="#587a98"/><path d="M13 28q1-10 7-10t7 10z" fill="#a33342"/></pattern>
+<clipPath id="body"><path id="sp" d="M-46-78 L-92-58 L-122 -4 L-88 16 L-72-8 L-72 100 Q0 112 72 100 L72-8 L88 16 L122-4 L92-58 L46-78 Q0-52-46-78Z"/></clipPath></defs>
+<rect width="700" height="340" fill="url(#sky)"/>
+<path d="M0 118 Q350 60 700 118 V340 H0Z" fill="#082c4b"/><path d="M0 142 Q350 86 700 142 V318 H0Z" fill="url(#cr)"/>
+<path d="M0 142 Q350 86 700 142 V200 Q350 150 0 200Z" fill="#04182c" opacity=".5"/>
+<path d="M70 0 L210 340 H-60Z M630 0 L760 340 H490Z" fill="url(#beam)"/>
+<g fill="#fff"><rect x="40" y="6" width="60" height="9" rx="4"/><rect x="600" y="6" width="60" height="9" rx="4"/></g>
+<path d="M0 300 Q350 276 700 300 V340 H0Z" fill="#f3f8fd"/><path d="M0 307 Q350 283 700 307 V340 H0Z" fill="#ff3b3b"/>
+<g transform="translate(350 206)"><path d="M-160-92 Q0-74 160-92" fill="none" stroke="#dcebf8" stroke-width="3"/>
+<g id="shirt"><g clip-path="url(#body)"><g id="kit"></g><path d="M20-90H130V120H36Q58 20 20-90Z" fill="#000" opacity=".17"/><path d="M-90-60L-60-70V100H-72Z" fill="#fff" opacity=".12"/></g>
+<use href="#sp" fill="none" stroke="#04182c" stroke-width="3"/><path d="M-46-78Q0-52 46-78Q0-66-46-78Z" fill="#04182c"/>
+<text id="sname" y="-32" text-anchor="middle" font-family="Bebas Neue,Impact,sans-serif" font-size="24" letter-spacing="1"></text>
+<text id="snum" y="64" text-anchor="middle" font-family="Bebas Neue,Impact,sans-serif" font-size="106"></text></g></g></svg>
+<div class="title"><h1>Qui porte ce maillot ?</h1><p id="sub">Le joueur mystère du jour</p></div></section>
+<style>
+.free{display:flex;gap:10px;margin-top:14px}.free select{flex:1;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--panel);padding:0 12px;font-size:16px}.free button{background:var(--panel);border:1px solid var(--line);padding:0 16px;font-weight:700}
+form{position:relative;margin:14px 0;display:flex;gap:8px}#q{flex:1;height:54px;border-radius:16px;border:2px solid var(--line);background:#fff;color:#061222;padding:0 16px;font-size:16px;font-weight:700}#q::placeholder{color:#5b7185;font-weight:500}
+form>button,.cta{background:var(--red);color:#fff;font-weight:800;border-radius:16px;padding:0 18px}#left{color:var(--soft);font-size:14px;margin:0 0 10px}
+#sug{position:absolute;z-index:9;top:60px;left:0;right:0;margin:0;padding:6px;list-style:none;background:#fff;color:#061222;border-radius:16px;box-shadow:0 14px 34px #000a;max-height:270px;overflow:auto}
+#sug li{padding:10px 12px;border-radius:10px;display:flex;justify-content:space-between;gap:10px;font-weight:700;cursor:pointer}#sug li span{color:#4c6276;font-weight:500;font-size:14px;text-align:right}#sug li[aria-selected=true]{background:#d9efff}
+.row{margin-bottom:12px}.row b{display:block;margin-bottom:5px}.cells{display:grid;grid-template-columns:1.2fr 1.2fr 1fr .85fr .75fr;gap:5px}
+.c{background:#122f4c;border-radius:12px;padding:7px 3px;text-align:center;min-height:58px;display:flex;flex-direction:column;justify-content:center;font-weight:800;font-size:14px;line-height:1.15;overflow-wrap:anywhere;animation:pop .35s both}.c small{display:block;font-weight:500;font-size:13px;margin-bottom:3px;opacity:.85}
+.c.lg{font-size:12px;letter-spacing:-.3px}.c.ok{background:var(--sky);color:#04182c}.c.near{background:var(--gold);color:#2b1c00}@keyframes pop{from{transform:scaleY(.2)}}
+.how .lab{margin:0 0 5px;font-weight:700;font-size:14px}.how .c.hid{background:none;border:1.5px dashed #6d8fae}.how .cells .c{font-size:12.5px;padding:7px 2px;animation:none}#rows .how{margin:0 0 16px}.key{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:14px;font-weight:700;margin:0 0 14px}.k{display:inline-block;width:15px;height:15px;border-radius:5px;vertical-align:-2px;margin-right:6px}.k.ok{background:var(--sky)}.k.near{background:var(--gold)}.k.no{background:#122f4c;box-shadow:inset 0 0 0 1.5px #6d8fae}
+.how{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 16px;font-size:15px;line-height:1.45}.how h2{font-size:24px;margin:0 0 8px}.how p{margin:0 0 10px}.how .cells{margin:0 0 14px}.how ul{list-style:none;margin:0;padding:0}.how li{display:flex;gap:8px;margin:8px 0}.how li .k{flex:none;margin:4px 2px 0 0}.how summary{font-weight:800;cursor:pointer;min-height:28px}
+.hint{background:var(--panel);border:1px dashed var(--gold);border-radius:14px;padding:11px 14px;margin:0 0 12px}
+.end{background:#fff;color:#061222;border-radius:24px;padding:22px 20px;margin:4px 0 18px}.end .big{font-size:38px;color:#013257}.end p{margin:8px 0 14px}.end .grid{font-size:20px;line-height:1.35;letter-spacing:3px;margin:0 0 14px}.acts{display:grid;gap:9px}.acts>*{display:grid;place-items:center;min-height:50px;text-decoration:none;text-align:center;border-radius:16px;font-weight:800}.sec{background:#013257;color:#fff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px;text-align:center}.stats b{display:block;font:400 30px/1 "Bebas Neue",Impact,sans-serif;white-space:nowrap}.stats span{font-size:13px;color:#4c6276}
+.next{background:var(--nav);margin-top:26px;padding:26px 0}.next h2{font-size:30px;margin-bottom:4px}.next p{margin:0 0 12px;color:#cfe0ef}.next ul{list-style:none;margin:0 0 16px;padding:0}.next li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #1d5681;font-weight:700}.next li span{color:#cfe0ef;font-weight:500;text-align:right;font-size:15px}.next .cta{display:grid;place-items:center;min-height:52px;text-decoration:none}
+footer{padding:20px 0 34px;color:var(--soft);font-size:13px}
+dialog{border:0;border-radius:24px;background:#fff;color:#061222;max-width:440px;width:calc(100% - 32px);padding:24px}dialog::backdrop{background:#04182cd9}dialog h2{font-size:34px;color:#013257}dialog li{margin:7px 0}dialog ul{padding-left:20px}dialog i{display:inline-block;width:15px;height:15px;border-radius:5px;vertical-align:-2px;margin-right:4px}dialog button{width:100%;background:var(--red);color:#fff;font-weight:800;min-height:50px}
+</style>
+<main class="w">
+<div class="free" id="free" hidden><select id="club" aria-label="Choisir les clubs"></select><button id="again">Autre joueur</button></div>
+<form id="f" autocomplete="off"><input id="q" role="combobox" aria-expanded="false" aria-controls="sug" aria-label="Nom du joueur" placeholder="Tape un nom ou un club"><button>Valider</button><ul id="sug" role="listbox" hidden></ul></form>
+<p id="left" aria-live="polite"></p><div class="hint" id="hint" hidden></div><div id="end"></div><div class="key" id="key" aria-label="Signification des couleurs"><span><i class="k ok"></i>Exact</span><span><i class="k near"></i>Proche</span><span><i class="k no"></i>Raté</span><span>▲ plus</span><span>▼ moins</span></div><section class="how" id="how"></section><div id="rows"></div><details class="how" id="dec" open><summary>Ce que tu sais du joueur mystère</summary><ul id="declist"></ul></details></main>
+<section class="next"><div class="w"><h2>Les prochains matchs à vivre en tribune</h2><p>Sur Talk Foot, tu discutes du match en direct avec d'autres supporters.</p><ul id="fix"></ul><a class="cta" href="https://onelink.to/ghdgzr">Télécharger Talk Foot, c'est gratuit</a></div></section>
+<footer class="w">Jeu indépendant, sans lien avec les clubs ni les joueurs cités. Effectifs, âges et numéros relevés les 27 et 28 décembre 2026.</footer>
+<dialog id="dlg"><h2>Les règles</h2><p>Un joueur mystère par jour, choisi dans les 5 grands championnats. Tu as six essais.</p><ul><li>Chaque joueur proposé te donne cinq indices : club, pays, poste, âge et numéro.</li><li><i style="background:#7cc8ff"></i><b>Bleu</b> : comme le joueur mystère.</li><li><i style="background:#ffc247"></i><b>Jaune</b> : proche. Même championnat pour le club, même continent pour le pays, 1 ou 2 d'écart pour l'âge et le numéro.</li><li><i style="background:#122f4c"></i><b>Bleu nuit</b> : raté.</li><li>En mode Légendes, l'âge est remplacé par l'année d'arrivée au club.</li><li>▲ le joueur mystère a plus. ▼ il a moins.</li><li>Trouve le club et le maillot prend ses couleurs. Trouve le numéro et il se floque.</li></ul><button id="ok">C'est parti</button></dialog>
+<script>{
+/* ==== À METTRE À JOUR ====
+ "Nom|pays|poste|âge|numéro". Un * devant = peut être le joueur mystère. */
+const APP="https://onelink.to/ghdgzr", START=[2026,11,28];
+const CLUBS={
+PSG:{l:"L1",k:"psg",p:`*Matvey Safonov|Russie|G|27|39
+Lucas Chevalier|France|G|25|30
+*Achraf Hakimi|Maroc|D|28|2
+Lucas Beraldo|Brésil|D|23|4
+*Marquinhos|Brésil|D|32|5
+Ilya Zabarnyi|Ukraine|D|24|6
+*Lucas Digne|France|D|33|12
+*Lucas Hernández|France|D|30|21
+*Nuno Mendes|Portugal|D|24|25
+*Willian Pacho|Équateur|D|25|51
+*Fabián Ruiz|Espagne|M|30|8
+*Vitinha|Portugal|M|26|17
+*Warren Zaïre-Emery|France|M|20|33
+*João Neves|Portugal|M|22|87
+Dro Fernández|Espagne|M|18|27
+*Senny Mayulu|France|A|20|24
+*Désiré Doué|France|A|21|14
+*Khvicha Kvaratskhelia|Géorgie|A|25|7
+*Ferran Torres|Espagne|A|26|9
+*Ousmane Dembélé|France|A|29|10
+*Maghnes Akliouche|France|A|24|11
+Mika Godts|Belgique|A|21|22`},
+OM:{l:"L1",k:"om",p:`Jeffrey de Lange|Pays-Bas|G|28|1
+Conrad Egan-Riley|Angleterre|D|23|4
+*Nayef Aguerd|Maroc|D|30|21
+*Timothy Weah|États-Unis|D|26|22
+Ulisses Garcia|Suisse|D|30|25
+*Emerson|Italie|D|32|33
+Tochukwu Nnadi|Nigeria|M|23|6
+*Angel Gomes|Angleterre|M|26|7
+Himad Abdelli|Algérie|M|27|8
+*Igor Paixão|Brésil|M|26|14
+*Geoffrey Kondogbia|France|M|33|19
+*Pierre-Emile Højbjerg|Danemark|M|31|23
+Keyliane Abdallah|France|M|20|48
+*Amine Harit|Maroc|M|29|77
+*Amine Gouiri|Algérie|A|26|9
+*Neal Maupay|France|A|30|11`},
+Lyon:{l:"L1",k:"ol",p:`Dominik Greif|Slovaquie|G|29|1
+Rémy Descamps|France|G|30|40
+*Nicolás Tagliafico|Argentine|D|34|3
+Zachary Athekame|Suisse|D|22|13
+Abner Vinícius|Brésil|D|26|16
+*Moussa Niakhaté|Sénégal|D|30|19
+Ruben Kluivert|Pays-Bas|D|25|21
+*Clinton Mata|Angola|D|34|22
+Tanner Tessmann|États-Unis|M|25|6
+*Ernest Nuamah|Ghana|M|23|7
+*Corentin Tolisso|France|M|32|8
+*Pavel Šulc|Tchéquie|M|25|10
+Keito Nakamura|Japon|M|26|11
+Tyler Morton|Angleterre|M|24|23
+Khalis Merah|France|M|19|18
+*Loïs Openda|Belgique|A|26|17`},
+Monaco:{l:"L1",k:"asm",p:`*Lukáš Hrádecký|Finlande|G|37|1
+Philipp Köhn|Suisse|G|28|16
+*Eric Dier|Angleterre|D|32|15
+Mohammed Salisu|Ghana|D|27|22
+Vanderson|Brésil|D|25|2
+Jordan Teze|Pays-Bas|D|27|4
+*Denis Zakaria|Suisse|M|30|6
+*Lamine Camara|Sénégal|M|22|8
+*Aleksandr Golovin|Russie|M|30|10
+*Takumi Minamino|Japon|M|31|18
+*Ansu Fati|Espagne|M|24|31
+*Folarin Balogun|États-Unis|A|25|9
+*Matthis Abline|France|A|23|11
+Mika Biereth|Danemark|A|23|14
+Paris Brunner|Allemagne|A|20|29`},
+Lille:{l:"L1",k:"losc",p:`Berke Özer|Turquie|G|26|1
+Nathan Ngoy|Belgique|D|23|3
+*Alexsandro Ribeiro|Brésil|D|27|4
+Romain Perraud|France|D|29|15
+Tiago Santos|Portugal|D|24|22
+Tanguy Nianzou|France|D|24|23
+Calvin Verdonk|Indonésie|D|29|24
+*Nabil Bentaleb|Algérie|M|32|6
+*Ethan Mbappé|France|M|19|8
+*Hákon Haraldsson|Islande|M|23|10
+Osame Sahraoui|Norvège|M|25|11
+Ngal'ayel Mukau|RD Congo|M|22|17
+*Benjamin André|France|M|36|21
+Dilane Bakwa|France|A|24|7
+*Olivier Giroud|France|A|40|9
+*Ayase Ueda|Japon|A|28|18`},
+Lens:{l:"L1",k:"rcl",p:`Régis Gurtner|France|G|40|1
+*Robin Risser|France|G|22|40
+*Ruben Aguilar|France|D|33|2
+Maik Nawrocki|Pologne|D|25|3
+Samson Baidoo|Autriche|D|22|6
+*Matthieu Udol|France|D|30|14
+*Jean-Clair Todibo|France|D|26|20
+Saud Abdulhamid|Arabie saoudite|D|27|23
+*Jonathan Gradit|France|D|34|24
+Ismaëlo Ganiou|France|D|21|25
+Yassine Titraoui|Algérie|M|23|8
+Amadou Haidara|Mali|M|28|21
+Michaël Cuisance|France|M|27|27
+Michał Skóraś|Pologne|A|26|22
+*Florian Sotoca|France|A|36|7
+*Thorgan Hazard|Belgique|A|33|9
+*Florian Thauvin|France|A|33|10
+*Odsonne Édouard|France|A|28|11
+Abdallah Sima|Sénégal|A|25|19
+Franjo Ivanović|Croatie|A|23|29`},
+Rennes:{l:"L1",k:"srfc",p:`*Brice Samba|France|G|32|30
+Charlie Cresswell|Angleterre|D|24|4
+Bryan Reynolds|États-Unis|D|25|14
+Mahamadou Nagida|Cameroun|D|21|18
+Anthony Rouault|France|D|25|24
+*Quentin Merlin|France|D|24|26
+Abdelhamid Aït Boudlal|Maroc|D|20|48
+*Przemysław Frankowski|Pologne|D|31|95
+Djaoui Cissé|France|M|22|6
+*Ludovic Blas|France|M|28|10
+Sebastian Szymański|Pologne|M|27|17
+*Valentin Rongier|France|M|32|21
+*Adrien Thomasson|France|M|33|28
+Mahdi Camara|France|M|28|45
+*Esteban Lepaul|France|A|26|9
+Mousa Al-Tamari|Jordanie|A|29|11
+Eliezer Mayenda|Espagne|A|21|12
+*Boulaye Dia|Sénégal|A|30|22`},
+"Paris FC":{l:"L1",k:"pfc",p:`*Kevin Trapp|Allemagne|G|36|1
+Moustapha Mbow|Sénégal|D|26|5
+Otávio|Brésil|D|24|6
+*Hamari Traoré|Mali|D|34|14
+Samir Chergui|Algérie|D|27|31
+Diego Coppola|Italie|D|22|42
+Pablo Pagis|France|M|23|7
+*Ilan Kebbal|Algérie|M|28|10
+Luca Koleosho|Italie|M|22|15
+*Maxime Lopez|France|M|29|20
+*Moses Simon|Nigeria|M|31|27
+*Pierre Lees-Melou|France|M|33|33
+*Jonathan Ikoné|France|M|28|93
+Lassine Sinayoko|Mali|A|27|9
+*Ciro Immobile|Italie|A|36|36`},
+"Barça":{l:"Liga",k:"bar",p:`*Joan García|Espagne|G|25|1
+*Wojciech Szczęsny|Pologne|G|36|13
+*João Cancelo|Portugal|D|32|2
+*Alejandro Baldé|Espagne|D|23|3
+*Pau Cubarsí|Espagne|D|19|5
+Andreas Christensen|Danemark|D|30|15
+Gerard Martín|Espagne|D|24|18
+*Jules Koundé|France|D|28|23
+*Eric García|Espagne|D|25|24
+*Gavi|Espagne|M|22|6
+*Fermín López|Espagne|M|23|7
+*Rodri|Espagne|M|30|16
+*Dani Olmo|Espagne|M|28|20
+*Frenkie de Jong|Pays-Bas|M|29|21
+Marc Bernal|Espagne|M|19|22
+*Pedri|Espagne|M|24|8
+*Gabriel Jesus|Brésil|A|29|9
+*Lamine Yamal|Espagne|A|19|10
+*Raphinha|Brésil|A|30|11
+*Karim Adeyemi|Allemagne|A|24|14
+*Anthony Gordon|Angleterre|A|25|17`},
+Real:{l:"Liga",k:"rma",p:`*Thibaut Courtois|Belgique|G|34|1
+*Andriy Lunin|Ukraine|G|27|13
+*Éder Militão|Brésil|D|28|3
+*Dean Huijsen|Espagne|D|21|4
+*Trent Alexander-Arnold|Angleterre|D|28|12
+*Ibrahima Konaté|France|D|27|16
+*Marc Cucurella|Espagne|D|28|17
+Álvaro Carreras|Espagne|D|23|18
+*Antonio Rüdiger|Allemagne|D|33|22
+*Ferland Mendy|France|D|31|23
+*Denzel Dumfries|Pays-Bas|D|30|24
+*Jude Bellingham|Angleterre|M|23|5
+*Eduardo Camavinga|France|M|24|6
+*Federico Valverde|Uruguay|M|28|8
+*Aurélien Tchouaméni|France|M|26|14
+*Bernardo Silva|Portugal|M|32|20
+*Brahim Díaz|Maroc|M|27|21
+Yan Diomandé|Côte d'Ivoire|M|20|25
+*Arda Güler|Turquie|M|21|15
+*Endrick|Brésil|A|20|9
+*Vinícius Júnior|Brésil|A|26|7
+*Kylian Mbappé|France|A|28|10
+*Rodrygo|Brésil|A|25|11`},
+"Arsenal":{l:"PL",k:"ars",p:`*David Raya|Espagne|G|31|1
+Kepa Arrizabalaga|Espagne|G|32|13
+Illan Meslier|France|G|26|30
+*William Saliba|France|D|25|2
+Cristhian Mosquera|Espagne|D|22|3
+*Ben White|Angleterre|D|29|4
+*Piero Hincapié|Équateur|D|24|5
+*Gabriel Magalhães|Brésil|D|29|6
+*Jurriën Timber|Pays-Bas|D|25|12
+*Ezri Konsa|Angleterre|D|29|15
+*Riccardo Calafiori|Italie|D|24|33
+*Martin Ødegaard|Norvège|M|28|8
+*Mikel Merino|Espagne|M|30|23
+*Martín Zubimendi|Espagne|M|27|36
+*Bruno Guimarães|Brésil|M|29|39
+*Declan Rice|Angleterre|M|27|41
+*Myles Lewis-Skelly|Angleterre|M|20|49
+*Bukayo Saka|Angleterre|A|25|7
+*Eberechi Eze|Angleterre|A|28|10
+*Viktor Gyökeres|Suède|A|28|14
+Christos Tzolis|Grèce|A|24|17
+*Noni Madueke|Angleterre|A|24|20
+*Kai Havertz|Allemagne|A|27|29
+Max Dowman|Angleterre|A|16|56`},
+"Man City":{l:"PL",k:"mci",p:`*Gianluigi Donnarumma|Italie|G|27|1
+Gerónimo Rulli|Argentine|G|34|28
+*Rúben Dias|Portugal|D|29|3
+*Marc Guéhi|Angleterre|D|26|6
+*Rayan Aït-Nouri|Algérie|D|25|21
+Vitor Reis|Brésil|D|20|22
+*Joško Gvardiol|Croatie|D|24|24
+*Matheus Nunes|Portugal|D|28|27
+*Abdukodir Khusanov|Ouzbékistan|D|22|45
+*Rico Lewis|Angleterre|D|22|82
+*Elliot Anderson|Angleterre|M|24|5
+*Mateo Kovačić|Croatie|M|32|8
+*Rayan Cherki|France|M|23|10
+*Enzo Fernández|Argentine|M|25|17
+*Ayyoub Bouaddi|Maroc|M|19|32
+*Nico O'Reilly|Angleterre|M|21|33
+*Phil Foden|Angleterre|M|26|47
+*Iliman Ndiaye|Sénégal|A|26|7
+*Erling Haaland|Norvège|A|26|9
+*Jérémy Doku|Belgique|A|24|11
+Allan|Brésil|A|22|37
+*Antoine Semenyo|Ghana|A|26|42`},
+"Liverpool":{l:"PL",k:"liv",p:`*Alisson Becker|Brésil|G|34|1
+*Giorgi Mamardashvili|Géorgie|G|26|25
+*Joe Gomez|Angleterre|D|29|2
+*Virgil van Dijk|Pays-Bas|D|35|4
+Jérémy Jacquet|France|D|21|5
+*Milos Kerkez|Hongrie|D|23|6
+*Conor Bradley|Irlande du Nord|D|23|12
+Giovanni Leoni|Italie|D|20|15
+Kostas Tsimikas|Grèce|D|30|21
+*Jeremie Frimpong|Pays-Bas|D|26|30
+*Ronald Araújo|Uruguay|D|27|33
+*Wataru Endo|Japon|M|33|3
+*Florian Wirtz|Allemagne|M|23|7
+*Dominik Szoboszlai|Hongrie|M|26|8
+*Alexis Mac Allister|Argentine|M|28|10
+*Ryan Gravenberch|Pays-Bas|M|24|38
+Trey Nyoni|Angleterre|M|19|42
+*Alexander Isak|Suède|A|27|9
+*Federico Chiesa|Italie|A|29|14
+*Cody Gakpo|Pays-Bas|A|27|18
+*Hugo Ekitike|France|A|24|22
+Víctor Muñoz|Espagne|A|23|23
+*Bradley Barcola|France|A|24|29
+Rio Ngumoha|Angleterre|A|18|73`},
+"Chelsea":{l:"PL",k:"che",p:`*Emiliano Martínez|Argentine|G|34|1
+Mike Penders|Belgique|G|21|39
+Marco Palestra|Italie|D|21|2
+*Wesley Fofana|France|D|26|3
+*Maxence Lacroix|France|D|26|5
+*Levi Colwill|Angleterre|D|23|6
+Jorrel Hato|Pays-Bas|D|20|21
+*Reece James|Angleterre|D|27|24
+*Malo Gusto|France|D|23|27
+Pep Chavarría|Espagne|D|28|29
+Josh Acheampong|Angleterre|D|20|34
+Valentín Barco|Argentine|M|22|4
+*Cole Palmer|Angleterre|M|24|10
+*Jordan Henderson|Angleterre|M|36|14
+*Morgan Rogers|Angleterre|M|24|17
+*Moisés Caicedo|Équateur|M|25|25
+Roméo Lavia|Belgique|M|22|45
+*Pedro Neto|Portugal|A|26|7
+*João Pedro|Brésil|A|25|9
+*Jamie Gittens|Angleterre|A|22|11
+*Danny Welbeck|Angleterre|A|36|18
+Emmanuel Emegha|Pays-Bas|A|23|22
+Geovany Quenda|Portugal|A|19|23
+*Estêvão|Brésil|A|19|41`},
+"Man United":{l:"PL",k:"mun",p:`*Senne Lammens|Belgique|G|24|1
+Karl Darlow|Pays de Galles|G|36|12
+*Diogo Dalot|Portugal|D|27|2
+*Noussair Mazraoui|Maroc|D|29|3
+*Matthijs de Ligt|Pays-Bas|D|27|4
+*Harry Maguire|Angleterre|D|33|5
+*Lisandro Martínez|Argentine|D|28|6
+*Patrick Dorgu|Danemark|D|22|13
+*Leny Yoro|France|D|21|15
+*Luke Shaw|Angleterre|D|31|23
+Ayden Heaven|Angleterre|D|20|26
+*Mason Mount|Angleterre|M|27|7
+*Bruno Fernandes|Portugal|M|32|8
+*Andrey Santos|Brésil|M|22|17
+*Youri Tielemans|Belgique|M|29|18
+*Carlos Baleba|Cameroun|M|22|20
+*Kobbie Mainoo|Angleterre|M|21|37
+*Marcus Rashford|Angleterre|A|29|9
+*Matheus Cunha|Brésil|A|27|10
+*Joshua Zirkzee|Pays-Bas|A|25|11
+*Amad Diallo|Côte d'Ivoire|A|24|16
+*Bryan Mbeumo|Cameroun|A|27|19
+*Benjamin Šeško|Slovénie|A|23|30`},
+"Tottenham":{l:"PL",k:"tot",p:`Antonín Kinský|Tchéquie|G|23|31
+Martin Dúbravka|Slovaquie|G|37|39
+*Andy Robertson|Écosse|D|32|3
+Tosin Adarabioyo|Angleterre|D|29|4
+*Marcos Senesi|Argentine|D|29|5
+Jan Paul van Hecke|Pays-Bas|D|26|6
+*Destiny Udogie|Italie|D|24|13
+*Pedro Porro|Espagne|D|27|23
+*Ben Davies|Pays de Galles|D|33|33
+*Micky van de Ven|Pays-Bas|D|25|37
+*Xavi Simons|Pays-Bas|M|23|7
+*Conor Gallagher|Angleterre|M|26|8
+*James Maddison|Angleterre|M|30|10
+*Archie Gray|Angleterre|M|20|14
+*Lucas Bergvall|Suède|M|20|15
+*Sandro Tonali|Italie|M|26|16
+Mateus Fernandes|Portugal|M|22|18
+*Rodrigo Bentancur|Uruguay|M|29|30
+*Mathys Tel|France|A|21|11
+*Sávio|Brésil|A|22|17
+*Dominic Solanke|Angleterre|A|29|19
+*Mohammed Kudus|Ghana|A|26|20
+*Dejan Kulusevski|Suède|A|26|21
+*Omar Marmoush|Égypte|A|27|22
+*Mykhailo Mudryk|Ukraine|A|25|27
+*Wilson Odobert|France|A|22|28`},
+"Newcastle":{l:"PL",k:"new",p:`*Nick Pope|Angleterre|G|34|1
+Lukáš Horníček|Tchéquie|G|24|21
+*Tino Livramento|Angleterre|D|24|2
+*Lewis Hall|Angleterre|D|22|3
+*Sven Botman|Pays-Bas|D|26|4
+*Fabian Schär|Suisse|D|35|5
+*Malick Thiaw|Allemagne|D|25|12
+*Dan Burn|Angleterre|D|34|33
+Amar Dedić|Bosnie|D|24|37
+Nico González (Newcastle)|Espagne|M|24|6
+*Joelinton|Brésil|M|30|7
+Aladji Bamba|France|M|20|8
+Sean Steur|Pays-Bas|M|18|14
+*Jacob Murphy|Angleterre|M|31|23
+Joe Willock|Angleterre|M|27|28
+Jacob Ramsey|Angleterre|M|25|41
+Lewis Miley|Angleterre|M|20|67
+*Yoane Wissa|RD Congo|A|30|9
+William Osula|Danemark|A|23|10
+*Harvey Barnes|Angleterre|A|29|11
+Bazoumana Touré|Côte d'Ivoire|A|20|17
+*Anthony Elanga|Suède|A|24|19
+*Matias Fernandez-Pardo|Belgique|A|21|20`},
+"Aston Villa":{l:"PL",k:"avl",p:`*Zion Suzuki|Japon|G|24|1
+Marco Bizot|Pays-Bas|G|35|40
+*Matty Cash|Pologne|D|29|2
+*Victor Lindelöf|Suède|D|32|3
+Taylor Harwood-Bellis|Angleterre|D|24|4
+*Tyrone Mings|Angleterre|D|33|5
+Matteo Ruggeri|Italie|D|24|13
+*Pau Torres|Espagne|D|29|14
+*Ian Maatsen|Pays-Bas|D|24|22
+*Aaron Wan-Bissaka|RD Congo|D|29|29
+*Ross Barkley|Angleterre|M|33|6
+*John McGinn|Écosse|M|32|7
+*Boubacar Kamara|France|M|27|8
+*Emiliano Buendía|Argentine|M|30|10
+*Amadou Onana|Belgique|M|25|24
+*Leon Goretzka|Allemagne|M|31|27
+João Gomes|Brésil|M|25|35
+*Johan Manzambi|Suisse|M|21|44
+*Nicolas Jackson|Sénégal|A|25|11
+*Alejandro Garnacho|Argentine|A|22|17
+*Tammy Abraham|Angleterre|A|29|18
+*Ibrahim Mbaye|Sénégal|A|18|19`},
+"Atlético":{l:"Liga",k:"atm",p:`Juan Musso|Argentine|G|32|1
+*Jan Oblak|Slovénie|G|33|13
+*Dávid Hancko|Slovaquie|D|29|17
+Marc Pubill|Espagne|D|23|18
+*Cristian Romero|Argentine|D|28|21
+*Álex Grimaldo|Espagne|D|31|22
+*Robin Le Normand|Espagne|D|30|24
+Obed Vargas|Mexique|M|21|3
+Rodri Mendoza|Espagne|M|21|4
+*Johnny Cardoso|États-Unis|M|25|5
+*Koke|Espagne|M|34|6
+*Lee Kang-in|Corée du Sud|M|25|7
+*Pablo Barrios|Espagne|M|23|8
+*Álex Baena|Espagne|M|25|10
+*Marcos Llorente|Espagne|M|31|14
+*Giuliano Simeone|Argentine|M|24|20
+*Morten Hjulmand|Danemark|M|27|23
+*Alexander Sørloth|Norvège|A|31|9
+*Ademola Lookman|Nigeria|A|29|11
+*Jonathan David|Canada|A|26|15
+*Julián Álvarez|Argentine|A|26|19`},
+"Inter":{l:"SA",k:"int",p:`Josep Martínez|Espagne|G|28|1
+*Ivan Provedel|Italie|G|32|49
+*John Stones|Angleterre|D|32|6
+*Manuel Akanji|Suisse|D|31|25
+*Benjamin Pavard|France|D|30|28
+Carlos Augusto|Brésil|D|27|30
+*Yann Aurel Bisseck|Allemagne|D|26|31
+*Federico Dimarco|Italie|D|29|32
+*Alessandro Bastoni|Italie|D|27|95
+*Djed Spence|Angleterre|D|26|99
+Aleksandar Stanković|Serbie|M|21|5
+*Piotr Zieliński|Pologne|M|32|7
+*Petar Sučić|Croatie|M|23|8
+*Luis Henrique|Brésil|M|25|11
+*Andy Diouf|France|M|23|17
+*Hakan Çalhanoğlu|Turquie|M|32|20
+*Curtis Jones|Angleterre|M|25|21
+*Henrikh Mkhitaryan|Arménie|M|37|22
+*Nicolò Barella|Italie|M|29|23
+*Marcus Thuram|France|A|29|9
+*Lautaro Martínez|Argentine|A|29|10
+*Ange-Yoan Bonny|Côte d'Ivoire|A|23|14
+*Pio Esposito|Italie|A|21|94`},
+"Milan":{l:"SA",k:"mil",p:`Pietro Terracciano|Italie|G|36|1
+*Mike Maignan|France|G|31|16
+*Pervis Estupiñán|Équateur|D|28|2
+Koni De Winter|Belgique|D|24|5
+*Fikayo Tomori|Angleterre|D|29|23
+*Strahinja Pavlović|Serbie|D|25|31
+Davide Bartesaghi|Italie|D|20|33
+Mario Gila|Espagne|D|26|34
+*Matteo Gabbia|Italie|D|27|46
+*Ruben Loftus-Cheek|Angleterre|M|30|8
+*Christian Pulisic|États-Unis|A|28|11
+*Adrien Rabiot|France|M|31|12
+*Luka Modrić|Croatie|M|41|14
+Omari Hutchinson|Angleterre|M|23|20
+*Diego Moreira|Belgique|M|22|22
+*Ardon Jashari|Suisse|M|24|30
+*Alexis Saelemaekers|Belgique|M|27|56
+*Yunus Musah|États-Unis|M|24|80
+*Gonçalo Ramos|Portugal|A|25|9
+*Samuel Chukwueze|Nigeria|A|27|21
+Francesco Camarda|Italie|A|18|73`},
+"Juventus":{l:"SA",k:"juv",p:`Kamil Grabara|Pologne|G|27|1
+*Guglielmo Vicario|Italie|G|30|25
+Zeki Çelik|Turquie|D|29|2
+*Bremer|Brésil|D|29|3
+*Federico Gatti|Italie|D|28|4
+Lloyd Kelly|Angleterre|D|28|6
+*Pierre Kalulu|France|D|26|15
+*Andrea Cambiaso|Italie|D|26|20
+*Daniele Rugani|Italie|D|32|24
+Jhon Lucumí|Colombie|D|28|26
+*Manuel Locatelli|Italie|M|28|5
+*Teun Koopmeiners|Pays-Bas|M|28|8
+*Douglas Luiz|Brésil|M|28|12
+Kerim Alajbegović|Bosnie|M|19|17
+*Khéphren Thuram|France|M|25|19
+*Weston McKennie|États-Unis|M|28|22
+*Pape Matar Sarr|Sénégal|M|24|29
+*Nico González (Juventus)|Argentine|A|28|31
+*Francisco Conceição|Portugal|A|24|7
+*Randal Kolo Muani|France|A|28|9
+*Kenan Yıldız|Turquie|A|21|10
+*Edon Zhegrova|Kosovo|A|27|11
+*Jérémie Boga|Côte d'Ivoire|A|29|13
+*Arkadiusz Milik|Pologne|A|32|14
+*Nick Woltemade|Allemagne|A|24|27`},
+"Naples":{l:"SA",k:"nap",p:`*Alex Meret|Italie|G|29|1
+*Vanja Milinković-Savić|Serbie|G|29|32
+*Alessandro Buongiorno|Italie|D|27|4
+*Benoît Badiashile|France|D|25|5
+*Amir Rrahmani|Kosovo|D|32|13
+Rafa Marín|Espagne|D|24|16
+*Mathías Olivera|Uruguay|D|29|17
+*Giovanni Di Lorenzo|Italie|D|33|22
+Sam Beukema|Pays-Bas|D|28|31
+*Leonardo Spinazzola|Italie|D|33|37
+*Billy Gilmour|Écosse|M|25|6
+*Scott McTominay|Écosse|M|30|8
+*Kevin De Bruyne|Belgique|M|35|11
+Antonio Vergara|Italie|M|23|26
+*Stanislav Lobotka|Slovaquie|M|32|68
+*André-Frank Zambo Anguissa|Cameroun|M|31|99
+*David Neres|Brésil|A|29|7
+*Rasmus Højlund|Danemark|A|23|19
+Lorenzo Lucca|Italie|A|26|20
+*Matteo Politano|Italie|A|33|21
+*Noa Lang|Pays-Bas|A|27|70`},
+"Roma":{l:"SA",k:"rom",p:`*Mile Svilar|Serbie|G|27|99
+Pierluigi Gollini|Italie|G|31|95
+Devyne Rensch|Pays-Bas|D|23|2
+Konstantinos Koulierakis|Grèce|D|23|3
+*Evan Ndicka|Côte d'Ivoire|D|27|5
+*Nahuel Molina|Argentine|D|28|20
+*Mario Hermoso|Espagne|D|31|22
+*Gianluca Mancini|Italie|D|30|23
+*Leonardo Balerdi|Argentine|D|27|26
+*Wesley|Brésil|D|23|43
+*Bryan Cristante|Italie|M|31|4
+*Lorenzo Pellegrini|Italie|M|30|7
+*Marten de Roon|Pays-Bas|M|35|15
+*Manu Koné|France|M|25|17
+Niccolò Pisilli|Italie|M|22|61
+*Rodrigo Mora|Portugal|M|19|86
+Santiago Castro|Argentine|A|22|9
+*Donyell Malen|Pays-Bas|A|27|14
+*Matías Soulé|Argentine|A|23|18
+*Paulo Dybala|Argentine|A|33|21`},
+"Bayern":{l:"BL",k:"bay",p:`*Manuel Neuer|Allemagne|G|40|1
+Jonas Urbig|Allemagne|G|23|40
+*Dayot Upamecano|France|D|28|2
+*Kim Min-jae|Corée du Sud|D|30|3
+*Jonathan Tah|Allemagne|D|30|4
+*Nathaniel Brown|Allemagne|D|23|11
+*Alphonso Davies|Canada|D|26|19
+*Hiroki Itō|Japon|D|27|21
+*Sacha Boey|France|D|26|23
+*Josip Stanišić|Croatie|D|26|44
+*Joshua Kimmich|Allemagne|M|31|6
+*Tom Bischof|Allemagne|M|21|8
+*Jamal Musiala|Allemagne|M|23|10
+*Konrad Laimer|Autriche|M|29|27
+*Ismael Saibari|Maroc|M|25|34
+*Lennart Karl|Allemagne|M|18|42
+*Aleksandar Pavlović|Allemagne|M|22|45
+*Serge Gnabry|Allemagne|A|31|7
+*Harry Kane|Angleterre|A|33|9
+*Luis Díaz|Colombie|A|29|14
+*Michael Olise|France|A|25|17`},
+"Dortmund":{l:"BL",k:"bvb",p:`*Gregor Kobel|Suisse|G|29|1
+*Waldemar Anton|Allemagne|D|30|3
+*Nico Schlotterbeck|Allemagne|D|27|4
+*Ramy Bensebaini|Algérie|D|31|5
+Joane Gadou|France|D|19|22
+*Daniel Svensson|Suède|D|24|24
+*Julian Ryerson|Norvège|D|29|26
+*Emre Can|Allemagne|M|32|23
+*Jobe Bellingham|Angleterre|M|21|7
+*Felix Nmecha|Allemagne|M|26|8
+*Carney Chukwuemeka|Autriche|M|23|17
+*Ethan Nwaneri|Angleterre|M|19|18
+Konstantinos Karetsas|Grèce|M|19|19
+*Marcel Sabitzer|Autriche|M|32|20
+*Joey Veerman|Pays-Bas|M|28|25
+Giannis Konstantelias|Grèce|M|23|45
+*Serhou Guirassy|Guinée|A|30|9
+*Maximilian Beier|Allemagne|A|24|14
+*Fábio Silva|Portugal|A|24|21`},
+"Leverkusen":{l:"BL",k:"b04",p:`*Mark Flekken|Pays-Bas|G|33|1
+*Facundo Medina|Argentine|D|27|2
+Miguel Gutiérrez|Espagne|D|25|3
+*Jarell Quansah|Angleterre|D|23|4
+*Loïc Badé|France|D|26|5
+*Edmond Tapsoba|Burkina Faso|D|27|12
+*Lucas Vázquez|Espagne|D|35|17
+*Guéla Doué|Côte d'Ivoire|D|24|20
+Equi Fernández|Argentine|M|24|6
+*Jonas Hofmann|Allemagne|M|34|7
+*Robert Andrich|Allemagne|M|32|8
+*Malik Tillman|États-Unis|M|24|10
+*Aleix García|Espagne|M|29|24
+*Ibrahim Maza|Algérie|M|21|30
+*Martin Terrier|France|A|29|11
+*Patrik Schick|Tchéquie|A|30|14
+*Moussa Diaby|France|A|27|19
+*Victor Boniface|Nigeria|A|26|22
+*Nathan Tella|Nigeria|A|27|23
+*Eliesse Ben Seghir|Maroc|A|21|29
+Christian Kofane|Cameroun|A|20|35`},
+"Leipzig":{l:"BL",k:"rbl",p:`*Maarten Vandevoordt|Belgique|G|24|26
+Maxime Estève|France|D|24|3
+*Willi Orbán|Hongrie|D|34|4
+*Lukas Klostermann|Allemagne|D|30|16
+*Ridle Baku|Allemagne|D|28|17
+*David Raum|Allemagne|D|28|22
+*Castello Lukeba|France|D|24|23
+*Benjamin Henrichs|Allemagne|D|29|39
+Ezechiel Banzuzi|RD Congo|M|21|6
+Assan Ouédraogo|Allemagne|M|20|8
+*Brajan Gruda|Allemagne|M|22|10
+*Nicolas Seiwald|Autriche|M|25|13
+*Christoph Baumgartner|Autriche|M|27|14
+Rocco Reitz|Allemagne|M|24|20
+*Neil El Aynaoui|Maroc|M|25|21
+*Antonio Nusa|Norvège|A|21|7
+*Marc Guiu|Espagne|A|20|9
+*Johan Bakayoko|Belgique|A|23|11
+*Christopher Nkunku|France|A|29|28
+Rômulo|Brésil|A|24|40`}};
+const LIG={L1:"Ligue 1",PL:"Premier League",Liga:"Liga",SA:"Serie A",BL:"Bundesliga"};
+/* Légendes : "Nom|pays|poste|année d'arrivée au club|numéro emblématique" */
+const LEG={PSG:`Zlatan Ibrahimović|Suède|A|2012|10
+Thiago Silva|Brésil|D|2012|2
+Edinson Cavani|Uruguay|A|2013|9
+Pauleta|Portugal|A|2003|9
+Ronaldinho|Brésil|M|2001|10
+Raí|Brésil|M|1993|10
+Marco Verratti|Italie|M|2012|6
+Blaise Matuidi|France|M|2011|14
+Ángel Di María|Argentine|A|2015|11
+Neymar|Brésil|A|2017|10`,OM:`Didier Drogba|Côte d'Ivoire|A|2003|11
+Jean-Pierre Papin|France|A|1986|9
+Steve Mandanda|France|G|2007|30
+Dimitri Payet|France|M|2013|10
+Mathieu Valbuena|France|M|2006|28
+Franck Ribéry|France|M|2005|7
+Mamadou Niang|Sénégal|A|2005|11
+André-Pierre Gignac|France|A|2010|10`,Lyon:`Juninho|Brésil|M|2001|8
+Grégory Coupet|France|G|1997|1
+Sidney Govou|France|A|2000|14
+Alexandre Lacazette|France|A|2010|10
+Cris|Brésil|D|2004|3
+Hugo Lloris|France|G|2008|1
+Nabil Fekir|France|M|2013|18`,Monaco:`Radamel Falcao|Colombie|A|2013|9`,Lille:`Eden Hazard|Belgique|M|2007|10
+Rio Mavuba|France|M|2008|24
+Yohan Cabaye|France|M|2004|7
+Gervinho|Côte d'Ivoire|A|2009|27`,"Barça":`Lionel Messi|Argentine|A|2004|10
+Xavi|Espagne|M|1998|6
+Andrés Iniesta|Espagne|M|2002|8
+Carles Puyol|Espagne|D|1999|5
+Samuel Eto'o|Cameroun|A|2004|9
+Gerard Piqué|Espagne|D|2008|3
+Luis Suárez|Uruguay|A|2014|9
+Éric Abidal|France|D|2007|22
+Samuel Umtiti|France|D|2016|23`,Real:`Zinédine Zidane|France|M|2001|5
+Cristiano Ronaldo|Portugal|A|2009|7
+Iker Casillas|Espagne|G|1999|1
+Raúl|Espagne|A|1994|7
+Roberto Carlos|Brésil|D|1996|3
+Sergio Ramos|Espagne|D|2005|4
+Karim Benzema|France|A|2009|9
+Luka Modrić|Croatie|M|2012|10
+Raphaël Varane|France|D|2011|5
+Claude Makélélé|France|M|2000|24
+Toni Kroos|Allemagne|M|2014|8
+Marcelo|Brésil|D|2007|12
+David Beckham|Angleterre|M|2003|23
+Ronaldo Nazário|Brésil|A|2002|9
+Luís Figo|Portugal|M|2000|10
+Casemiro|Brésil|M|2013|14`,
+"Arsenal":`Thierry Henry|France|A|1999|14
+Dennis Bergkamp|Pays-Bas|A|1995|10
+Patrick Vieira|France|M|1996|4
+Robert Pirès|France|M|2000|7
+Cesc Fàbregas|Espagne|M|2003|4
+Tony Adams|Angleterre|D|1983|6
+Robin van Persie|Pays-Bas|A|2004|10
+Mesut Özil|Allemagne|M|2013|11
+Laurent Koscielny|France|D|2010|6
+Bacary Sagna|France|D|2007|3`,
+"Man City":`Sergio Agüero|Argentine|A|2011|10
+Vincent Kompany|Belgique|D|2008|4
+David Silva|Espagne|M|2010|21
+Yaya Touré|Côte d'Ivoire|M|2010|42
+Fernandinho|Brésil|M|2013|25
+Riyad Mahrez|Algérie|A|2018|26
+Kevin De Bruyne|Belgique|M|2015|17
+Ederson|Brésil|G|2017|31`,
+"Liverpool":`Steven Gerrard|Angleterre|M|1998|8
+Mohamed Salah|Égypte|A|2017|11
+Sadio Mané|Sénégal|A|2016|10
+Roberto Firmino|Brésil|A|2015|9
+Fernando Torres|Espagne|A|2007|9
+Jamie Carragher|Angleterre|D|1997|23
+Michael Owen|Angleterre|A|1997|10
+Xabi Alonso|Espagne|M|2004|14
+Kenny Dalglish|Écosse|A|1977|7`,
+"Chelsea":`Frank Lampard|Angleterre|M|2001|8
+John Terry|Angleterre|D|1998|26
+Petr Čech|Tchéquie|G|2004|1
+N'Golo Kanté|France|M|2016|7
+Gianfranco Zola|Italie|A|1996|25
+Ashley Cole|Angleterre|D|2006|3
+César Azpilicueta|Espagne|D|2012|28
+Marcel Desailly|France|D|1998|6`,
+"Man United":`Éric Cantona|France|A|1992|7
+Wayne Rooney|Angleterre|A|2004|10
+Ryan Giggs|Pays de Galles|M|1991|11
+Paul Scholes|Angleterre|M|1994|18
+Rio Ferdinand|Angleterre|D|2002|5
+Nemanja Vidić|Serbie|D|2006|15
+Peter Schmeichel|Danemark|G|1991|1
+Edwin van der Sar|Pays-Bas|G|2005|1
+Patrice Évra|France|D|2006|3
+Roy Keane|Irlande|M|1993|16
+David de Gea|Espagne|G|2011|1`,
+"Tottenham":`Harry Kane|Angleterre|A|2011|10
+Gareth Bale|Pays de Galles|A|2007|11
+Son Heung-min|Corée du Sud|A|2015|7
+Ledley King|Angleterre|D|1999|26`,
+"Newcastle":`Alan Shearer|Angleterre|A|1996|9
+David Ginola|France|M|1995|14
+Shay Given|Irlande|G|1997|1`,
+"Atlético":`Antoine Griezmann|France|A|2014|7
+Diego Godín|Uruguay|D|2010|2
+Diego Forlán|Uruguay|A|2007|7
+Filipe Luís|Brésil|D|2010|3`,
+"Inter":`Javier Zanetti|Argentine|D|1995|4
+Wesley Sneijder|Pays-Bas|M|2009|10
+Diego Milito|Argentine|A|2009|22
+Samir Handanović|Slovénie|G|2012|1
+Esteban Cambiasso|Argentine|M|2004|19
+Maicon|Brésil|D|2006|13
+Marco Materazzi|Italie|D|2001|23
+Lúcio|Brésil|D|2009|6`,
+"Milan":`Paolo Maldini|Italie|D|1985|3
+Franco Baresi|Italie|D|1978|6
+Kaká|Brésil|M|2003|22
+Andriy Shevchenko|Ukraine|A|1999|7
+Andrea Pirlo|Italie|M|2001|21
+Filippo Inzaghi|Italie|A|2001|9
+Marco van Basten|Pays-Bas|A|1987|9
+Ruud Gullit|Pays-Bas|A|1987|10
+Gennaro Gattuso|Italie|M|1999|8
+Alessandro Nesta|Italie|D|2002|13
+Clarence Seedorf|Pays-Bas|M|2002|10`,
+"Juventus":`Alessandro Del Piero|Italie|A|1993|10
+Gianluigi Buffon|Italie|G|2001|1
+Giorgio Chiellini|Italie|D|2005|3
+Pavel Nedvěd|Tchéquie|M|2001|11
+Michel Platini|France|M|1982|10
+David Trezeguet|France|A|2000|17
+Lilian Thuram|France|D|2001|21
+Claudio Marchisio|Italie|M|2006|8
+Leonardo Bonucci|Italie|D|2010|19
+Paul Pogba|France|M|2012|10`,
+"Naples":`Diego Maradona|Argentine|M|1984|10
+Marek Hamšík|Slovaquie|M|2007|17
+Dries Mertens|Belgique|A|2013|14
+Lorenzo Insigne|Italie|A|2010|24
+Kalidou Koulibaly|Sénégal|D|2014|26
+Victor Osimhen|Nigeria|A|2020|9`,
+"Roma":`Francesco Totti|Italie|A|1993|10
+Daniele De Rossi|Italie|M|2001|16
+Cafu|Brésil|D|1997|2
+Gabriel Batistuta|Argentine|A|2000|18
+Vincenzo Montella|Italie|A|1999|9
+Radja Nainggolan|Belgique|M|2014|4
+Edin Džeko|Bosnie|A|2015|9`,
+"Bayern":`Thomas Müller|Allemagne|A|2008|25
+Robert Lewandowski|Pologne|A|2014|9
+Arjen Robben|Pays-Bas|A|2009|10
+Philipp Lahm|Allemagne|D|2002|21
+Bastian Schweinsteiger|Allemagne|M|2002|31
+Oliver Kahn|Allemagne|G|1994|1
+Bixente Lizarazu|France|D|1997|3
+Gerd Müller|Allemagne|A|1964|9
+Willy Sagnol|France|D|2000|2
+David Alaba|Autriche|D|2010|27
+Jérôme Boateng|Allemagne|D|2011|17`,
+"Dortmund":`Marco Reus|Allemagne|A|2012|11
+Mats Hummels|Allemagne|D|2008|15
+Roman Weidenfeller|Allemagne|G|2002|1
+Pierre-Emerick Aubameyang|Gabon|A|2013|17
+Jakub Błaszczykowski|Pologne|M|2007|16
+Łukasz Piszczek|Pologne|D|2010|26
+Shinji Kagawa|Japon|M|2010|23`,
+"Leverkusen":`Michael Ballack|Allemagne|M|1999|13
+Stefan Kießling|Allemagne|A|2006|11
+Simon Rolfes|Allemagne|M|2005|6
+Granit Xhaka|Suisse|M|2023|34`,
+"Leipzig":`Timo Werner|Allemagne|A|2016|11
+Emil Forsberg|Suède|M|2015|10
+Yussuf Poulsen|Danemark|A|2013|9`};
+const FIX=[["2027-01-02T17:00","Brest – OM"],["2027-01-02T21:00","Espanyol – Barça"],["2027-01-03T15:00","Le Mans – Lyon"],["2027-01-03T16:15","Real – Getafe"],["2027-01-03T20:45","Lens – PSG"],["2027-01-09T21:00","Concarneau – PSG"],["2027-01-10T21:00","Osasuna – Barça"],["2027-01-15T20:45","OM – Lille"],["2027-01-16T17:15","Angers – PSG"],["2027-01-17T20:45","Lyon – Lorient"],["2027-01-20T21:00","Côme – PSG"],["2027-01-21T21:00","Celtic – OM"],["2027-01-23T20:45","PSG – Auxerre"],["2027-01-27T21:00","PSG – Galatasaray"],["2027-01-27T21:00","Barça – Côme"],["2027-01-28T21:00","OM – Anderlecht"],["2027-01-30T17:15","Monaco – PSG"],["2027-01-31T17:15","OM – Troyes"],["2027-01-31T20:45","Lyon – Lille"],["2027-02-07T20:45","PSG – OM"]];
+/* ==== FIN DES DONNÉES ==== */
+const AF="Gabon,Égypte,Guinée,Burkina Faso,Maroc,Algérie,Sénégal,Ghana,Nigeria,Angola,Côte d'Ivoire,RD Congo,Mali,Cameroun".split(","),AM="Canada,Mexique,Brésil,Argentine,Équateur,Uruguay,États-Unis,Colombie".split(","),AS="Corée du Sud,Ouzbékistan,Japon,Indonésie,Arabie saoudite,Jordanie".split(",");
+const cont=n=>AF.includes(n)?1:AM.includes(n)?2:AS.includes(n)?3:0;
+const POS={G:"Gardien",D:"Défense",M:"Milieu",A:"Attaque"};
+const P=[];for(const c in CLUBS)CLUBS[c].p.split("\n").forEach(s=>{const[n,pa,po,a,nu]=s.split("|");P.push({star:n[0]=="*",n:n.replace("*",""),pa,po,a:+a,nu:+nu,c,l:CLUBS[c].l})});
+const PL=P,LG=[];for(const c in LEG)LEG[c].split("\n").forEach(s=>{const[n,pa,po,a,nu]=s.split("|");LG.push({star:true,n,pa,po,a:+a,nu:+nu,c,l:CLUBS[c].l})});const pool=()=>mode=="leg"?LG:PL;
+const $=i=>document.getElementById(i),norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ø/gi,"o").replace(/ł/gi,"l").replace(/ß/g,"ss").toLowerCase(),esc=s=>s.replace(/[&<>"']/g,m=>"&#"+m.charCodeAt()+";");
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+// ordre du jour : mélange fixe, jamais deux fois le même club de suite
+const order=(()=>{let s=2027;const r=()=>(s=(s*1103515245+12345)%2147483648)/2147483648;const a=P.filter(p=>p.star);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ for(let i=1;i<a.length;i++)if(a[i].c==a[i-1].c){const j=a.findIndex((x,k)=>k>i&&x.c!=a[i].c);if(j>0)[a[i],a[j]]=[a[j],a[i]]}
+ const first=["Olivier Giroud","Erling Haaland","Vitinha","Lautaro Martínez","Jude Bellingham","Harry Kane","Bukayo Saka","Corentin Tolisso","Lamine Yamal","Kevin De Bruyne","Amine Gouiri","Florian Wirtz","Luka Modrić","Kylian Mbappé"];return[...first.map(n=>a.find(p=>p.n==n)),...a.filter(p=>!first.includes(p.n))]})();
+const dayNo=()=>{const d=new Date();return Math.max(0,Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(...START))/864e5))};
+let mode="day",day=dayNo(),target,g=[],over=false,sel=0,list=[],stats=load("qpm-stats",{j:0,g:0,s:0,m:0,last:-1});
+const KIT={psg:["#0d2350","#fff",'<rect x="-22" y="-90" width="44" height="210" fill="#d9223a"/><path d="M-27-90h5V120h-5zM22-90h5V120h-5z" fill="#fff"/>'],om:["#f6fbff","#1f9ad6",'<path d="M-130-90h70v60h-70zM60-90h70v60H60z" fill="#35aee2"/><rect x="-80" y="84" width="160" height="30" fill="#35aee2"/>'],ol:["#fafafa","#14306e",'<rect x="-60" y="-90" width="20" height="210" fill="#d9223a"/><rect x="-40" y="-90" width="20" height="210" fill="#1c3f94"/>'],asm:["#c9152e","#fff",'<path d="M-130-90H60L-130 130Z" fill="#fff"/>'],losc:["#d81f35","#fff",'<path d="M-130-90h50v60h-50zM80-90h50v60H80z" fill="#1b2347"/><rect x="-80" y="88" width="160" height="26" fill="#1b2347"/>'],bar:["#1a3f91","#ffd34d",'<path d="M-65-90h28V120h-28zM-14-90h28V120h-28zM37-90h28V120H37zM-125-90h20V60h-20zM105-90h20V60h-20z" fill="#a01a48"/>'],rcl:["#ffd23c","#1b1b1f",'<path d="M-60-90h24V120h-24zM-12-90h24V120h-24zM36-90h24V120H36z" fill="#d8232f"/>'],srfc:["#d9222f","#fff",'<path d="M-130-90h62v210h-62zM68-90h62v210H68z" fill="#17181b"/>'],pfc:["#1d2a5b","#fff",'<path d="M-130-6h260v26h-260z" fill="#7fb2e5"/>'],rma:["#fdfdfd","#3c2a78",'<path d="M-130-6l50 30v12l-50-30zM130-6L80 24v12l50-30z" fill="#6d55b8"/><rect x="-80" y="94" width="160" height="7" fill="#6d55b8"/>'],
+ars:["#db1f2f","#fff",'<path d="M-130-90h50v210h-50zM80-90h50v210H80z" fill="#fff"/>'],mci:["#8cc5ec","#fff",'<path d="M-130-90h50v14h-50zM80-90h50v14H80z" fill="#1c2c5b"/><rect x="-80" y="98" width="160" height="16" fill="#1c2c5b"/>'],liv:["#c4122f","#fff",'<rect x="-80" y="100" width="160" height="6" fill="#f1e6c8"/><path d="M-130 8h50v7h-50zM80 8h50v7H80z" fill="#f1e6c8"/>'],che:["#1546b0","#fff",'<rect x="-80" y="96" width="160" height="9" fill="#fff"/><path d="M-130 4h50v9h-50zM80 4h50v9H80z" fill="#fff"/>'],mun:["#d6202b","#fff",'<path d="M-130-6h50v26h-50zM80-6h50v26H80z" fill="#17181b"/><rect x="-80" y="92" width="160" height="22" fill="#17181b"/>'],tot:["#fbfcfe","#17224d",'<path d="M-130-90h50v210h-50zM80-90h50v210H80z" fill="#17224d"/>'],new:["#17181b","#fff",'<path d="M-68-90h26V120h-26zM-13-90h26V120h-26zM42-90h26V120H42zM-125-90h22V60h-22zM103-90h22V60h-22z" fill="#fbfbfb"/>'],avl:["#7a1636","#fff",'<path d="M-130-90h50v210h-50zM80-90h50v210H80z" fill="#9ccbea"/>'],atm:["#fbfbfb","#1d2f6f",'<path d="M-80-90h23V120h-23zM-34-90h23V120h-23zM11-90h23V120H11zM57-90h23V120H57zM-125-90h20V60h-20zM105-90h20V60h-20z" fill="#d2232f"/>'],int:["#1550a8","#fff",'<path d="M-66-90h28V120h-28zM-14-90h28V120h-28zM38-90h28V120H38zM-125-90h20V60h-20zM105-90h20V60h-20z" fill="#111318"/>'],mil:["#c81d2e","#fff",'<path d="M-66-90h28V120h-28zM-14-90h28V120h-28zM38-90h28V120H38zM-125-90h20V60h-20zM105-90h20V60h-20z" fill="#111318"/>'],juv:["#15161a","#ffd34d",'<path d="M-50-90h30V120h-30zM20-90h30V120H20zM-105-90h22V60h-22zM83-90h22V60H83z" fill="#fbfbfb"/>'],nap:["#1c93d6","#fff",'<path d="M-130 2h50v10h-50zM80 2h50v10H80zM-80 98H80v10H-80z" fill="#fff"/>'],rom:["#8c1a2c","#f4b53b",'<path d="M-130 2h50v11h-50zM80 2h50v11H80zM-80 97H80v11H-80z" fill="#f09a2c"/>'],bay:["#d81a32","#fff",'<path d="M-46-90h7V120h-7zM39-90h7V120h-7zM-130 4h50v8h-50zM80 4h50v8H80z" fill="#fff"/>'],bvb:["#fbe122","#15161a",'<path d="M-130-90h50v210h-50zM80-90h50v210H80z" fill="#15161a"/>'],b04:["#17181c","#fff",'<path d="M-52-90h22V120h-22zM30-90h22V120H30z" fill="#dc2430"/><path d="M-130 0h50v12h-50zM80 0h50v12H80z" fill="#dc2430"/>'],rbl:["#fbfbfc","#d3203f",'<path d="M-130-90h50v210h-50zM80-90h50v210H80z" fill="#d3203f"/><rect x="-80" y="100" width="160" height="8" fill="#17224d"/>']};
+function shirt(){const f=k=>over||g.some(p=>p[k]===target[k]),c=f("c"),k=c?KIT[CLUBS[target.c].k]:["#4c6a86","#dcebf8",""];
+ $("kit").innerHTML=`<rect x="-130" y="-90" width="260" height="220" fill="${k[0]}"/>${k[2]}`;for(const i of["snum","sname"]){const e=$(i);e.setAttribute("fill",k[1]);e.setAttribute("stroke",c?k[0]:"none");e.setAttribute("stroke-width",i=="snum"?5:3);e.setAttribute("paint-order","stroke")}
+ $("snum").textContent=f("nu")?target.nu:"?";const sn=target.n.replace(/ \(.*/,""),nm=over?sn.split(" ").slice(sn.includes(" ")?1:0).join(" "):"";$("sname").textContent=nm;$("sname").setAttribute("font-size",nm.length>11?18:24)}
+const cmp=p=>{const t=target,d=(k,m)=>p[k]==t[k]?"ok":Math.abs(p[k]-t[k])<m?"near":"no";return[["Club",p.c,p.c==t.c?"ok":p.l==t.l?"near":"no"],["Pays",p.pa,p.pa==t.pa?"ok":cont(p.pa)==cont(t.pa)?"near":"no"],["Poste",POS[p.po],p.po==t.po?"ok":"no"],[mode=="leg"?"Année":"Âge",p.a+(p.a==t.a?"":t.a>p.a?" ▲":" ▼"),d("a",3)],["N°",p.nu+(p.nu==t.nu?"":t.nu>p.nu?" ▲":" ▼"),d("nu",3)]]};
+const word={ok:"exact",near:"proche",no:"non"},emo={ok:"🔵",near:"🟡",no:"⚫"};
+const grid=()=>g.map(p=>cmp(p).map(c=>emo[c[2]]).join("")).join("\n");
+const CO=["Europe","Afrique","Amérique","Asie"];
+function decode(p){const t=target,c=cmp(p),leg=mode=="leg",T=[c[0][2]=="ok"?`Club : c'est bien ${p.c}.`:c[0][2]=="near"?`Club : pas ${p.c}, mais un autre club de ${LIG[p.l]}.`:`Club : ni ${p.c}, ni la ${LIG[p.l]}.`,
+ c[1][2]=="ok"?`Pays : c'est bien ça, ${p.pa}.`:c[1][2]=="near"?`Pays : pas ${p.pa}, mais même continent (${CO[cont(p.pa)]}).`:`Pays : ni ${p.pa}, ni le même continent.`,
+ c[2][2]=="ok"?`Poste : le bon, ${POS[p.po].toLowerCase()}.`:`Poste : pas ${POS[p.po].toLowerCase()}.`,
+ leg?p.a==t.a?`Année : arrivé la même année, ${p.a}.`:`Année : arrivé ${t.a>p.a?"après":"avant"} ${p.a}${c[3][2]=="near"?", à 2 ans près au plus":""}.`:p.a==t.a?`Âge : le même, ${p.a} ans.`:`Âge : il a ${t.a>p.a?"plus":"moins"} de ${p.a} ans${c[3][2]=="near"?", à 2 ans près au plus":""}.`,
+ p.nu==t.nu?`Numéro : c'est le ${p.nu}.`:`Numéro : plus ${t.nu>p.nu?"grand":"petit"} que ${p.nu}${c[4][2]=="near"?", à 2 près au plus":""}.`];return T.map((s,i)=>`<li><i class="k ${c[i][2]}"></i><span>${esc(s)}</span></li>`).join("")}
+function help(){$("rows").after($("dec"));const n=g.length,leg=mode=="leg";$("how").hidden=n>0||over;$("key").hidden=!n;$("dec").hidden=!n||over;if(n&&!over)$("declist").innerHTML=decode(g[n-1]);
+ $("how").innerHTML=`<h2>Comment lire les couleurs</h2><p>Tu proposes un joueur. Les couleurs ne parlent pas de lui : elles disent s'il <b>ressemble au joueur mystère</b>.</p><ul><li><i class="k ok"></i><span><b>Bleu : exact.</b> Le joueur mystère a la même chose.</span></li><li><i class="k near"></i><span><b>Jaune : proche.</b> Club : même championnat. Pays : même continent. ${leg?"Année d'arrivée":"Âge"} et numéro : 1 ou 2 d'écart.</span></li><li><i class="k no"></i><span><b>Bleu nuit : raté.</b> Rien à voir.</span></li></ul><h2 style="margin-top:16px">Un exemple</h2><p>Imagine que le joueur mystère soit <b>${leg?"Abidal":"Koundé"}</b>. Toi, tu ne le sais pas et tu proposes <b>${leg?"Zidane":"Mbappé"}</b>.</p><p class="lab">Le joueur mystère (caché)</p><div class="cells">${(leg?["Barça","France","Défense","2007","22"]:["Barça","France","Défense","28","23"]).map((v,i)=>`<div class="c hid"><small>${["Club","Pays","Poste",leg?"Année":"Âge","N°"][i]}</small>${v}</div>`).join("")}</div><p class="lab">Ta proposition, comparée à lui</p><div class="cells">${(leg?[["Real","near"],["France","ok"],["Milieu","no"],["2001 ▲","no"],["5 ▲","no"]]:[["Real","near"],["France","ok"],["Attaque","no"],["28","ok"],["10 ▲","no"]]).map((c,i)=>`<div class="c ${c[1]}"><small>${["Club","Pays","Poste",leg?"Année":"Âge","N°"][i]}</small>${c[0]}</div>`).join("")}</div><p style="margin:0"><b>Pourquoi le Real est en jaune ?</b> Parce que le joueur mystère joue au Barça : ce n'est pas le même club, mais c'est le même championnat, la Liga. S'il jouait au Real, la case serait bleue.</p>`}
+function draw(){help();const won=g.includes(target);shirt();
+ $("rows").innerHTML=g.map(p=>`<div class="row"><b>${esc(p.n)}</b><div class="cells">${cmp(p).map(c=>`<div class="c ${c[2]}${c[1].split(/[ -]/).some(w=>w.length>8)?" lg":""}" aria-label="${c[0]} ${esc(c[1])}, ${word[c[2]]}"><small>${c[0]}</small>${esc(c[1])}</div>`).join("")}</div></div>`).reverse().join("");$("rows").firstElementChild?.after($("dec"));
+ $("f").hidden=over;$("left").hidden=over;$("left").textContent=g.length?`Encore ${6-g.length} essai${6-g.length>1?"s":""}`:mode=="leg"?"Six essais. Des légendes des 5 grands championnats.":`Six essais. Commence par un joueur de l'un des ${Object.keys(CLUBS).length} clubs.`;
+ const h=!over&&g.length>=4;$("hint").hidden=!h;if(h)$("hint").textContent=`Coup de pouce : son nom commence par « ${target.n[0]} » et compte ${target.n.replace(/ \(.*/,"").replace(/[^\p{L}]/gu,"").length} lettres.`;
+ $("sub").textContent=mode=="day"?`Joueur mystère n° ${day+1}`:mode=="leg"?"Légendes, sans limite":"Entraînement, sans limite";$("free").hidden=mode=="day";$("mday").setAttribute("aria-pressed",mode=="day");$("mfree").setAttribute("aria-pressed",mode=="free");$("mleg").setAttribute("aria-pressed",mode=="leg");
+ if(!over){$("end").innerHTML="";return}
+ const s=stats,pc=s.j?Math.round(100*s.g/s.j):0;
+ $("end").innerHTML=`<section class="end"><div class="big">${won?["Du premier coup !","Quel œil !","Bien joué !","Bien joué !","Ça passe !","Sur le fil !"][g.length-1]:"Raté pour cette fois"}</div><p>C'était <b>${esc(target.n.replace(/ \(.*/,""))}</b>, le n° ${target.nu} (${esc(target.c)}${mode=="leg"?", arrivé en "+target.a:""}).</p><div class="grid" aria-hidden="true">${grid().replace(/\n/g,"<br>")}</div>${mode=="day"?`<div class="stats"><div><b>${s.j}</b><span>joués</span></div><div><b>${pc} %</b><span>trouvés</span></div><div><b>${s.s}</b><span>série</span></div><div><b>${s.m}</b><span>record</span></div></div>`:""}<div class="acts"><button class="cta" id="share">Copier mon score</button><button class="sec" id="pic">Voir mon image de score</button><div id="card" hidden></div><a class="sec" href="${APP}">En débattre sur Talk Foot</a><button id="more" style="background:#d9efff">${mode=="day"?"Continuer en mode libre":"Un autre joueur"}</button></div>${mode=="day"?`<p style="margin-bottom:0">Prochain joueur dans <b id="cd"></b></p>`:""}</section>`;
+ $("share").onclick=async e=>{const url=/^https?:/.test(location.protocol)&&!/claude/.test(location.hostname)?location.origin+location.pathname:APP,t=`Qui porte ce maillot ? ${mode=="day"?"n° "+(day+1):mode=="leg"?"(légendes)":"(libre)"} : ${won?g.length:"X"}/6\n${grid()}\n${url}`;try{await navigator.clipboard.writeText(t);e.target.textContent="Copié, colle-le où tu veux"}catch{const a=document.createElement("textarea");a.value=t;a.rows=8;a.readOnly=true;a.style.cssText="width:100%;padding:10px;font-size:16px;color:#061222;background:#fff";e.target.replaceWith(a);a.select()}};
+ $("pic").onclick=async()=>{await document.fonts.ready;const c=document.createElement("canvas"),W=c.width=1080,H=c.height=700+g.length*108,x=c.getContext("2d"),G=x.createLinearGradient(0,0,0,H);G.addColorStop(0,"#04182c");G.addColorStop(1,"#0b4470");x.fillStyle=G;x.fillRect(0,0,W,H);x.fillStyle="#ffffff14";for(const[a,b]of[[90,1],[990,-1]]){x.beginPath();x.moveTo(a,0);x.lineTo(a+b*420,H);x.lineTo(a-b*380,H);x.fill()}x.fillStyle="#ff3b3b";x.fillRect(0,H-150,W,150);const T=(t,y,s,f,col)=>{x.font=`${s}px ${f}`;x.fillStyle=col;x.textAlign="center";while(x.measureText(t).width>960)x.font=`${s-=4}px ${f}`;x.fillText(t,W/2,y)},B='"Bebas Neue",Impact,sans-serif',M="Manrope,sans-serif";T("Qui porte ce maillot ?",170,112,B,"#fff");T(mode=="day"?"Joueur mystère n° "+(day+1):mode=="leg"?"Mode Légendes":"Mode libre",240,40,M,"#a9c2da");T(won?`Trouvé en ${g.length} essai${g.length>1?"s":""}`:"Pas trouvé, cette fois",410,130,B,won?"#7cc8ff":"#ffc247");const S=118,top=490;g.forEach((p,i)=>cmp(p).forEach((q,j)=>{x.fillStyle={ok:"#7cc8ff",near:"#ffc247",no:"#24496c"}[q[2]];x.beginPath();x.roundRect(W/2-(5*S)/2+j*S+8,top+i*108,S-16,92,20);x.fill()}));T("Et toi, en combien ?",H-52,76,B,"#fff");const im=new Image;im.src=c.toDataURL("image/png");im.alt="Mon score au joueur mystère";im.style.cssText="width:100%;border-radius:18px;display:block";$("card").replaceChildren(im,Object.assign(document.createElement("p"),{textContent:"Appuie longtemps sur l'image pour l'enregistrer. Le nom du joueur n'apparaît pas."}));$("card").hidden=false;$("pic").hidden=true};
+ $("more").onclick=()=>start(mode=="leg"?"leg":"free");tick()}
+function tick(){const e=$("cd");if(mode=="day"&&dayNo()!=day)return start("day");if(!e)return;const n=new Date(),m=Math.ceil((new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n)/6e4);e.textContent=`${Math.floor(m/60)} h ${String(m%60).padStart(2,"0")}`}setInterval(tick,2e4);
+function guess(p){if(over||g.includes(p))return;g.push(p);if(p==target||g.length==6){over=true;if(mode=="day"&&stats.last!=day){const w=p==target;stats={j:stats.j+1,g:stats.g+w,s:w?(stats.last==day-1?stats.s:0)+1:0,last:day,m:0+stats.m};stats.m=Math.max(stats.m,stats.s);save("qpm-stats",stats)}}
+ if(mode=="day")save("qpm-day",{d:day,g:g.map(x=>x.n)});$("q").value="";close();draw();if(over)$("end").scrollIntoView({block:"center"})}
+function start(m){mode=m;opts();g=[];over=false;if(m=="day"){day=dayNo();target=order[day%order.length];const s=load("qpm-day",{});if(s.d==day)g=s.g.map(n=>P.find(p=>p.n==n)).filter(Boolean)}else{const v=$("club").value,a=pool().filter(p=>p.star&&p!=target&&(v=="*"||p.c==v||p.l==v));target=a[Math.floor(Math.random()*a.length)]}
+ over=g.includes(target)||g.length>5;$("q").value="";close();draw()}
+function close(){$("sug").hidden=true;$("q").setAttribute("aria-expanded","false");$("q").removeAttribute("aria-activedescendant");list=[]}
+function suggest(){const v=norm($("q").value.trim());if(!v)return close();const sc=p=>{const n=norm(p.n);return n.startsWith(v)?0:n.split(/[ -]/).some(w=>w.startsWith(v))?1:n.includes(v)?2:norm(p.c).startsWith(v)?3:9};
+ list=pool().filter(p=>!g.includes(p)&&sc(p)<9).sort((a,b)=>sc(a)-sc(b)).slice(0,25);sel=0;$("sug").innerHTML=list.length?list.map((p,i)=>`<li role="option" id="o${i}" aria-selected="${!i}">${esc(p.n)}<span>${esc(p.c)}</span></li>`).join(""):`<li>Aucun joueur trouvé dans ces clubs</li>`;$("sug").hidden=false;$("q").setAttribute("aria-expanded","true");mark()}
+function mark(){[...$("sug").children].forEach((e,i)=>{e.setAttribute("aria-selected",i==sel);if(i==sel){e.scrollIntoView({block:"nearest"});if(list.length)$("q").setAttribute("aria-activedescendant","o"+i)}})}
+$("q").oninput=suggest;$("q").onkeydown=e=>{if(!list.length)return;if(e.key=="ArrowDown"||e.key=="ArrowUp"){e.preventDefault();sel=(sel+(e.key=="ArrowDown"?1:-1)+list.length)%list.length;mark()}if(e.key=="Escape")close()};
+$("sug").onpointerdown=e=>e.preventDefault();$("sug").onclick=e=>{const i=[...$("sug").children].indexOf(e.target.closest("li"));if(list[i])guess(list[i])};
+$("f").onsubmit=e=>{e.preventDefault();if(!list.length)suggest();if(list[sel])guess(list[sel])};
+function opts(){const e=$("club"),v=e.value||"*",k=mode=="leg"?"leg":"free";if(e.dataset.k==k)return;e.dataset.k=k;const cs=Object.keys(CLUBS).filter(c=>k=="free"||LEG[c]);e.innerHTML=`<option value="*">Les 5 championnats</option>`+Object.keys(LIG).map(l=>`<option value="${l}">Tous les clubs de ${LIG[l]}</option>`).join("")+Object.keys(LIG).map(l=>`<optgroup label="${LIG[l]}">${cs.filter(c=>CLUBS[c].l==l).map(c=>`<option>${c}</option>`).join("")}</optgroup>`).join("");e.value=LIG[v]||cs.includes(v)?v:"*"}
+$("club").onchange=()=>start(mode=="leg"?"leg":"free");$("again").onclick=()=>start(mode=="leg"?"leg":"free");$("mday").onclick=()=>start("day");$("mfree").onclick=()=>start("free");$("mleg").onclick=()=>start("leg");
+$("dec").open=load("qpm-dec",true);$("dec").ontoggle=()=>save("qpm-dec",$("dec").open);$("help").onclick=()=>$("dlg").showModal();$("ok").onclick=()=>$("dlg").close();
+const nf=FIX.filter(f=>new Date(f[0]).getTime()+72e5>Date.now()).slice(0,4);$("fix").innerHTML=nf.map(f=>`<li>${f[1]}<span>${new Date(f[0]).toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span></li>`).join("");
+window.claude?.hot?.snapshot?.(()=>({mode,t:target.n,g:g.map(x=>x.n)}));
+const boot=d=>{start("day");if(d&&d.mode!="day"&&d.mode){mode=d.mode;target=pool().find(p=>p.n==d.t)||target;g=d.g.map(n=>pool().find(p=>p.n==n)).filter(Boolean);over=g.includes(target)||g.length>5;draw()}};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}</script></body></html>
