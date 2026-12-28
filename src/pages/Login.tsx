@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { isClerkAuthConfigured, useAuth } from '../contexts/AuthContext'
 import { Card } from '../components/ui/Card'
@@ -45,6 +45,7 @@ export function LoginPage() {
   const clerkEnabled = isClerkAuthConfigured()
   const [searchParams] = useSearchParams()
   const nextPath = safeInternalNext(searchParams.get('next'))
+  const gameNext = nextPath === '/jeu' || nextPath === '/jeu/'
   const cameFromSharedSpace = searchParams.get('gate') === 'shared'
   const {
     user,
@@ -82,6 +83,10 @@ export function LoginPage() {
       pseudoHint.status === 'error')
   const backLabel = nextPath ? 'Retour' : 'Retour à l’accueil'
 
+  useEffect(() => {
+    if (user && !user.isAnonymous && gameNext) window.location.replace('/jeu')
+  }, [user, gameNext])
+
   if (!isReady) {
     return (
       <div className="relative flex min-h-dvh items-center justify-center">
@@ -90,7 +95,16 @@ export function LoginPage() {
       </div>
     )
   }
+
   if (user && !user.isAnonymous) {
+    if (gameNext) {
+      return (
+        <div className="relative flex min-h-dvh items-center justify-center">
+          <div className="tf-page-backdrop" aria-hidden />
+          <div className="relative text-sm font-semibold text-tf-grey">Retour au jeu…</div>
+        </div>
+      )
+    }
     return <Navigate to={nextPath ?? '/'} replace />
   }
 

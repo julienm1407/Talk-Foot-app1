@@ -11,7 +11,8 @@
     "api/stripe-revoke-fulfillment.mjs": { "maxDuration": 10 },
     "api/refund-request.mjs": { "maxDuration": 10 },
     "api/stripeCatalog.mjs": { "maxDuration": 10 },
-    "api/bind-talkfoot-actor.mjs": { "maxDuration": 10 }
+    "api/bind-talkfoot-actor.mjs": { "maxDuration": 10 },
+    "api/jeu-rank.mjs": { "maxDuration": 10 }
   },
   "headers": [
     {

@@ -17,7 +17,9 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;min-height:
 </style></head><body>
 <style>
 header{background:var(--nav)}header .w{display:flex;align-items:center;gap:10px;height:60px}
-.logo{background:#fff;color:#061222;border-radius:9px;padding:5px 9px;font:italic 800 14px/.95 Manrope,sans-serif;text-decoration:none;text-align:center}
+.logo{position:relative;display:block;width:3.65rem;height:2.5rem;overflow:hidden;border-radius:12px;border:2px solid rgba(255,255,255,.3);background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12);flex:none}
+.logo img{display:block;width:100%;height:100%;max-width:none;object-fit:contain;object-position:center;background:#fff;padding:2px;transform:scale(1.5)}
+@media (min-width:640px){.logo{width:4rem;height:2.75rem}}
 .tabs{margin-left:auto;display:flex;background:#04203a;border-radius:14px;padding:3px}.tabs button{background:none;padding:0 10px;min-height:44px;font-weight:700;font-size:14px;color:var(--soft)}
 .tabs button[aria-pressed=true]{background:var(--sky);color:#04203a}
 #help{width:44px;background:#0b4470;font-weight:800}
@@ -25,7 +27,7 @@ header{background:var(--nav)}header .w{display:flex;align-items:center;gap:10px;
 .title{position:absolute;inset:14px 0 auto;text-align:center;pointer-events:none}.title h1{font-size:clamp(32px,8vw,46px);text-shadow:0 2px 0 #04182c}.title p{margin:4px 0 0;font-size:14px;font-weight:700;color:#dcebf8}
 #shirt{transform-box:fill-box;transform-origin:50% 0;animation:sway 5s ease-in-out infinite}@keyframes sway{50%{transform:rotate(1.4deg)}0%,100%{transform:rotate(-1.4deg)}}
 </style>
-<header><div class="w"><a class="logo" href="https://talk-foot.com/">TALK<br>FOOT</a>
+<header><div class="w"><a class="logo" href="https://talk-foot.com/" aria-label="Talk Foot"><img src="/logo-talk-foot.png" alt="Talk Foot"></a>
 <div class="tabs" role="group" aria-label="Mode de jeu"><button id="mday" aria-pressed="true">Du jour</button><button id="mfree" aria-pressed="false">Libre</button><button id="mleg" aria-pressed="false">Légendes</button></div>
 <button id="help" aria-label="Règles du jeu">?</button></div></header>
 <section class="scene" aria-label="Le maillot mystère accroché devant la tribune">
@@ -62,14 +64,29 @@ form>button,.cta{background:var(--red);color:#fff;font-weight:800;border-radius:
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px;text-align:center}.stats b{display:block;font:400 30px/1 "Bebas Neue",Impact,sans-serif;white-space:nowrap}.stats span{font-size:13px;color:#4c6276}
 .next{background:var(--nav);margin-top:26px;padding:26px 0}.next h2{font-size:30px;margin-bottom:4px}.next p{margin:0 0 12px;color:#cfe0ef}.next ul{list-style:none;margin:0 0 16px;padding:0}.next li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #1d5681;font-weight:700}.next li span{color:#cfe0ef;font-weight:500;text-align:right;font-size:15px}.next .cta{display:grid;place-items:center;min-height:52px;text-decoration:none}
 footer{padding:20px 0 34px;color:var(--soft);font-size:13px}
+.rank{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:8px auto 18px}
+.rank h2{font-size:28px;margin:0 0 6px}
+.rank p{margin:0 0 12px;color:var(--soft);font-size:14px}
+.rank-tabs{display:flex;gap:6px;margin:0 0 12px}
+.rank-tabs button{flex:1;background:#04203a;color:var(--soft);font-weight:800;font-size:13px}
+.rank-tabs button[aria-pressed=true]{background:var(--sky);color:#04203a}
+.rank ol{list-style:none;margin:0;padding:0}
+.rank li{display:grid;grid-template-columns:28px 1fr auto auto;gap:8px;align-items:center;padding:9px 0;border-top:1px solid #1d5681;font-weight:700}
+.rank li.empty{display:block;color:var(--soft);font-weight:600}
+.rank .rk{color:var(--gold);font-family:"Bebas Neue",Impact,sans-serif;font-size:22px}
+.rank strong{color:var(--sky)}
+.rank a{color:var(--sky)}
+.rank-status{min-height:1.2em}
 dialog{border:0;border-radius:24px;background:#fff;color:#061222;max-width:440px;width:calc(100% - 32px);padding:24px}dialog::backdrop{background:#04182cd9}dialog h2{font-size:34px;color:#013257}dialog li{margin:7px 0}dialog ul{padding-left:20px}dialog i{display:inline-block;width:15px;height:15px;border-radius:5px;vertical-align:-2px;margin-right:4px}dialog button{width:100%;background:var(--red);color:#fff;font-weight:800;min-height:50px}
 </style>
 <main class="w">
 <div class="free" id="free" hidden><select id="club" aria-label="Choisir les clubs"></select><button id="again">Autre joueur</button></div>
 <form id="f" autocomplete="off"><input id="q" role="combobox" aria-expanded="false" aria-controls="sug" aria-label="Nom du joueur" placeholder="Tape un nom ou un club"><button>Valider</button><ul id="sug" role="listbox" hidden></ul></form>
 <p id="left" aria-live="polite"></p><div class="hint" id="hint" hidden></div><div id="end"></div><div class="key" id="key" aria-label="Signification des couleurs"><span><i class="k ok"></i>Exact</span><span><i class="k near"></i>Proche</span><span><i class="k no"></i>Raté</span><span>▲ plus</span><span>▼ moins</span></div><section class="how" id="how"></section><div id="rows"></div><details class="how" id="dec" open><summary>Ce que tu sais du joueur mystère</summary><ul id="declist"></ul></details></main>
+<section class="rank w" id="rank" hidden></section>
 <section class="next"><div class="w"><h2>Les prochains matchs à vivre en tribune</h2><p>Sur Talk Foot, tu discutes du match en direct avec d'autres supporters.</p><ul id="fix"></ul><a class="cta" href="https://onelink.to/ghdgzr">Télécharger Talk Foot, c'est gratuit</a></div></section>
 <footer class="w">Jeu indépendant, sans lien avec les clubs ni les joueurs cités. Effectifs, âges et numéros relevés les 27 et 28 décembre 2026.</footer>
+<script src="/jeu/rank.js"></script>
 <dialog id="dlg"><h2>Les règles</h2><p>Un joueur mystère par jour, choisi dans les 5 grands championnats. Tu as six essais.</p><ul><li>Chaque joueur proposé te donne cinq indices : club, pays, poste, âge et numéro.</li><li><i style="background:#7cc8ff"></i><b>Bleu</b> : comme le joueur mystère.</li><li><i style="background:#ffc247"></i><b>Jaune</b> : proche. Même championnat pour le club, même continent pour le pays, 1 ou 2 d'écart pour l'âge et le numéro.</li><li><i style="background:#122f4c"></i><b>Bleu nuit</b> : raté.</li><li>En mode Légendes, l'âge est remplacé par l'année d'arrivée au club.</li><li>▲ le joueur mystère a plus. ▼ il a moins.</li><li>Trouve le club et le maillot prend ses couleurs. Trouve le numéro et il se floque.</li></ul><button id="ok">C'est parti</button></dialog>
 <script>{
 /* ==== À METTRE À JOUR ====
@@ -870,16 +887,18 @@ function draw(){help();const won=g.includes(target);shirt();
  const h=!over&&g.length>=4;$("hint").hidden=!h;if(h)$("hint").textContent=`Coup de pouce : son nom commence par « ${target.n[0]} » et compte ${target.n.replace(/ \(.*/,"").replace(/[^\p{L}]/gu,"").length} lettres.`;
  $("sub").textContent=mode=="day"?`Joueur mystère n° ${day+1}`:mode=="leg"?"Légendes, sans limite":"Entraînement, sans limite";$("free").hidden=mode=="day";$("mday").setAttribute("aria-pressed",mode=="day");$("mfree").setAttribute("aria-pressed",mode=="free");$("mleg").setAttribute("aria-pressed",mode=="leg");
  if(!over){$("end").innerHTML="";return}
- const s=stats,pc=s.j?Math.round(100*s.g/s.j):0;
- $("end").innerHTML=`<section class="end"><div class="big">${won?["Du premier coup !","Quel œil !","Bien joué !","Bien joué !","Ça passe !","Sur le fil !"][g.length-1]:"Raté pour cette fois"}</div><p>C'était <b>${esc(target.n.replace(/ \(.*/,""))}</b>, le n° ${target.nu} (${esc(target.c)}${mode=="leg"?", arrivé en "+target.a:""}).</p><div class="grid" aria-hidden="true">${grid().replace(/\n/g,"<br>")}</div>${mode=="day"?`<div class="stats"><div><b>${s.j}</b><span>joués</span></div><div><b>${pc} %</b><span>trouvés</span></div><div><b>${s.s}</b><span>série</span></div><div><b>${s.m}</b><span>record</span></div></div>`:""}<div class="acts"><button class="cta" id="share">Copier mon score</button><button class="sec" id="pic">Voir mon image de score</button><div id="card" hidden></div><a class="sec" href="${APP}">En débattre sur Talk Foot</a><button id="more" style="background:#d9efff">${mode=="day"?"Continuer en mode libre":"Un autre joueur"}</button></div>${mode=="day"?`<p style="margin-bottom:0">Prochain joueur dans <b id="cd"></b></p>`:""}</section>`;
+ const s=mode=="day"?stats:load(mode=="leg"?"qpm-leg-stats":"qpm-free-stats",{j:0,g:0}),pc=s.j?Math.round(100*s.g/s.j):0;
+ $("end").innerHTML=`<section class="end"><div class="big">${won?["Du premier coup !","Quel œil !","Bien joué !","Bien joué !","Ça passe !","Sur le fil !"][g.length-1]:"Raté pour cette fois"}</div><p>C'était <b>${esc(target.n.replace(/ \(.*/,""))}</b>, le n° ${target.nu} (${esc(target.c)}${mode=="leg"?", arrivé en "+target.a:""}).</p><div class="grid" aria-hidden="true">${grid().replace(/\n/g,"<br>")}</div>${mode=="day"?`<div class="stats"><div><b>${s.j}</b><span>joués</span></div><div><b>${pc} %</b><span>trouvés</span></div><div><b>${s.s}</b><span>série</span></div><div><b>${s.m}</b><span>record</span></div></div>`:`<div class="stats"><div><b>${s.j}</b><span>joués</span></div><div><b>${pc} %</b><span>trouvés</span></div></div>`}<div class="acts"><button class="cta" id="share">Copier mon score</button><button class="sec" id="pic">Voir mon image de score</button><div id="card" hidden></div><a class="sec" href="${APP}">En débattre sur Talk Foot</a><button id="more" style="background:#d9efff">${mode=="day"?"Continuer en mode libre":"Un autre joueur"}</button></div>${mode=="day"?`<p style="margin-bottom:0">Prochain joueur dans <b id="cd"></b></p>`:""}</section>`;
  $("share").onclick=async e=>{const url=/^https?:/.test(location.protocol)&&!/claude/.test(location.hostname)?location.origin+location.pathname:APP,t=`Qui porte ce maillot ? ${mode=="day"?"n° "+(day+1):mode=="leg"?"(légendes)":"(libre)"} : ${won?g.length:"X"}/6\n${grid()}\n${url}`;try{await navigator.clipboard.writeText(t);e.target.textContent="Copié, colle-le où tu veux"}catch{const a=document.createElement("textarea");a.value=t;a.rows=8;a.readOnly=true;a.style.cssText="width:100%;padding:10px;font-size:16px;color:#061222;background:#fff";e.target.replaceWith(a);a.select()}};
  $("pic").onclick=async()=>{await document.fonts.ready;const c=document.createElement("canvas"),W=c.width=1080,H=c.height=700+g.length*108,x=c.getContext("2d"),G=x.createLinearGradient(0,0,0,H);G.addColorStop(0,"#04182c");G.addColorStop(1,"#0b4470");x.fillStyle=G;x.fillRect(0,0,W,H);x.fillStyle="#ffffff14";for(const[a,b]of[[90,1],[990,-1]]){x.beginPath();x.moveTo(a,0);x.lineTo(a+b*420,H);x.lineTo(a-b*380,H);x.fill()}x.fillStyle="#ff3b3b";x.fillRect(0,H-150,W,150);const T=(t,y,s,f,col)=>{x.font=`${s}px ${f}`;x.fillStyle=col;x.textAlign="center";while(x.measureText(t).width>960)x.font=`${s-=4}px ${f}`;x.fillText(t,W/2,y)},B='"Bebas Neue",Impact,sans-serif',M="Manrope,sans-serif";T("Qui porte ce maillot ?",170,112,B,"#fff");T(mode=="day"?"Joueur mystère n° "+(day+1):mode=="leg"?"Mode Légendes":"Mode libre",240,40,M,"#a9c2da");T(won?`Trouvé en ${g.length} essai${g.length>1?"s":""}`:"Pas trouvé, cette fois",410,130,B,won?"#7cc8ff":"#ffc247");const S=118,top=490;g.forEach((p,i)=>cmp(p).forEach((q,j)=>{x.fillStyle={ok:"#7cc8ff",near:"#ffc247",no:"#24496c"}[q[2]];x.beginPath();x.roundRect(W/2-(5*S)/2+j*S+8,top+i*108,S-16,92,20);x.fill()}));T("Et toi, en combien ?",H-52,76,B,"#fff");const im=new Image;im.src=c.toDataURL("image/png");im.alt="Mon score au joueur mystère";im.style.cssText="width:100%;border-radius:18px;display:block";$("card").replaceChildren(im,Object.assign(document.createElement("p"),{textContent:"Appuie longtemps sur l'image pour l'enregistrer. Le nom du joueur n'apparaît pas."}));$("card").hidden=false;$("pic").hidden=true};
- $("more").onclick=()=>start(mode=="leg"?"leg":"free");tick()}
+ $("more").onclick=()=>start(mode=="leg"?"leg":"free");tick();
+ if(window.TalkFootJeuRank)window.TalkFootJeuRank.sync({mode,day,over,attempts:g.length,won})}
 function tick(){const e=$("cd");if(mode=="day"&&dayNo()!=day)return start("day");if(!e)return;const n=new Date(),m=Math.ceil((new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n)/6e4);e.textContent=`${Math.floor(m/60)} h ${String(m%60).padStart(2,"0")}`}setInterval(tick,2e4);
-function guess(p){if(over||g.includes(p))return;g.push(p);if(p==target||g.length==6){over=true;if(mode=="day"&&stats.last!=day){const w=p==target;stats={j:stats.j+1,g:stats.g+w,s:w?(stats.last==day-1?stats.s:0)+1:0,last:day,m:0+stats.m};stats.m=Math.max(stats.m,stats.s);save("qpm-stats",stats)}}
+function guess(p){if(over||g.includes(p))return;g.push(p);if(p==target||g.length==6){over=true;if(mode=="day"&&stats.last!=day){const w=p==target;stats={j:stats.j+1,g:stats.g+w,s:w?(stats.last==day-1?stats.s:0)+1:0,last:day,m:0+stats.m};stats.m=Math.max(stats.m,stats.s);save("qpm-stats",stats)}else if(mode!="day"){const k=mode=="leg"?"qpm-leg-stats":"qpm-free-stats",ps=load(k,{j:0,g:0});save(k,{j:ps.j+1,g:ps.g+(p==target?1:0)})}}
  if(mode=="day")save("qpm-day",{d:day,g:g.map(x=>x.n)});$("q").value="";close();draw();if(over)$("end").scrollIntoView({block:"center"})}
 function start(m){mode=m;opts();g=[];over=false;if(m=="day"){day=dayNo();target=order[day%order.length];const s=load("qpm-day",{});if(s.d==day)g=s.g.map(n=>P.find(p=>p.n==n)).filter(Boolean)}else{const v=$("club").value,a=pool().filter(p=>p.star&&p!=target&&(v=="*"||p.c==v||p.l==v));target=a[Math.floor(Math.random()*a.length)]}
- over=g.includes(target)||g.length>5;$("q").value="";close();draw()}
+ over=g.includes(target)||g.length>5;$("q").value="";close();draw();
+ if(window.TalkFootJeuRank)window.TalkFootJeuRank.sync({mode,day,over,attempts:g.length,won:g.includes(target)})}
 function close(){$("sug").hidden=true;$("q").setAttribute("aria-expanded","false");$("q").removeAttribute("aria-activedescendant");list=[]}
 function suggest(){const v=norm($("q").value.trim());if(!v)return close();const sc=p=>{const n=norm(p.n);return n.startsWith(v)?0:n.split(/[ -]/).some(w=>w.startsWith(v))?1:n.includes(v)?2:norm(p.c).startsWith(v)?3:9};
  list=pool().filter(p=>!g.includes(p)&&sc(p)<9).sort((a,b)=>sc(a)-sc(b)).slice(0,25);sel=0;$("sug").innerHTML=list.length?list.map((p,i)=>`<li role="option" id="o${i}" aria-selected="${!i}">${esc(p.n)}<span>${esc(p.c)}</span></li>`).join(""):`<li>Aucun joueur trouvé dans ces clubs</li>`;$("sug").hidden=false;$("q").setAttribute("aria-expanded","true");mark()}
@@ -892,6 +911,6 @@ $("club").onchange=()=>start(mode=="leg"?"leg":"free");$("again").onclick=()=>st
 $("dec").open=load("qpm-dec",true);$("dec").ontoggle=()=>save("qpm-dec",$("dec").open);$("help").onclick=()=>$("dlg").showModal();$("ok").onclick=()=>$("dlg").close();
 const nf=FIX.filter(f=>new Date(f[0]).getTime()+72e5>Date.now()).slice(0,4);$("fix").innerHTML=nf.map(f=>`<li>${f[1]}<span>${new Date(f[0]).toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span></li>`).join("");
 window.claude?.hot?.snapshot?.(()=>({mode,t:target.n,g:g.map(x=>x.n)}));
-const boot=d=>{start("day");if(d&&d.mode!="day"&&d.mode){mode=d.mode;target=pool().find(p=>p.n==d.t)||target;g=d.g.map(n=>pool().find(p=>p.n==n)).filter(Boolean);over=g.includes(target)||g.length>5;draw()}};
+const boot=d=>{start("day");if(d&&d.mode!="day"&&d.mode){mode=d.mode;target=pool().find(p=>p.n==d.t)||target;g=d.g.map(n=>pool().find(p=>p.n==n)).filter(Boolean);over=g.includes(target)||g.length>5;draw();if(window.TalkFootJeuRank)window.TalkFootJeuRank.sync({mode,day,over,attempts:g.length,won:g.includes(target)})}};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 }</script></body></html>
