@@ -34,41 +34,34 @@
     return null
   }
 
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const existing = document.querySelector(`script[src="${src}"]`)
-      if (existing) {
-        existing.addEventListener('load', () => resolve())
-        if (window.Clerk) resolve()
-        return
-      }
-      const script = document.createElement('script')
-      script.src = src
-      script.async = true
-      script.onload = () => resolve()
-      script.onerror = () => reject(new Error('clerk_load_failed'))
-      document.head.appendChild(script)
-    })
-  }
-
-  async function clerkIdentity() {
+  function clerkIdentity() {
     if (clerkReady) return clerkReady
-    clerkReady = (async () => {
-      try {
-        const res = await fetch('/api/jeu-rank?config=1')
-        const cfg = await res.json()
-        const key = cfg?.clerkPublishableKey
-        if (!key) return null
-        await loadScript('https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js')
-        if (!window.Clerk) return null
-        const clerk = new window.Clerk(key)
-        await clerk.load()
-        if (!clerk.user || !clerk.session) return null
-        return { clerkUserId: clerk.user.id, clerkSessionId: clerk.session.id }
-      } catch {
-        return null
+    clerkReady = new Promise((resolve) => {
+      const iframe = document.createElement('iframe')
+      iframe.src = '/jeu-session'
+      iframe.title = 'Session Talk Foot'
+      iframe.setAttribute('aria-hidden', 'true')
+      iframe.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden'
+      let done = false
+      const finish = (value) => {
+        if (done) return
+        done = true
+        window.clearTimeout(timer)
+        window.removeEventListener('message', onMessage)
+        iframe.remove()
+        resolve(value)
       }
-    })()
+      const onMessage = (event) => {
+        if (event.origin !== window.location.origin) return
+        if (event.data?.type !== 'talkfoot-jeu-session') return
+        const clerkUserId = String(event.data.clerkUserId || '').trim()
+        const clerkSessionId = String(event.data.clerkSessionId || '').trim()
+        finish(clerkUserId && clerkSessionId ? { clerkUserId, clerkSessionId } : null)
+      }
+      const timer = window.setTimeout(() => finish(null), 8000)
+      window.addEventListener('message', onMessage)
+      document.body.appendChild(iframe)
+    })
     return clerkReady
   }
 
@@ -171,6 +164,12 @@
         }),
       })
       const data = await res.json()
+      if (res.status === 401) {
+        if (status) {
+          status.innerHTML = `Ton score du jour : <b>${points} point${points > 1 ? 's' : ''}</b>. <a href="/login?next=/jeu">Connecte-toi</a> pour entrer au classement.`
+        }
+        return
+      }
       if (!res.ok || !data?.ok) {
         if (status) status.textContent = 'Score gardé sur ton téléphone. Le classement n’a pas pu l’enregistrer.'
         return

@@ -117,7 +117,9 @@ export default async function handler(req, res) {
   if (req.method === 'GET' && url.searchParams.get('config') === '1') {
     json(res, 200, {
       ok: true,
-      clerkPublishableKey: String(process.env.VITE_CLERK_PUBLISHABLE_KEY || '').trim() || null,
+      clerkPublishableKey:
+        String(process.env.VITE_CLERK_PUBLISHABLE_KEY || process.env.CLERK_PUBLISHABLE_KEY || '').trim() ||
+        null,
     })
     return
   }
