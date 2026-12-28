@@ -20,6 +20,7 @@ import type { TalkFootMultiplex } from '../../utils/talkFootMatchOfTheDay'
 import { HomeMonEspacePanel } from './HomeMonEspacePanel'
 import { HomeGuestAccountBanner } from './HomeGuestAccountBanner'
 import { DebateOfTheDayCard } from './DebateOfTheDayCard'
+import { JoueurMystereCard } from './JoueurMystereCard'
 import { HomeDebateCarousel } from './HomeDebateCarousel'
 import { TribuneShowcaseCard } from '../tribune/TribuneShowcaseCard'
 import { HubEncartTopAccent } from '../ui/HubEncartTopAccent'
@@ -257,6 +258,8 @@ export function HomeDesktopExperience({
           )}
           </div>
         </section>
+
+        <JoueurMystereCard />
 
         <section aria-labelledby="desk-debate-day-heading" className="min-w-0">
           <h2 id="desk-debate-day-heading" className="sr-only">

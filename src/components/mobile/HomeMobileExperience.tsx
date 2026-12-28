@@ -13,6 +13,7 @@ import { HomeMatchPosterCard } from '../home/HomeMatchPosterCard'
 import { EuropeMultiplexCard } from '../home/EuropeMultiplexCard'
 import type { TalkFootMultiplex } from '../../utils/talkFootMatchOfTheDay'
 import { DebateOfTheDayCard } from '../home/DebateOfTheDayCard'
+import { JoueurMystereCard } from '../home/JoueurMystereCard'
 import { HomeDebateCarousel } from '../home/HomeDebateCarousel'
 import { CdmHomeHero } from '../cdm/CdmHomeHero'
 import { CdmHomeReminder } from '../cdm/CdmHomeReminder'
@@ -180,6 +181,7 @@ export function HomeMobileExperience({
       </section>
 
       <div className="space-y-3 sm:space-y-4 [&_.font-display]:tracking-tight">
+        <JoueurMystereCard />
         <DebateOfTheDayCard debate={debateOfTheDay} loading={debatesLoading} />
         <AdSlot
           compact
