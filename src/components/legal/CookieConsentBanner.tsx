@@ -18,6 +18,7 @@ export function CookieConsentBanner() {
   const isMobileTouch = useIsMobileTouchViewport()
   const { pathname } = useLocation()
   const isChannel = pathname.startsWith('/channel/')
+  const isGame = pathname === '/jeu' || pathname.startsWith('/jeu/')
   const liftAboveBottomNav = isMobileTouch && !isChannel
 
   useEffect(() => {
@@ -33,7 +34,7 @@ export function CookieConsentBanner() {
     setVisible(!hasRecordedConsent() && !firstVisitHomePending)
   }, [])
 
-  if (!visible) return null
+  if (!visible || isGame) return null
 
   const banner = (
     <div

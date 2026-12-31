@@ -12,6 +12,7 @@ import { useSubscription } from '../../hooks/useSubscription'
 function bannerAllowed(path: string): boolean {
   if (path.startsWith('/channel/')) return false
   if (path.startsWith('/login')) return false
+  if (path === '/jeu' || path.startsWith('/jeu/')) return false
   if (path.startsWith('/formules') || path.startsWith('/abonnement')) return false
   if (path.startsWith('/boutique/medailles')) return false
   return true

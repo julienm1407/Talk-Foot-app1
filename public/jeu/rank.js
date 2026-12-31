@@ -138,6 +138,51 @@
     void loadBoard()
   }
 
+  function showSaveResult(status, points, data, httpStatus) {
+    if (httpStatus === 401 || data?.error === 'not_authenticated') {
+      if (status) {
+        status.innerHTML = `Ton score du jour : <b>${points} point${points > 1 ? 's' : ''}</b>. <a href="/login?next=/jeu" target="_top">Connecte-toi</a> pour entrer au classement.`
+      }
+      return
+    }
+    if (!data?.ok) {
+      if (status) status.textContent = 'Score gardé sur ton téléphone. Le classement n’a pas pu l’enregistrer.'
+      return
+    }
+    if (status) {
+      status.innerHTML = data.alreadySaved
+        ? `Ton score du jour est déjà au classement : <b>${data.points} point${data.points > 1 ? 's' : ''}</b>.`
+        : `Ton score est au classement : <b>${data.points} point${data.points > 1 ? 's' : ''}</b>.`
+    }
+    void loadBoard()
+  }
+
+  function askParentToSave(state) {
+    return new Promise((resolve) => {
+      const timer = window.setTimeout(() => {
+        window.removeEventListener('message', onMessage)
+        resolve(null)
+      }, 12000)
+      const onMessage = (event) => {
+        if (event.origin !== window.location.origin) return
+        if (event.data?.type !== 'talkfoot-jeu-rank-status') return
+        window.clearTimeout(timer)
+        window.removeEventListener('message', onMessage)
+        resolve(event.data)
+      }
+      window.addEventListener('message', onMessage)
+      window.parent.postMessage(
+        {
+          type: 'talkfoot-jeu-result',
+          dayNo: state.day,
+          attempts: state.attempts,
+          won: state.won,
+        },
+        window.location.origin,
+      )
+    })
+  }
+
   async function submitIfNeeded(state) {
     const status = root.querySelector('[data-rank-status]')
     if (!state || state.mode !== 'day' || !state.over) {
@@ -145,9 +190,16 @@
       return
     }
     const points = state.won ? 7 - state.attempts : 0
-    const auth = await authPayload()
     if (status) status.textContent = 'Enregistrement de ton score…'
     try {
+      if (window.parent !== window) {
+        const parentResult = await askParentToSave(state)
+        if (parentResult) {
+          showSaveResult(status, points, parentResult, parentResult.ok ? 200 : parentResult.error === 'not_authenticated' ? 401 : 500)
+          return
+        }
+      }
+      const auth = await authPayload()
       const res = await fetch('/api/jeu-rank', {
         method: 'POST',
         credentials: 'same-origin',
@@ -160,22 +212,7 @@
         }),
       })
       const data = await res.json()
-      if (res.status === 401) {
-        if (status) {
-          status.innerHTML = `Ton score du jour : <b>${points} point${points > 1 ? 's' : ''}</b>. <a href="/login?next=/jeu">Connecte-toi</a> pour entrer au classement.`
-        }
-        return
-      }
-      if (!res.ok || !data?.ok) {
-        if (status) status.textContent = 'Score gardé sur ton téléphone. Le classement n’a pas pu l’enregistrer.'
-        return
-      }
-      if (status) {
-        status.innerHTML = data.alreadySaved
-          ? `Ton score du jour est déjà au classement : <b>${data.points} point${data.points > 1 ? 's' : ''}</b>.`
-          : `Ton score est au classement : <b>${data.points} point${data.points > 1 ? 's' : ''}</b>.`
-      }
-      void loadBoard()
+      showSaveResult(status, points, data, res.status)
     } catch {
       if (status) status.textContent = 'Score gardé sur ton téléphone. Le classement n’a pas pu l’enregistrer.'
     }

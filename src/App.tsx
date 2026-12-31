@@ -8,6 +8,7 @@ import { BannerAdsHost } from './components/ads/BannerAdsHost'
 import { PageLoader } from './components/ui/PageLoader'
 import { AppShell } from './layout/AppShell'
 import { LoginPage } from './pages/Login'
+import { JeuPage } from './pages/Jeu'
 import { JeuSessionPage } from './pages/JeuSession'
 import { LoginSsoCallbackPage } from './pages/LoginSsoCallback'
 import { LoginNativeOAuthBridgePage } from './pages/LoginNativeOAuthBridge'
@@ -196,6 +197,7 @@ export default function App() {
       <AdsenseScriptLoader />
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/jeu" element={<JeuPage />} />
         <Route path="/jeu-session" element={<JeuSessionPage />} />
         <Route path="/login/reset-password" element={<ResetPasswordPage />} />
         <Route path="/login/sso-callback" element={<LoginSsoCallbackPage />} />

@@ -20,7 +20,9 @@ function isNoAutoInterstitialPath(path: string): boolean {
     path.startsWith('/formules') ||
     path.startsWith('/abonnement') ||
     path.startsWith('/boutique/medailles') ||
-    path.startsWith('/login')
+    path.startsWith('/login') ||
+    path === '/jeu' ||
+    path.startsWith('/jeu/')
   )
 }
 

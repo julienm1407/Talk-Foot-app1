@@ -47,6 +47,11 @@ const CHILD_SAFETY: RouteSeoConfig = {
     'Normes publiques Talk Foot contre l’exploitation et les abus sexuels sur mineurs (CSAE / CSAM) — exigence Google Play.',
 }
 
+const JEU: RouteSeoConfig = {
+  title: `Qui porte ce maillot ? — ${SITE_NAME}`,
+  description: 'Le joueur mystère du jour Talk Foot : six essais pour trouver le joueur et entrer au classement.',
+}
+
 const LOGIN: RouteSeoConfig = {
   title: `Connexion — ${SITE_NAME}`,
   description: `Connecte-toi à ${SITE_NAME} pour accéder au live, aux tribunes supporters et à ton profil.`,
@@ -159,6 +164,7 @@ export function seoForRoutePath(pathname: string): RouteSeoConfig | null {
   if (pathname === '/about') return ABOUT
   if (pathname === '/delete-account') return DELETE_ACCOUNT
   if (pathname === '/child-safety') return CHILD_SAFETY
+  if (pathname === '/jeu' || pathname === '/jeu/') return JEU
   if (pathname === '/login' || pathname === '/login/reset-password') {
     return pathname === '/login/reset-password' ? RESET_PASSWORD : LOGIN
   }
