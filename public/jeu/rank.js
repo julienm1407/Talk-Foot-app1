@@ -159,7 +159,18 @@
 
   function askParentToSave(state) {
     return new Promise((resolve) => {
+      let retry = 0
+      const payload = {
+        type: 'talkfoot-jeu-result',
+        dayNo: state.day,
+        attempts: state.attempts,
+        won: state.won,
+      }
+      const send = () => {
+        window.parent.postMessage(payload, window.location.origin)
+      }
       const timer = window.setTimeout(() => {
+        window.clearInterval(retry)
         window.removeEventListener('message', onMessage)
         resolve(null)
       }, 12000)
@@ -167,19 +178,13 @@
         if (event.origin !== window.location.origin) return
         if (event.data?.type !== 'talkfoot-jeu-rank-status') return
         window.clearTimeout(timer)
+        window.clearInterval(retry)
         window.removeEventListener('message', onMessage)
         resolve(event.data)
       }
       window.addEventListener('message', onMessage)
-      window.parent.postMessage(
-        {
-          type: 'talkfoot-jeu-result',
-          dayNo: state.day,
-          attempts: state.attempts,
-          won: state.won,
-        },
-        window.location.origin,
-      )
+      send()
+      retry = window.setInterval(send, 400)
     })
   }
 

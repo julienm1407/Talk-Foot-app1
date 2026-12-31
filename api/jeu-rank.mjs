@@ -104,8 +104,13 @@ async function clerkJwks() {
   return keys
 }
 
-async function verifyClerkSessionCookie(req) {
-  const token = clerkSessionCookie(req)
+function bearerToken(req) {
+  const header = String(req.headers?.authorization || '')
+  const match = header.match(/^Bearer\s+(.+)$/i)
+  return match ? match[1].trim() : ''
+}
+
+async function verifyClerkJwt(token) {
   if (!token || token.split('.').length !== 3) return { ok: false, error: 'missing_clerk_cookie' }
 
   let header
@@ -149,6 +154,22 @@ async function verifyClerkSessionCookie(req) {
   return verifyClerkSession(sessionId, actorKey)
 }
 
+async function verifyClerkSessionCookie(req) {
+  try {
+    return await verifyClerkJwt(clerkSessionCookie(req))
+  } catch {
+    return { ok: false, error: 'invalid_clerk_cookie' }
+  }
+}
+
+async function verifyClerkBearer(req) {
+  try {
+    return await verifyClerkJwt(bearerToken(req))
+  } catch {
+    return { ok: false, error: 'invalid_clerk_cookie' }
+  }
+}
+
 async function resolveActor(admin, body, req) {
   const clerkSessionId = String(body.clerkSessionId ?? '').trim()
   const clerkUserId = String(body.clerkUserId ?? '').trim()
@@ -156,6 +177,9 @@ async function resolveActor(admin, body, req) {
     const clerk = await verifyClerkSession(clerkSessionId, clerkUserId)
     if (clerk.ok) return clerk
   }
+
+  const bearerClerk = await verifyClerkBearer(req)
+  if (bearerClerk.ok) return bearerClerk
 
   const cookieClerk = await verifyClerkSessionCookie(req)
   if (cookieClerk.ok) return cookieClerk
@@ -206,13 +230,29 @@ function parisDayNo() {
   return Math.max(0, Math.round((today - start) / 86400000))
 }
 
-function readBody(req) {
-  if (req.body && typeof req.body === 'object') return req.body
+async function readBody(req) {
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body
   if (typeof req.body === 'string' && req.body.trim()) return JSON.parse(req.body)
-  return {}
+  if (Buffer.isBuffer(req.body)) return JSON.parse(req.body.toString('utf8') || '{}')
+
+  const chunks = []
+  for await (const chunk of req) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+  }
+  const raw = Buffer.concat(chunks).toString('utf8').trim()
+  return raw ? JSON.parse(raw) : {}
 }
 
 export default async function handler(req, res) {
+  try {
+    await handleRankRequest(req, res)
+  } catch (error) {
+    console.error('[jeu-rank]', error instanceof Error ? error.message : 'handler_failed')
+    if (!res.headersSent) json(res, 500, { ok: false, error: 'save_failed' })
+  }
+}
+
+async function handleRankRequest(req, res) {
   if (handleCapacitorCors(req, res, 'GET, POST, OPTIONS')) return
 
   const url = new URL(req.url || '/', 'https://talk-foot.com')
@@ -255,7 +295,7 @@ export default async function handler(req, res) {
 
   let body
   try {
-    body = readBody(req)
+    body = await readBody(req)
   } catch {
     json(res, 400, { ok: false, error: 'invalid_json' })
     return
