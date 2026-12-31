@@ -7,6 +7,7 @@ export function JeuSessionPage() {
 
   useEffect(() => {
     if (!isReady) return
+    if (user && !user.isAnonymous && !clerkSessionId) return
     const signedIn = Boolean(user && !user.isAnonymous && clerkSessionId)
     window.parent.postMessage(
       {

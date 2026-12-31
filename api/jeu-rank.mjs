@@ -1,3 +1,4 @@
+import { createPublicKey, verify as verifySignature } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { handleCapacitorCors } from './_lib/corsCapacitor.js'
 
@@ -49,13 +50,115 @@ async function verifyClerkSession(clerkSessionId, expectedUserId) {
   return { ok: true, actorKey }
 }
 
-async function resolveActor(admin, body) {
+const ALLOWED_AZP = new Set(['https://talk-foot.com', 'https://www.talk-foot.com'])
+let clerkJwksCache = { at: 0, keys: [] }
+
+function readCookie(req, name) {
+  const header = String(req.headers?.cookie || '')
+  for (const part of header.split(';')) {
+    const index = part.indexOf('=')
+    if (index < 0) continue
+    if (part.slice(0, index).trim() !== name) continue
+    const raw = part.slice(index + 1).trim()
+    try {
+      return decodeURIComponent(raw)
+    } catch {
+      return raw
+    }
+  }
+  return ''
+}
+
+function clerkSessionCookie(req) {
+  const direct = readCookie(req, '__session')
+  if (direct) return direct
+  const header = String(req.headers?.cookie || '')
+  for (const part of header.split(';')) {
+    const index = part.indexOf('=')
+    if (index < 0) continue
+    const name = part.slice(0, index).trim()
+    if (!name.startsWith('__session')) continue
+    const raw = part.slice(index + 1).trim()
+    try {
+      return decodeURIComponent(raw)
+    } catch {
+      return raw
+    }
+  }
+  return ''
+}
+
+async function clerkJwks() {
+  if (Date.now() - clerkJwksCache.at < 3600_000 && clerkJwksCache.keys.length) {
+    return clerkJwksCache.keys
+  }
+  const secret = process.env.CLERK_SECRET_KEY?.trim()
+  if (!secret) return []
+  const res = await fetch('https://api.clerk.com/v1/jwks', {
+    headers: { Authorization: `Bearer ${secret}` },
+  })
+  if (!res.ok) return []
+  const data = await res.json()
+  const keys = Array.isArray(data?.keys) ? data.keys : []
+  clerkJwksCache = { at: Date.now(), keys }
+  return keys
+}
+
+async function verifyClerkSessionCookie(req) {
+  const token = clerkSessionCookie(req)
+  if (!token || token.split('.').length !== 3) return { ok: false, error: 'missing_clerk_cookie' }
+
+  let header
+  let payload
+  try {
+    const [encodedHeader, encodedPayload] = token.split('.')
+    header = JSON.parse(Buffer.from(encodedHeader, 'base64url').toString('utf8'))
+    payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8'))
+  } catch {
+    return { ok: false, error: 'invalid_clerk_cookie' }
+  }
+
+  if (header?.alg !== 'RS256') return { ok: false, error: 'invalid_clerk_cookie' }
+  const keys = await clerkJwks()
+  const jwk = keys.find((key) => key.kid === header.kid) || (keys.length === 1 ? keys[0] : null)
+  if (!jwk) return { ok: false, error: 'clerk_jwks_unavailable' }
+
+  const [encodedHeader, encodedPayload, encodedSignature] = token.split('.')
+  const key = createPublicKey({ key: jwk, format: 'jwk' })
+  const valid = verifySignature(
+    'RSA-SHA256',
+    Buffer.from(`${encodedHeader}.${encodedPayload}`),
+    key,
+    Buffer.from(encodedSignature, 'base64url'),
+  )
+  if (!valid) return { ok: false, error: 'invalid_clerk_cookie' }
+
+  const now = Math.floor(Date.now() / 1000)
+  if (typeof payload.exp === 'number' && payload.exp < now - 5) {
+    return { ok: false, error: 'clerk_session_expired' }
+  }
+  if (typeof payload.nbf === 'number' && payload.nbf > now + 5) {
+    return { ok: false, error: 'clerk_session_inactive' }
+  }
+  const azp = String(payload.azp || '')
+  if (azp && !ALLOWED_AZP.has(azp)) return { ok: false, error: 'invalid_clerk_cookie' }
+
+  const sessionId = String(payload.sid || '').trim()
+  const actorKey = String(payload.sub || '').trim()
+  if (!sessionId || !actorKey) return { ok: false, error: 'invalid_clerk_cookie' }
+  return verifyClerkSession(sessionId, actorKey)
+}
+
+async function resolveActor(admin, body, req) {
   const clerkSessionId = String(body.clerkSessionId ?? '').trim()
   const clerkUserId = String(body.clerkUserId ?? '').trim()
   if (clerkSessionId && clerkUserId) {
     const clerk = await verifyClerkSession(clerkSessionId, clerkUserId)
     if (clerk.ok) return clerk
   }
+
+  const cookieClerk = await verifyClerkSessionCookie(req)
+  if (cookieClerk.ok) return cookieClerk
 
   const token = String(body.supabaseAccessToken ?? '').trim()
   if (!token) return { ok: false, error: 'not_authenticated' }
@@ -164,7 +267,7 @@ export default async function handler(req, res) {
     return
   }
 
-  const actor = await resolveActor(admin, body)
+  const actor = await resolveActor(admin, body, req)
   if (!actor.ok) {
     json(res, 401, { ok: false, error: actor.error || 'not_authenticated' })
     return

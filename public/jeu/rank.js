@@ -49,6 +49,7 @@
         window.clearTimeout(timer)
         window.removeEventListener('message', onMessage)
         iframe.remove()
+        if (!value) clerkReady = null
         resolve(value)
       }
       const onMessage = (event) => {
@@ -58,7 +59,7 @@
         const clerkSessionId = String(event.data.clerkSessionId || '').trim()
         finish(clerkUserId && clerkSessionId ? { clerkUserId, clerkSessionId } : null)
       }
-      const timer = window.setTimeout(() => finish(null), 8000)
+      const timer = window.setTimeout(() => finish(null), 12000)
       window.addEventListener('message', onMessage)
       document.body.appendChild(iframe)
     })
@@ -145,22 +146,17 @@
     }
     const points = state.won ? 7 - state.attempts : 0
     const auth = await authPayload()
-    if (!auth) {
-      if (status) {
-        status.innerHTML = `Ton score du jour : <b>${points} point${points > 1 ? 's' : ''}</b>. <a href="/login?next=/jeu">Connecte-toi</a> pour entrer au classement.`
-      }
-      return
-    }
     if (status) status.textContent = 'Enregistrement de ton score…'
     try {
       const res = await fetch('/api/jeu-rank', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           dayNo: state.day,
           attempts: state.attempts,
           won: state.won,
-          ...auth,
+          ...(auth || {}),
         }),
       })
       const data = await res.json()
